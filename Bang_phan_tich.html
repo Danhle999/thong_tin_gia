@@ -2187,15 +2187,18 @@ function clearProfitDetailFilter() {
             else if (colNameUpper === 'TÌNH TRẠNG') {
                 colDef.hozAlign = "center";
                 colDef.formatter = function(cell) {
-                    let val = String(cell.getValue() || '').trim().toUpperCase();
+                    let rawVal = String(cell.getValue() || '').trim();
+                    let val = rawVal.toUpperCase();
                     if (val === 'GIẢM') {
                         return `<div class="p-1 border text-center bg-light rounded fw-bold text-danger" style="font-size: 0.85rem;"><i class="fa-solid fa-arrow-trend-down me-1"></i>GIẢM</div>`;
                     } else if (val === 'TĂNG') {
                         return `<div class="p-1 border text-center bg-light rounded fw-bold text-success" style="font-size: 0.85rem;"><i class="fa-solid fa-arrow-trend-up me-1"></i>TĂNG</div>`;
                     } else if (val === 'NEW') {
                         return `<div class="p-1 border text-center bg-light rounded fw-bold text-warning" style="font-size: 0.85rem;"><i class="fa-solid fa-fire me-1"></i>NEW</div>`;
+                    } else if (val === 'CHƯƠNG TRÌNH' || val === 'CTKM' || val.startsWith('CT:') || val.startsWith('CHƯƠNG TRÌNH:')) {
+                        return `<div class="p-1 border text-center bg-light rounded fw-bold text-primary" style="font-size: 0.85rem;"><i class="fa-solid fa-gift me-1"></i>${rawVal}</div>`;
                     }
-                    return cell.getValue(); // Nếu là chữ khác thì hiển thị bình thường
+                    return rawVal;
                 };
             }
             else if (col.zaloFormat) {
@@ -2214,16 +2217,9 @@ function clearProfitDetailFilter() {
                     let rawCash = idxCashCol !== -1 ? String(rowData["col_" + idxCashCol] || '').trim() : '';
                     let rawCredit = idxCreditCol !== -1 ? String(rowData["col_" + idxCreditCol] || '').trim() : '';
 
-                    let rawIcon = '';
-                    for (let key in rowData) {
-                        if (key.startsWith('col_')) {
-                            let valStr = String(rowData[key] || '').trim().toUpperCase();
-                            if (valStr === 'GIẢM' || valStr === 'TĂNG' || valStr === 'NEW') {
-                                rawIcon = valStr;
-                                break;
-                            }
-                        }
-                    }
+                    let statusColIdx = activeCols.findIndex(c => c.label.trim().toUpperCase() === 'TÌNH TRẠNG');
+                    let rawStatus = statusColIdx !== -1 ? String(rowData["col_" + statusColIdx] || '').trim() : '';
+                    let statusUpper = rawStatus.toUpperCase();
 
                     let cashNum = parseFloat(rawCash.replace(/[^\d]/g, ''));
                     let creditNum = parseFloat(rawCredit.replace(/[^\d]/g, ''));
@@ -2232,9 +2228,20 @@ function clearProfitDetailFilter() {
                     let creditStr = !isNaN(creditNum) ? `Giá công nợ: ${creditNum.toLocaleString('vi-VN')} Full VAT` : '';
 
                     let iconSymbol = '';
-                    if (rawIcon === 'GIẢM') iconSymbol = ' ⬇️';
-                    else if (rawIcon === 'TĂNG') iconSymbol = ' ⬆️';
-                    else if (rawIcon === 'NEW') iconSymbol = ' 💥';
+                    let programLine = '';
+
+                    if (statusUpper === 'GIẢM') {
+                        iconSymbol = ' ⬇️';
+                    } else if (statusUpper === 'TĂNG') {
+                        iconSymbol = ' ⬆️';
+                    } else if (statusUpper === 'NEW') {
+                        iconSymbol = ' 💥';
+                    } else if (statusUpper === 'CHƯƠNG TRÌNH' || statusUpper === 'CTKM') {
+                        iconSymbol = ' 🎁 (CHƯƠNG TRÌNH)';
+                    } else if (statusUpper.startsWith('CT:') || statusUpper.startsWith('CHƯƠNG TRÌNH:')) {
+                        let programText = rawStatus.replace(/^(ct|chương trình)\s*:\s*/i, '').trim();
+                        programLine = `<div class="text-primary fw-bold mt-1">🎁 CTKM: ${programText}</div>`;
+                    }
 
                     if (!codeVal && !descVal && !cashStr && !creditStr) return '';
 
@@ -2243,6 +2250,7 @@ function clearProfitDetailFilter() {
                         <div class="mb-2">${descVal}</div>
                         ${cashStr ? `<div>${cashStr}</div>` : ''}
                         ${creditStr ? `<div>${creditStr}${iconSymbol}</div>` : ''}
+                        ${programLine}
                     </div>`;
                 };
             }
