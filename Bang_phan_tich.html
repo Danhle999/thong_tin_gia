@@ -2354,6 +2354,17 @@ function clearProfitDetailFilter() {
                 obj["col_" + index] = row[index] !== undefined && row[index] !== null ? row[index] : '';
             });
 
+            // Tự tính CHECK GIÁ BÁN = GIÁ BÁN CÔNG NỢ - GIÁ NHẬP MỚI
+            if (idxCheckPrice !== -1 && idxCreditPrice !== -1 && idxNewImportPrice !== -1) {
+                let creditVal = parseMoneyVal(obj["col_" + idxCreditPrice]);
+                let importVal = parseMoneyVal(obj["col_" + idxNewImportPrice]);
+                if (creditVal !== null && importVal !== null) {
+                    obj["col_" + idxCheckPrice] = creditVal - importVal;
+                } else {
+                    obj["col_" + idxCheckPrice] = '';
+                }
+            }
+
             if (currentMode === 'CHAO_HANG') {
                 enrichChaoHangRow(obj, bangLenGiaMap);
             }
