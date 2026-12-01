@@ -2389,6 +2389,20 @@ function clearProfitDetailFilter() {
 
             // THÊM ĐOẠN NÀY ĐỂ TỰ TÍNH GIÁ COST KHI SỬA Ở TAB NHẬP KHO
             cellEdited: function(cell) {
+                let field = cell.getField();
+                let row = cell.getRow();
+                let d = row.getData();
+
+                // Tự cập nhật CHECK GIÁ BÁN khi sửa GIÁ BÁN CÔNG NỢ
+                if (idxCheckPrice !== -1 && field === "col_" + idxCreditPrice && idxNewImportPrice !== -1) {
+                    let creditVal = parseMoneyVal(d["col_" + idxCreditPrice]);
+                    let importVal = parseMoneyVal(d["col_" + idxNewImportPrice]);
+                    let newCheck = (creditVal !== null && importVal !== null) ? (creditVal - importVal) : '';
+                    d["col_" + idxCheckPrice] = newCheck;
+                    let checkCell = row.getCell("col_" + idxCheckPrice);
+                    if (checkCell) checkCell.setValue(newCheck, true);
+                }
+                
                 if (currentMode === 'NHAP_KHO') {
                     let field = cell.getField();
                     if (['col_10', 'col_13', 'col_14', 'col_15', 'col_18', 'col_19'].includes(field)) {
