@@ -2354,17 +2354,6 @@ function clearProfitDetailFilter() {
                 obj["col_" + index] = row[index] !== undefined && row[index] !== null ? row[index] : '';
             });
 
-            // Tự tính CHECK GIÁ BÁN = GIÁ BÁN CÔNG NỢ - GIÁ NHẬP MỚI
-            if (idxCheckPrice !== -1 && idxCreditPrice !== -1 && idxNewImportPrice !== -1) {
-                let creditVal = parseMoneyVal(obj["col_" + idxCreditPrice]);
-                let importVal = parseMoneyVal(obj["col_" + idxNewImportPrice]);
-                if (creditVal !== null && importVal !== null) {
-                    obj["col_" + idxCheckPrice] = creditVal - importVal;
-                } else {
-                    obj["col_" + idxCheckPrice] = '';
-                }
-            }
-
             if (currentMode === 'CHAO_HANG') {
                 enrichChaoHangRow(obj, bangLenGiaMap);
             }
@@ -2389,7 +2378,6 @@ function clearProfitDetailFilter() {
 
             // THÊM ĐOẠN NÀY ĐỂ TỰ TÍNH GIÁ COST KHI SỬA Ở TAB NHẬP KHO
             cellEdited: function(cell) {
-                
                 if (currentMode === 'NHAP_KHO') {
                     let field = cell.getField();
                     if (['col_10', 'col_13', 'col_14', 'col_15', 'col_18', 'col_19'].includes(field)) {
