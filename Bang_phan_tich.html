@@ -2212,7 +2212,6 @@ function clearProfitDetailFilter() {
 
                     // Bỏ mã lặp ở cuối dạng (...) hoặc _MÃ_SKU
                     descVal = descVal
-                        .replace(/\([^)]*\)\s*$/, '')
                         .replace(/_[A-Za-z0-9-]+\s*$/, '')
                         .trim();
 
