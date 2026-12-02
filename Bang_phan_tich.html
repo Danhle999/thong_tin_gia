@@ -2211,9 +2211,9 @@ function clearProfitDetailFilter() {
                     let descVal = idxDescCol !== -1 ? String(rowData["col_" + idxDescCol] || '').trim() : '';
 
                     // Bỏ mã lặp ở cuối dạng (...) hoặc _MÃ_SKU
-                    descVal = descVal
-                        .replace(/_[A-Za-z0-9-]+\s*$/, '')
-                        .trim();
+                    // descVal = descVal
+                    //     .replace(/_[A-Za-z0-9-]+\s*$/, '')
+                    //     .trim();
 
                     let rawCash = idxCashCol !== -1 ? String(rowData["col_" + idxCashCol] || '').trim() : '';
                     let rawCredit = idxCreditCol !== -1 ? String(rowData["col_" + idxCreditCol] || '').trim() : '';
