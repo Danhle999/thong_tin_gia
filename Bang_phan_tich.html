@@ -2083,8 +2083,11 @@ function clearProfitDetailFilter() {
                                     let dd = String(d.getDate()).padStart(2, '0');
                                     val = `${yyyy}-${mm}-${dd}`;
                                 }
+                            } else if (col.numeric && val !== '') {
+                                // Loại bỏ dấu chấm/phẩy định dạng hiển thị để gửi số chuẩn lên Google Sheet
+                                let numClean = parseFloat(String(val).replace(/[^\d.-]/g, ''));
+                                if (!isNaN(numClean)) val = numClean;
                             }
-                            // Thêm vào mảng: Cột thứ mấy (i+1) và Giá trị mới là gì
                             updates.push({ colIndex: i + 1, value: val });
                         }
                     });
