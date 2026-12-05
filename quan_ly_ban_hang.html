@@ -370,15 +370,15 @@
             {
                 title: "Thao tác",
                 field: "_action",
-                width: 105,
+                width: 110,
                 hozAlign: "center",
                 headerSort: false,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     if (d._isEditing) {
-                        return `<button type="button" data-action="save" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
+                        return `<button type="button" data-role="save-btn" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
                     }
-                    return `<button type="button" data-action="edit" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
+                    return `<button type="button" data-role="edit-btn" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
                 },
                 cellClick: function (e, cell) {
                     e.stopPropagation();
@@ -387,10 +387,16 @@
 
                     if (!d._isEditing) {
                         row.update({ _isEditing: true });
+                        row.reformat();
                         return;
                     }
 
-                    const updated = Object.assign({}, d);
+                    const activeEl = document.activeElement;
+                    if (activeEl && row.getElement().contains(activeEl) && typeof activeEl.blur === "function") {
+                        activeEl.blur();
+                    }
+
+                    const updated = Object.assign({}, row.getData());
                     recalculateRowAmounts(updated);
 
                     const rowValues = TEST_HANG_COLUMNS.map((col) => {
@@ -402,6 +408,7 @@
 
                     updated._isEditing = false;
                     row.update(updated);
+                    row.reformat();
                     saveRowToSheet(updated.sheetRowIndex, rowValues);
                 }
             }
@@ -454,6 +461,7 @@
             rowFormatter: function (row) {
                 const el = row.getElement();
                 const d = row.getData();
+                if (!el) return;
                 if (d._isEditing) {
                     el.classList.add("row-is-editing");
                 } else {
