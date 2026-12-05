@@ -23,7 +23,52 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-size: 14px;
         }
+        .btn-edit-action {
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
 
+.btn-edit-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(13, 110, 253, 0.28);
+}
+
+.btn-edit-action:active {
+    transform: scale(0.95);
+}
+
+.btn-save-action {
+    animation: pulseSave 1.3s infinite;
+    box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55);
+}
+
+@keyframes pulseSave {
+    0% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55);
+    }
+    70% {
+        box-shadow: 0 0 0 6px rgba(220, 53, 69, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+    }
+}
+
+.tabulator-row.row-is-editing {
+    background-color: #fffbeb !important;
+    outline: 1px solid #f59e0b;
+}
+
+.locked-col {
+    background-color: #f8fafc !important;
+    color: #475569;
+    cursor: not-allowed;
+}
+
+.unlocked-col {
+    background-color: #f0fdf4 !important;
+}
         .page-container {
             background: #ffffff;
             border-radius: 8px;
@@ -295,6 +340,8 @@
 
     function renderTable(rows) {
         const cleanRows = (rows || []).filter(r => Array.isArray(r) && r.some(cell => String(cell ?? '').trim() !== ''));
+        const LOCKED_FIELDS = ["col_0", "col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9"];
+        
         const laptopRows = cleanRows.filter(r => {
             const vthh = String(r[16] ?? '').trim().toLowerCase();
             return vthh.includes('máy tính xách tay') || vthh === 'laptop';
@@ -341,11 +388,21 @@
                 frozen: true,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
-                    return d._isEditing
-                        ? `<button type="button" class="btn btn-sm btn-danger px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`
-                        : `<button type="button" class="btn btn-sm btn-outline-primary px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
+                    if (d._isEditing) {
+                        cell.getRow().getElement().classList.add("row-is-editing");
+                        return `<button type="button" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
+                    }
+                    cell.getRow().getElement().classList.remove("row-is-editing");
+                    return `<button type="button" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
                 },
                 cellClick: function (e, cell) {
+                    const btn = e.target.closest("button");
+                    if (btn) {
+                        btn.classList.remove("btn-edit-action");
+                        void btn.offsetWidth;
+                        btn.classList.add("btn-edit-action");
+                    }
+
                     const row = cell.getRow();
                     const d = row.getData();
                     if (!d._isEditing) {
@@ -368,14 +425,15 @@
         ];
 
         TEST_HANG_COLUMNS.forEach((col) => {
+            const isLocked = LOCKED_FIELDS.includes(col.field);
             const def = {
                 title: col.label,
                 field: col.field,
                 width: col.width,
                 visible: !col.hidden,
-                editor: "input",
-                editable: cell => Boolean(cell.getRow().getData()._isEditing),
-                cssClass: "editable-col"
+                editor: isLocked ? false : "input",
+                editable: cell => !isLocked && Boolean(cell.getRow().getData()._isEditing),
+                cssClass: isLocked ? "locked-col" : "unlocked-col"
             };
 
             if (col.type === "date") {
