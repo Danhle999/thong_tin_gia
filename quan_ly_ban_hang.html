@@ -311,16 +311,18 @@
                 _isEditing: false
             };
 
-            TEST_HANG_COLUMNS.forEach((col, cIdx) => {
-                const rawVal = r[cIdx] ?? '';
-                if (col.type === "date") {
-                    obj[col.field] = normalizeDateISO(rawVal);
-                } else if (col.type === "qty" || col.type === "money") {
-                    obj[col.field] = rawVal === "" ? 0 : parseVnNumber(rawVal);
-                } else {
-                    obj[col.field] = rawVal;
-                }
-            });
+            TEST_HANG_COLUMNS.forEach((col) => {
+            const def = {
+                title: col.label,
+                field: col.field,
+                width: col.width,
+                visible: !col.hidden,
+                editor: "input",
+                editable: cell => Boolean(cell.getRow().getData()._isEditing),
+                cssClass: "editable-col"
+            };
+            ...
+        });
 
             totalQty += parseVnNumber(obj.col_9);
             totalAmount += parseVnNumber(obj.col_11);
