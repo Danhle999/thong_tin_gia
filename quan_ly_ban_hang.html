@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Theo Dõi Test Hàng (5 Cột - Google Sheet)</title>
+    <title>Theo Dõi Test Hàng (17 Cột - Google Sheet)</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome Icons -->
@@ -21,18 +21,18 @@
             overflow: hidden !important;
             background-color: #f0f2f5;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            font-size: 15px;
+            font-size: 14px;
         }
 
         .page-container {
             background: #ffffff;
             border-radius: 8px;
-            padding: 15px;
+            padding: 14px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             height: 100vh;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
             box-sizing: border-box;
         }
 
@@ -49,14 +49,14 @@
         .stat-card {
             background: #ffffff;
             border-radius: 6px;
-            padding: 10px 14px;
+            padding: 8px 14px;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
             border: 1px solid #e9ecef;
             border-left-width: 5px;
         }
 
         .tabulator {
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
 
         .tabulator .tabulator-header .tabulator-col {
@@ -94,7 +94,7 @@
                 <h4 class="text-primary fw-bold m-0">
                     <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
                 </h4>
-                <small class="text-muted">1 bảng Google Sheet • 5 cột dữ liệu</small>
+                <small class="text-muted">Sheet TEST_HANG • 17 cột (A → Q)</small>
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-success btn-sm" onclick="addTestHangRow()">
@@ -116,25 +116,28 @@
             </div>
             <div class="col-md-4">
                 <div class="stat-card" style="border-left-color: #198754;">
-                    <span class="text-muted small fw-bold">TỔNG SỐ LƯỢNG TEST</span>
+                    <span class="text-muted small fw-bold">TỔNG SỐ LƯỢNG MUA</span>
                     <h5 class="text-success fw-bold mt-1 mb-0" id="statTotalQty">0</h5>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="stat-card" style="border-left-color: #0dcaf0;">
-                    <span class="text-muted small fw-bold">SHEET GOOGLE SHEETS</span>
-                    <h5 class="text-info fw-bold mt-1 mb-0" id="statSheetName">TEST_HANG</h5>
+                    <span class="text-muted small fw-bold">TỔNG GIÁ TRỊ MUA (VNĐ)</span>
+                    <h5 class="text-info fw-bold mt-1 mb-0" id="statTotalAmount">0</h5>
                 </div>
             </div>
         </div>
 
         <!-- BỘ LỌC -->
         <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
-            <div class="col-md-5">
-                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm theo mã hàng, nội dung test hoặc ghi chú..." onkeyup="applyTestHangFilter()">
+            <div class="col-md-4">
+                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc nhóm..." onkeyup="applyTestHangFilter()">
             </div>
-            <div class="col-md-3">
-                <input type="date" id="filterDateFrom" class="form-control form-control-sm" onchange="applyTestHangFilter()">
+            <div class="col-md-2">
+                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" onchange="applyTestHangFilter()">
+            </div>
+            <div class="col-md-2">
+                <input type="date" id="filterDateTo" class="form-control form-control-sm" title="Đến ngày hạch toán" onchange="applyTestHangFilter()">
             </div>
             <div class="col-md-2">
                 <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="resetTestHangFilter()">
@@ -146,23 +149,35 @@
             </div>
         </div>
 
-        <!-- BẢNG 5 CỘT -->
+        <!-- BẢNG 17 CỘT -->
         <div id="table-test-hang" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
     </div>
 </div>
 
 <script>
-    // Điền URL Web App Google Apps Script và tên sheet (1 bảng Google Sheet)
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwgVqNi0kZSRdwLrzY4vJUFGFgMTr7zKcC6CegV00MoRJDRll9AYHYv0lkVCZ2L7Kpc/exec";
+    // Thay bằng URL Web App Google Apps Script của bạn
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxK6hzHdCRHm8_Cn755NZLZIUBgMuSkb3D8332NqZmcQGNVCj_Reu80d6yHiJwDVBYE/exec";
     const TEST_HANG_SHEET_NAME = "TEST_HANG";
 
-    // Cấu hình đúng 5 cột tương ứng 5 cột trên sheet Google Sheet
+    // 17 cột đúng thứ tự từ cột A (index 0) đến cột Q (index 16)
     const TEST_HANG_COLUMNS = [
-        { field: "col_0", label: "Mã Hàng Hóa", width: 180 },
-        { field: "col_1", label: "Tên Sản Phẩm / Nội Dung Test", width: 320 },
-        { field: "col_2", label: "Ngày Test", width: 140 },
-        { field: "col_3", label: "Số Lượng Test", width: 140 },
-        { field: "col_4", label: "Kết Quả / Ghi Chú", width: 260 }
+        { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
+        { field: "col_1",  label: "Ngày chứng từ",      width: 120, type: "date" },
+        { field: "col_2",  label: "Số chứng từ",        width: 140, type: "text" },
+        { field: "col_3",  label: "Ngày hóa đơn",       width: 120, type: "date" },
+        { field: "col_4",  label: "Số hóa đơn",         width: 110, type: "text" },
+        { field: "col_5",  label: "Tên nhà cung cấp",   width: 260, type: "text" },
+        { field: "col_6",  label: "Mã hàng",            width: 180, type: "text" },
+        { field: "col_7",  label: "Tên hàng",           width: 280, type: "text" },
+        { field: "col_8",  label: "ĐVT",                width: 80,  type: "text" },
+        { field: "col_9",  label: "Số lượng mua",       width: 125, type: "qty" },
+        { field: "col_10", label: "Đơn giá",            width: 130, type: "money" },
+        { field: "col_11", label: "Giá trị mua",        width: 145, type: "money" },
+        { field: "col_12", label: "Giá Cost",           width: 130, type: "money" },
+        { field: "col_13", label: "Sell In Hãng",       width: 125, type: "money" },
+        { field: "col_14", label: "Sell Out Hãng",      width: 125, type: "money" },
+        { field: "col_15", label: "Chiết khấu",         width: 125, type: "money" },
+        { field: "col_16", label: "Tên nhóm VTHH",      width: 140, type: "text" }
     ];
 
     let tableTestHang = null;
@@ -172,19 +187,100 @@
         document.getElementById('spinnerText').innerText = text;
     }
 
+    // Parse số kiểu Việt Nam ("4.100.000", "1.040", "1.106.000") hoặc số thuần
+    function parseVnNumber(val) {
+        if (val === null || val === undefined) return 0;
+        if (typeof val === "number") return isNaN(val) ? 0 : val;
+        const s = String(val).trim();
+        if (s === "") return 0;
+
+        // Nếu có dấu chấm phân cách hàng nghìn dạng 1.000 hoặc 4.100.000
+        if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+            const normalized = s.replace(/\./g, "").replace(",", ".");
+            const n = parseFloat(normalized);
+            return isNaN(n) ? 0 : n;
+        }
+        // Nếu có dấu phẩy phân cách hàng nghìn dạng 1,000
+        if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+            const normalized = s.replace(/,/g, "");
+            const n = parseFloat(normalized);
+            return isNaN(n) ? 0 : n;
+        }
+        // Fallback: loại bỏ khoảng trắng và dấu phẩy
+        const cleaned = s.replace(/\s+/g, "").replace(/,/g, ".");
+        const n = parseFloat(cleaned);
+        return isNaN(n) ? 0 : n;
+    }
+
+    // Chuẩn hóa giá trị ngày về YYYY-MM-DD (để lọc ngày và lưu sheet nhất quán)
+    function normalizeDateISO(val) {
+        if (!val) return "";
+        if (val instanceof Date && !isNaN(val.getTime())) {
+            const y = val.getFullYear();
+            const m = String(val.getMonth() + 1).padStart(2, "0");
+            const d = String(val.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+        const s = String(val).trim();
+        if (!s) return "";
+
+        // Dạng YYYY-MM-DD hoặc YYYY/MM/DD
+        const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (isoMatch) {
+            return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
+        }
+
+        // Dạng DD/MM/YYYY hoặc DD-MM-YYYY
+        const vnMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        if (vnMatch) {
+            return `${vnMatch[3]}-${vnMatch[2].padStart(2, "0")}-${vnMatch[1].padStart(2, "0")}`;
+        }
+
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+            const y = parsed.getFullYear();
+            const m = String(parsed.getMonth() + 1).padStart(2, "0");
+            const d = String(parsed.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+        return s;
+    }
+
+    // Hiển thị ngày dạng YYYY-MM-DD (hoặc DD/MM/YYYY nếu đổi)
+    function formatDateDisplay(val) {
+        const iso = normalizeDateISO(val);
+        return iso || (val ? String(val) : "");
+    }
+
     function customSumCalc(values) {
         let sum = 0;
         values.forEach(function (val) {
-            if (val !== null && val !== undefined && val !== '') {
-                const cleanVal = parseFloat(String(val).replace(/[,.]/g, ''));
-                if (!isNaN(cleanVal)) sum += cleanVal;
-            }
+            sum += parseVnNumber(val);
         });
         return sum;
     }
 
+    // Tự động tính lại Giá trị mua (col_11) và Giá Cost (col_12) khi sửa Số lượng / Đơn giá / Khuyến mãi
+    function recalculateRowAmounts(rowData) {
+        const qty = parseVnNumber(rowData.col_9);
+        const unitPrice = parseVnNumber(rowData.col_10);
+        const sellIn = parseVnNumber(rowData.col_13);
+        const sellOut = parseVnNumber(rowData.col_14);
+        const discount = parseVnNumber(rowData.col_15);
+
+        rowData.col_9 = qty;
+        rowData.col_10 = unitPrice;
+        rowData.col_11 = qty * unitPrice; // Giá trị mua = Số lượng mua * Đơn giá
+
+        // Nếu có nhập các khoản giảm trừ thì cập nhật Giá Cost, nếu không thì giữ hoặc bằng Đơn giá
+        if (sellIn || sellOut || discount) {
+            rowData.col_12 = Math.max(0, unitPrice - sellIn - sellOut - discount);
+        } else if (!rowData.col_12 && unitPrice > 0) {
+            rowData.col_12 = unitPrice;
+        }
+    }
+
     function loadTestHangData() {
-        document.getElementById('statSheetName').innerText = TEST_HANG_SHEET_NAME;
         showLoading(true, `Đang nạp dữ liệu từ sheet ${TEST_HANG_SHEET_NAME}...`);
         const ts = Date.now();
 
@@ -192,9 +288,10 @@
             .then(res => res.json())
             .then(data => {
                 showLoading(false);
-                const rawRows = Array.isArray(data) ? data : (data && Array.isArray(data.rows) ? data.rows : []);
-                const dataRows = rawRows.length > 1 ? rawRows.slice(1) : [];
-                renderTable(dataRows);
+                const rawRows = Array.isArray(data)
+                    ? data
+                    : (data && Array.isArray(data.rows) ? data.rows : (data && Array.isArray(data.data) ? data.data : []));
+                renderTable(rawRows);
             })
             .catch(() => {
                 showLoading(false);
@@ -206,32 +303,44 @@
         const cleanRows = (rows || []).filter(r => Array.isArray(r) && r.some(cell => String(cell ?? '').trim() !== ''));
 
         let totalQty = 0;
+        let totalAmount = 0;
+
         const tableData = cleanRows.map((r, idx) => {
-            const qty = parseFloat(String(r[3] ?? '0').replace(/[,.]/g, '')) || 0;
-            totalQty += qty;
-            return {
+            const obj = {
                 sheetRowIndex: idx + 2,
-                _isEditing: false,
-                col_0: r[0] ?? '',
-                col_1: r[1] ?? '',
-                col_2: r[2] ?? '',
-                col_3: qty,
-                col_4: r[4] ?? ''
+                _isEditing: false
             };
+
+            TEST_HANG_COLUMNS.forEach((col, cIdx) => {
+                const rawVal = r[cIdx] ?? '';
+                if (col.type === "date") {
+                    obj[col.field] = normalizeDateISO(rawVal);
+                } else if (col.type === "qty" || col.type === "money") {
+                    obj[col.field] = rawVal === "" ? 0 : parseVnNumber(rawVal);
+                } else {
+                    obj[col.field] = rawVal;
+                }
+            });
+
+            totalQty += parseVnNumber(obj.col_9);
+            totalAmount += parseVnNumber(obj.col_11);
+            return obj;
         });
 
         document.getElementById('statTotalRows').innerText = tableData.length.toLocaleString('vi-VN');
         document.getElementById('statTotalQty').innerText = totalQty.toLocaleString('vi-VN');
+        document.getElementById('statTotalAmount').innerText = totalAmount.toLocaleString('vi-VN');
         document.getElementById('badgeCount').innerText = `${tableData.length} dòng`;
 
         const columns = [
-            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT", bottomCalc: () => "TỔNG" },
+            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT", frozen: true, bottomCalc: () => "TỔNG" },
             {
                 title: "Thao tác",
                 field: "_action",
-                width: 100,
+                width: 95,
                 hozAlign: "center",
                 headerSort: false,
+                frozen: true,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     return d._isEditing
@@ -245,12 +354,11 @@
                         d._isEditing = true;
                         row.update(d);
                     } else {
-                        const rowValues = TEST_HANG_COLUMNS.map((c, idx) => {
-                            let val = d[c.field] ?? '';
-                            if (idx === 3) {
-                                const num = parseFloat(String(val).replace(/[^\d.-]/g, ''));
-                                val = isNaN(num) ? 0 : num;
-                            }
+                        recalculateRowAmounts(d);
+                        const rowValues = TEST_HANG_COLUMNS.map((col) => {
+                            const val = d[col.field] ?? '';
+                            if (col.type === "date") return normalizeDateISO(val);
+                            if (col.type === "qty" || col.type === "money") return parseVnNumber(val);
                             return val;
                         });
                         d._isEditing = false;
@@ -258,71 +366,63 @@
                         saveRowToSheet(d.sheetRowIndex, rowValues);
                     }
                 }
-            },
-            {
-                title: TEST_HANG_COLUMNS[0].label,
-                field: "col_0",
-                width: TEST_HANG_COLUMNS[0].width,
-                editor: "input",
-                editable: cell => Boolean(cell.getRow().getData()._isEditing),
-                cssClass: "editable-col"
-            },
-            {
-                title: TEST_HANG_COLUMNS[1].label,
-                field: "col_1",
-                width: TEST_HANG_COLUMNS[1].width,
-                editor: "input",
-                editable: cell => Boolean(cell.getRow().getData()._isEditing),
-                cssClass: "editable-col"
-            },
-            {
-                title: TEST_HANG_COLUMNS[2].label,
-                field: "col_2",
-                width: TEST_HANG_COLUMNS[2].width,
-                hozAlign: "center",
-                editor: "input",
-                editable: cell => Boolean(cell.getRow().getData()._isEditing),
-                cssClass: "editable-col",
-                formatter: function (cell) {
-                    const val = cell.getValue();
-                    if (!val) return "";
-                    const d = new Date(val);
-                    return !isNaN(d.getTime()) ? d.toLocaleDateString('vi-VN') : val;
-                }
-            },
-            {
-                title: TEST_HANG_COLUMNS[3].label,
-                field: "col_3",
-                width: TEST_HANG_COLUMNS[3].width,
-                hozAlign: "right",
-                editor: "number",
-                editable: cell => Boolean(cell.getRow().getData()._isEditing),
-                cssClass: "editable-col",
-                formatter: "money",
-                formatterParams: { precision: 0, thousand: "." },
-                bottomCalc: customSumCalc,
-                bottomCalcFormatter: "money",
-                bottomCalcFormatterParams: { precision: 0, thousand: "." }
-            },
-            {
-                title: TEST_HANG_COLUMNS[4].label,
-                field: "col_4",
-                width: TEST_HANG_COLUMNS[4].width,
-                editor: "input",
-                editable: cell => Boolean(cell.getRow().getData()._isEditing),
-                cssClass: "editable-col"
             }
         ];
+
+        TEST_HANG_COLUMNS.forEach((col) => {
+            const def = {
+                title: col.label,
+                field: col.field,
+                width: col.width,
+                editor: "input",
+                editable: cell => Boolean(cell.getRow().getData()._isEditing),
+                cssClass: "editable-col"
+            };
+
+            if (col.type === "date") {
+                def.hozAlign = "center";
+                def.formatter = function (cell) {
+                    return formatDateDisplay(cell.getValue());
+                };
+            } else if (col.type === "qty" || col.type === "money") {
+                def.hozAlign = "right";
+                def.formatter = function (cell) {
+                    const raw = cell.getValue();
+                    if (raw === "" || raw === null || raw === undefined) return "";
+                    const num = parseVnNumber(raw);
+                    return num.toLocaleString('vi-VN');
+                };
+                def.bottomCalc = customSumCalc;
+                def.bottomCalcFormatter = function (cell) {
+                    const num = parseVnNumber(cell.getValue());
+                    return num.toLocaleString('vi-VN');
+                };
+            }
+
+            columns.push(def);
+        });
 
         if (tableTestHang) tableTestHang.destroy();
         tableTestHang = new Tabulator("#table-test-hang", {
             data: tableData,
-            layout: "fitColumns",
+            layout: "fitDataFill",
             height: "100%",
             pagination: "local",
             paginationSize: 25,
-            paginationSizeSelector: [25, 50, 100],
-            columns: columns
+            paginationSizeSelector: [25, 50, 100, 200],
+            columns: columns,
+            cellEdited: function (cell) {
+                const row = cell.getRow();
+                const d = row.getData();
+                const field = cell.getField();
+                if (field === "col_0" || field === "col_1" || field === "col_3") {
+                    d[field] = normalizeDateISO(d[field]);
+                    row.update(d);
+                } else if (["col_9", "col_10", "col_13", "col_14", "col_15"].includes(field)) {
+                    recalculateRowAmounts(d);
+                    row.update(d);
+                }
+            }
         });
 
         tableTestHang.on("dataFiltered", function (filters, rows) {
@@ -335,37 +435,49 @@
     function applyTestHangFilter() {
         if (!tableTestHang) return;
         const kw = document.getElementById('filterSearchInput').value.trim().toLowerCase();
-        const dateFromVal = document.getElementById('filterDateFrom').value;
-        const dateFrom = dateFromVal ? new Date(dateFromVal) : null;
+        const dateFromIso = normalizeDateISO(document.getElementById('filterDateFrom').value);
+        const dateToIso = normalizeDateISO(document.getElementById('filterDateTo').value);
 
         tableTestHang.setFilter(function (data) {
-            const matchKw = !kw || [data.col_0, data.col_1, data.col_4]
-                .some(v => String(v ?? '').toLowerCase().includes(kw));
+            const matchKw = !kw || [
+                data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16
+            ].some(v => String(v ?? '').toLowerCase().includes(kw));
 
-            let matchDate = true;
-            if (dateFrom && data.col_2) {
-                const cellDate = new Date(data.col_2);
-                if (!isNaN(cellDate.getTime()) && cellDate < dateFrom) {
-                    matchDate = false;
-                }
+            const rowDateIso = normalizeDateISO(data.col_0);
+            let matchDateFrom = true;
+            let matchDateTo = true;
+
+            if (dateFromIso) {
+                matchDateFrom = Boolean(rowDateIso) && rowDateIso >= dateFromIso;
             }
-            return matchKw && matchDate;
+            if (dateToIso) {
+                matchDateTo = Boolean(rowDateIso) && rowDateIso <= dateToIso;
+            }
+
+            return matchKw && matchDateFrom && matchDateTo;
         });
     }
 
     function resetTestHangFilter() {
         document.getElementById('filterSearchInput').value = '';
         document.getElementById('filterDateFrom').value = '';
+        document.getElementById('filterDateTo').value = '';
         if (tableTestHang) tableTestHang.clearFilter();
     }
 
     function addTestHangRow() {
-        const emptyRow5Cols = ["", "", "", 0, ""];
+        const todayIso = normalizeDateISO(new Date());
+        // Đúng 17 cột (A -> Q)
+        const emptyRow17Cols = [
+            todayIso, todayIso, "", todayIso, "", "", "", "", "Cái",
+            0, 0, 0, 0, 0, 0, 0, ""
+        ];
+
         showLoading(true, `Đang thêm dòng mới vào ${TEST_HANG_SHEET_NAME}...`);
         const payload = {
             action: "appendRows",
             sheetName: TEST_HANG_SHEET_NAME,
-            rows: [emptyRow5Cols]
+            rows: [emptyRow17Cols]
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
@@ -376,10 +488,10 @@
         .then(res => res.json())
         .then(resData => {
             showLoading(false);
-            if (resData.status === 'success') {
+            if (resData.status === 'success' || resData.result === 'success') {
                 loadTestHangData();
             } else {
-                alert("Lỗi khi thêm dòng: " + (resData.message || "Không thể thêm dòng"));
+                alert("Lỗi khi thêm dòng: " + (resData.message || resData.error || "Không thể thêm dòng"));
             }
         })
         .catch(() => {
@@ -390,13 +502,11 @@
 
     function saveRowToSheet(sheetRowIndex, rowValues) {
         showLoading(true, `Đang lưu dòng ${sheetRowIndex} vào ${TEST_HANG_SHEET_NAME}...`);
-        const updates = rowValues.map((value, idx) => ({ colIndex: idx + 1, value }));
         const payload = {
             action: "updateRow",
             sheetName: TEST_HANG_SHEET_NAME,
             rowIndex: sheetRowIndex,
-            rowData: rowValues,
-            updates: updates
+            rowData: rowValues
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
@@ -407,8 +517,8 @@
         .then(res => res.json())
         .then(resData => {
             showLoading(false);
-            if (resData.status !== 'success') {
-                alert("Lỗi khi lưu dòng: " + (resData.message || "Không thể cập nhật"));
+            if (resData.status !== 'success' && resData.result !== 'success') {
+                alert("Lỗi khi lưu dòng: " + (resData.message || resData.error || "Không thể cập nhật"));
             }
         })
         .catch(() => {
