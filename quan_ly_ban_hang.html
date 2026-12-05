@@ -149,13 +149,13 @@
 
         <!-- THỐNG KÊ NHANH -->
         <div class="row g-2" style="flex-shrink: 0;">
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <div class="stat-card" style="border-left-color: #0d6efd;">
                     <span class="text-muted small fw-bold">TỔNG DÒNG TEST</span>
                     <h5 class="text-primary fw-bold mt-1 mb-0" id="statTotalRows">0</h5>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <div class="stat-card" style="border-left-color: #198754;">
                     <span class="text-muted small fw-bold">TỔNG SỐ LƯỢNG MUA</span>
                     <h5 class="text-success fw-bold mt-1 mb-0" id="statTotalQty">0</h5>
@@ -210,7 +210,7 @@
         { field: "col_13", label: "Sell In Hãng",       width: 125, type: "money", hidden: true },
         { field: "col_14", label: "Sell Out Hãng",      width: 125, type: "money", hidden: true },
         { field: "col_15", label: "Chiết khấu",         width: 125, type: "money", hidden: true },
-        { field: "col_16", label: "Tên nhóm VTHH",      width: 140, type: "text", hidden: true  },
+        { field: "col_16", label: "Tên nhóm VTHH",      width: 140, type: "text", hidden: true },
         { field: "col_17", label: "Ngày Deadline",      width: 130, type: "date" },
         { field: "col_18", label: "Ghi Chú",            width: 280, type: "text" }
     ];
@@ -338,7 +338,6 @@
         });
 
         let totalQty = 0;
-        let totalAmount = 0;
 
         const tableData = laptopRows.map((item) => {
             const r = item.raw;
@@ -359,13 +358,11 @@
             });
 
             totalQty += parseVnNumber(obj.col_9);
-            totalAmount += parseVnNumber(obj.col_11);
             return obj;
         });
 
         document.getElementById('statTotalRows').innerText = tableData.length.toLocaleString('vi-VN');
         document.getElementById('statTotalQty').innerText = totalQty.toLocaleString('vi-VN');
-        document.getElementById('statTotalAmount').innerText = totalAmount.toLocaleString('vi-VN');
         document.getElementById('badgeCount').innerText = `${tableData.length} dòng`;
 
         const columns = [
@@ -390,7 +387,6 @@
 
                     if (!d._isEditing) {
                         row.update({ _isEditing: true });
-                        row.reformat();
                         return;
                     }
 
@@ -406,7 +402,6 @@
 
                     updated._isEditing = false;
                     row.update(updated);
-                    row.reformat();
                     saveRowToSheet(updated.sheetRowIndex, rowValues);
                 }
             }
@@ -473,7 +468,6 @@
                 const field = cell.getField();
                 if (field === "col_0" || field === "col_1" || field === "col_3" || field === "col_17") {
                     row.update({ [field]: normalizeDateISO(d[field]) });
-                    row.reformat();
                 } else if (["col_9", "col_10", "col_13", "col_14", "col_15"].includes(field)) {
                     const temp = Object.assign({}, d);
                     recalculateRowAmounts(temp);
@@ -483,7 +477,6 @@
                         col_11: temp.col_11,
                         col_12: temp.col_12
                     });
-                    row.reformat();
                 }
             }
         });
