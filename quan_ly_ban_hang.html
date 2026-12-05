@@ -161,12 +161,6 @@
                     <h5 class="text-success fw-bold mt-1 mb-0" id="statTotalQty">0</h5>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="stat-card" style="border-left-color: #0dcaf0;">
-                    <span class="text-muted small fw-bold">TỔNG GIÁ TRỊ MUA (VNĐ)</span>
-                    <h5 class="text-info fw-bold mt-1 mb-0" id="statTotalAmount">0</h5>
-                </div>
-            </div>
         </div>
 
         <!-- BỘ LỌC -->
@@ -208,7 +202,7 @@
         { field: "col_5",  label: "Tên nhà cung cấp",   width: 260, type: "text" },
         { field: "col_6",  label: "Mã hàng",            width: 180, type: "text" },
         { field: "col_7",  label: "Tên hàng",           width: 280, type: "text" },
-        { field: "col_8",  label: "ĐVT",                width: 80,  type: "text" },
+        { field: "col_8",  label: "ĐVT",                width: 80,  type: "text", hidden: true },
         { field: "col_9",  label: "Số lượng mua",       width: 125, type: "qty" },
         { field: "col_10", label: "Đơn giá",            width: 130, type: "money", hidden: true },
         { field: "col_11", label: "Giá trị mua",        width: 145, type: "money", hidden: true },
