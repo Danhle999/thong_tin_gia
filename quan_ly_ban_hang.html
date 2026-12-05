@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Theo Dõi Test Hàng (17 Cột - Google Sheet)</title>
+    <title>Theo Dõi Test Hàng (19 Cột - Google Sheet)</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome Icons -->
@@ -23,52 +23,52 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-size: 14px;
         }
+
         .btn-edit-action {
-    transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    position: relative;
-    overflow: hidden;
-}
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            cursor: pointer;
+        }
 
-.btn-edit-action:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(13, 110, 253, 0.28);
-}
+        .btn-edit-action:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(13, 110, 253, 0.28);
+        }
 
-.btn-edit-action:active {
-    transform: scale(0.95);
-}
+        .btn-edit-action:active {
+            transform: scale(0.95);
+        }
 
-.btn-save-action {
-    animation: pulseSave 1.3s infinite;
-    box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55);
-}
+        .btn-save-action {
+            animation: pulseSave 1.3s infinite;
+            box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55);
+        }
 
-@keyframes pulseSave {
-    0% {
-        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55);
-    }
-    70% {
-        box-shadow: 0 0 0 6px rgba(220, 53, 69, 0);
-    }
-    100% {
-        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
-    }
-}
+        @keyframes pulseSave {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.55); }
+            70% { box-shadow: 0 0 0 6px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
 
-.tabulator-row.row-is-editing {
-    background-color: #fffbeb !important;
-    outline: 1px solid #f59e0b;
-}
+        .tabulator-row.row-is-editing {
+            background-color: #fef3c7 !important;
+            outline: 2px solid #f59e0b;
+        }
 
-.locked-col {
-    background-color: #f8fafc !important;
-    color: #475569;
-    cursor: not-allowed;
-}
+        .locked-col {
+            background-color: #f8fafc !important;
+            color: #475569;
+            cursor: not-allowed;
+        }
 
-.unlocked-col {
-    background-color: #f0fdf4 !important;
-}
+        .unlocked-col {
+            background-color: #f0fdf4 !important;
+        }
+
+        .tabulator-row.row-is-editing .unlocked-col {
+            background-color: #dcfce7 !important;
+            border-bottom: 1px dashed #16a34a !important;
+        }
+
         .page-container {
             background: #ffffff;
             border-radius: 8px;
@@ -116,10 +116,6 @@
             font-weight: bold !important;
             color: #0f172a !important;
         }
-
-        .editable-col {
-            background-color: #f0fdf4 !important;
-        }
     </style>
 </head>
 <body>
@@ -139,7 +135,7 @@
                 <h4 class="text-primary fw-bold m-0">
                     <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
                 </h4>
-                <small class="text-muted">Sheet TEST_HANG • 17 cột (A → Q)</small>
+                <small class="text-muted">Sheet TEST_HANG • Chỉ lọc Máy tính xách tay (19 cột A → S)</small>
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-success btn-sm" onclick="addTestHangRow()">
@@ -176,7 +172,7 @@
         <!-- BỘ LỌC -->
         <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
             <div class="col-md-4">
-                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc nhóm..." onkeyup="applyTestHangFilter()">
+                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc ghi chú..." onkeyup="applyTestHangFilter()">
             </div>
             <div class="col-md-2">
                 <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" onchange="applyTestHangFilter()">
@@ -194,17 +190,16 @@
             </div>
         </div>
 
-        <!-- BẢNG 17 CỘT -->
+        <!-- BẢNG DỮ LIỆU -->
         <div id="table-test-hang" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
     </div>
 </div>
 
 <script>
-    // Thay bằng URL Web App Google Apps Script của bạn
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxa5u8GxyROjiwWLgcv2vv-kE14ptE9qJxdlEvDvi5_Y7ZfSrRnj3yetWNvV66lq8S6/exec";
     const TEST_HANG_SHEET_NAME = "TEST_HANG";
 
-    // 17 cột đúng thứ tự từ cột A (index 0) đến cột Q (index 16)
+    // 19 cột từ A (index 0) đến S (index 18)
     const TEST_HANG_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
         { field: "col_1",  label: "Ngày chứng từ",      width: 120, type: "date", hidden: true },
@@ -223,8 +218,8 @@
         { field: "col_14", label: "Sell Out Hãng",      width: 125, type: "money", hidden: true },
         { field: "col_15", label: "Chiết khấu",         width: 125, type: "money", hidden: true },
         { field: "col_16", label: "Tên nhóm VTHH",      width: 140, type: "text" },
-        { field: "col_17",  label: "Ngày Deadline",     width: 120, type: "date" },
-        { field: "col_18",  label: "Ghi Chú",           width: 280, type: "text" }
+        { field: "col_17", label: "Ngày Deadline",      width: 130, type: "date" },
+        { field: "col_18", label: "Ghi Chú",            width: 280, type: "text" }
     ];
 
     let tableTestHang = null;
@@ -234,7 +229,6 @@
         document.getElementById('spinnerText').innerText = text;
     }
 
-    // Parse số kiểu Việt Nam ("4.100.000", "1.040", "1.106.000") hoặc số thuần
     function parseVnNumber(val) {
         if (val === null || val === undefined) return 0;
         if (typeof val === "number") return isNaN(val) ? 0 : val;
@@ -256,7 +250,6 @@
         return isNaN(n) ? 0 : n;
     }
 
-    // Chuẩn hóa giá trị ngày về YYYY-MM-DD
     function normalizeDateISO(val) {
         if (!val) return "";
         if (val instanceof Date && !isNaN(val.getTime())) {
@@ -339,20 +332,26 @@
     }
 
     function renderTable(rows) {
-        const cleanRows = (rows || []).filter(r => Array.isArray(r) && r.some(cell => String(cell ?? '').trim() !== ''));
         const LOCKED_FIELDS = ["col_0", "col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9"];
-        
-        const laptopRows = cleanRows.filter(r => {
-            const vthh = String(r[16] ?? '').trim().toLowerCase();
+
+        // Giữ lại chỉ số dòng thật trên Google Sheet (originalIdx + 2) TRƯỚC KHI LỌC
+        const indexedRows = (rows || []).map((r, originalIdx) => ({
+            raw: r,
+            sheetRowIndex: originalIdx + 2
+        })).filter(item => Array.isArray(item.raw) && item.raw.some(cell => String(cell ?? '').trim() !== ''));
+
+        const laptopRows = indexedRows.filter(item => {
+            const vthh = String(item.raw[16] ?? '').trim().toLowerCase();
             return vthh.includes('máy tính xách tay') || vthh === 'laptop';
         });
 
         let totalQty = 0;
         let totalAmount = 0;
 
-        const tableData = laptopRows.map((r, idx) => {
+        const tableData = laptopRows.map((item) => {
+            const r = item.raw;
             const obj = {
-                sheetRowIndex: idx + 2,
+                sheetRowIndex: item.sheetRowIndex,
                 _isEditing: false
             };
 
@@ -378,18 +377,17 @@
         document.getElementById('badgeCount').innerText = `${tableData.length} dòng`;
 
         const columns = [
-            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT", frozen: true, bottomCalc: () => "TỔNG" },
+            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT", bottomCalc: () => "TỔNG" },
             {
                 title: "Thao tác",
                 field: "_action",
                 width: 105,
                 hozAlign: "center",
                 headerSort: false,
-                frozen: true,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     if (d._isEditing) {
-                        return `<button type="button" data-action="save" class="btn btn-sm btn-danger btn-edit-action btn-save-pop px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
+                        return `<button type="button" data-action="save" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
                     }
                     return `<button type="button" data-action="edit" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
                 },
@@ -397,13 +395,14 @@
                     const row = cell.getRow();
                     const d = row.getData();
 
-                    // Bước 1: Chưa sửa -> bật chế độ sửa và đổi sang nút Lưu (chưa gọi saveRowToSheet)
+                    // Bước 1: Nhấn Sửa -> bật chế độ sửa và ép render lại dòng để hiện nút Lưu
                     if (!d._isEditing) {
-                        row.update({ _isEditing: true });
+                        d._isEditing = true;
+                        row.reformat();
                         return;
                     }
 
-                    // Bước 2: Đang ở chế độ Lưu -> chỉ khi nhấn nút Lưu mới thực sự lưu xuống Sheet
+                    // Bước 2: Nhấn Lưu -> mới lưu dữ liệu lên Google Sheet
                     const clickedSaveBtn = e.target.closest('button[data-action="save"]');
                     if (!clickedSaveBtn) return;
 
@@ -417,9 +416,10 @@
                         return val;
                     });
 
-                    updated._isEditing = false;
-                    row.update(updated);
-                    saveRowToSheet(updated.sheetRowIndex, rowValues);
+                    d._isEditing = false;
+                    Object.assign(d, updated);
+                    row.reformat();
+                    saveRowToSheet(d.sheetRowIndex, rowValues);
                 }
             }
         ];
@@ -468,23 +468,27 @@
             paginationSize: 50,
             paginationSizeSelector: [25, 50, 100, 200],
             columns: columns,
+            rowFormatter: function (row) {
+                const el = row.getElement();
+                const d = row.getData();
+                if (d._isEditing) {
+                    el.classList.add("row-is-editing");
+                } else {
+                    el.classList.remove("row-is-editing");
+                }
+            },
             cellEdited: function (cell) {
                 const row = cell.getRow();
                 const d = row.getData();
                 if (!d._isEditing) return;
 
                 const field = cell.getField();
-                if (field === "col_0" || field === "col_1" || field === "col_3") {
-                    row.update({ [field]: normalizeDateISO(d[field]) });
+                if (field === "col_0" || field === "col_1" || field === "col_3" || field === "col_17") {
+                    d[field] = normalizeDateISO(d[field]);
+                    row.reformat();
                 } else if (["col_9", "col_10", "col_13", "col_14", "col_15"].includes(field)) {
-                    const temp = Object.assign({}, d);
-                    recalculateRowAmounts(temp);
-                    row.update({
-                        col_9: temp.col_9,
-                        col_10: temp.col_10,
-                        col_11: temp.col_11,
-                        col_12: temp.col_12
-                    });
+                    recalculateRowAmounts(d);
+                    row.reformat();
                 }
             }
         });
@@ -504,7 +508,7 @@
 
         tableTestHang.setFilter(function (data) {
             const matchKw = !kw || [
-                data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16
+                data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16, data.col_18
             ].some(v => String(v ?? '').toLowerCase().includes(kw));
 
             const rowDateIso = normalizeDateISO(data.col_0);
@@ -531,17 +535,17 @@
 
     function addTestHangRow() {
         const todayIso = normalizeDateISO(new Date());
-        // Đúng 17 cột (A -> Q)
-        const emptyRow17Cols = [
+        // Đúng 19 cột (A -> S)
+        const emptyRow19Cols = [
             todayIso, todayIso, "", todayIso, "", "", "", "", "Cái",
-            0, 0, 0, 0, 0, 0, 0, "Máy tính xách tay"
+            0, 0, 0, 0, 0, 0, 0, "Máy tính xách tay", "", ""
         ];
 
         showLoading(true, `Đang thêm dòng mới vào ${TEST_HANG_SHEET_NAME}...`);
         const payload = {
             action: "appendRows",
             sheetName: TEST_HANG_SHEET_NAME,
-            rows: [emptyRow17Cols]
+            rows: [emptyRow19Cols]
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
