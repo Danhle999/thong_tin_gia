@@ -3,15 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Thống Kê & Báo Cáo Lợi Nhuận</title>
+    <title>Theo Dõi Test Hàng (5 Cột - Google Sheet)</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <!-- Tabulator CSS -->
     <link href="https://unpkg.com/tabulator-tables@6.2.5/dist/css/tabulator.min.css" rel="stylesheet">
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Tabulator JS -->
     <script type="text/javascript" src="https://unpkg.com/tabulator-tables@6.2.5/dist/js/tabulator.min.js"></script>
 
@@ -20,52 +18,51 @@
             height: 100%;
             margin: 0;
             padding: 0;
-            overflow: hidden !important; 
+            overflow: hidden !important;
             background-color: #f0f2f5;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-size: 15px;
         }
 
-        .table-container {
+        .page-container {
             background: #ffffff;
             border-radius: 8px;
             padding: 15px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             height: 100vh;
             display: flex;
             flex-direction: column;
+            gap: 12px;
             box-sizing: border-box;
         }
 
-        #loadingSpinner { 
-            display: none; 
-            position: fixed; 
-            top: 0; 
-            left: 0; 
-            width: 100%; 
-            height: 100%; 
-            background: rgba(255,255,255,0.85); 
-            z-index: 9999; 
-            justify-content: center; 
-            align-items: center; 
+        #loadingSpinner {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.85);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
         }
 
-        .view-mode-btn-group .btn { font-weight: 600; font-size: 1rem; padding: 10px 20px;}
-        .view-mode-btn-group .btn.active { box-shadow: inset 0 3px 5px rgba(0,0,0,0.2); }
-        
-        .tabulator { font-size: 0.95rem; }
+        .stat-card {
+            background: #ffffff;
+            border-radius: 6px;
+            padding: 10px 14px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e9ecef;
+            border-left-width: 5px;
+        }
+
+        .tabulator {
+            font-size: 0.95rem;
+        }
 
         .tabulator .tabulator-header .tabulator-col {
             white-space: normal !important;
             word-wrap: break-word !important;
             vertical-align: middle !important;
-        }
-        
-        .tabulator .tabulator-header .tabulator-col-content { padding: 6px !important; }
-        .tabulator .tabulator-header .tabulator-col-title {
-            white-space: normal !important;
-            text-overflow: clip !important;
-            line-height: 1.25;
         }
 
         .tabulator-footer .tabulator-calcs-holder {
@@ -74,54 +71,9 @@
             font-weight: bold !important;
             color: #0f172a !important;
         }
-        .tabulator-footer .tabulator-calcs-holder .tabulator-cell {
-            background-color: #e2e8f0 !important;
-            border-right: 1px solid #cbd5e1 !important;
-        }
 
-        .dashboard-container {
-            display: flex; /* Mặc định flex, JS sẽ điều khiển */
-            flex-direction: column;
-            gap: 15px;
-            flex: 1 1 auto;
-            overflow-y: auto;
-            padding-bottom: 20px;
-            margin-top: 15px;
-        }
-        .stat-card {
-            background: #ffffff;
-            border-left: 4px solid #0d6efd;
-            border-radius: 6px;
-            padding: 12px 15px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-            border: 1px solid #e9ecef;
-            border-left-width: 5px;
-        }
-        .chart-box {
-            background: #ffffff;
-            border-radius: 8px;
-            padding: 15px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-            border: 1px solid #dee2e6;
-            height: 280px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-        .table-section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            margin-top: 10px;
-        }
-        .table-section-title {
-            font-size: 1.1rem;
-            font-weight: bold;
-            color: #334155;
-            margin: 0;
-            text-transform: uppercase;
+        .editable-col {
+            background-color: #f0fdf4 !important;
         }
     </style>
 </head>
@@ -129,750 +81,344 @@
 
 <div id="loadingSpinner">
     <div class="text-center">
-        <div class="spinner-border text-primary" style="width: 4rem; height: 4rem;" role="status"></div>
-        <div class="mt-3 fw-bold text-dark fs-5" id="spinnerText">Đang phân tích dữ liệu...</div>
+        <div class="spinner-border text-primary" style="width: 3.5rem; height: 3.5rem;" role="status"></div>
+        <div class="mt-2 fw-bold text-dark" id="spinnerText">Đang tải dữ liệu Test Hàng...</div>
     </div>
 </div>
 
-<div class="container-fluid p-3 h-100">
-    <div class="table-container">
-        <!-- HEADER TRANG & NÚT CHUYỂN TAB -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center pb-2 border-bottom" style="flex-shrink: 0;">
+<div class="container-fluid p-2 h-100">
+    <div class="page-container">
+        <!-- HEADER -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center pb-2 border-bottom gap-2" style="flex-shrink: 0;">
             <div>
-                <h3 class="text-primary fw-bold m-0"><i class="fa-solid fa-chart-pie me-2"></i>Hệ Thống Phân Tích Dữ Liệu</h3>
-                <small class="text-muted fs-6">Quản lý dữ liệu, doanh thu và nhập kho</small>
+                <h4 class="text-primary fw-bold m-0">
+                    <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
+                </h4>
+                <small class="text-muted">1 bảng Google Sheet • 5 cột dữ liệu</small>
             </div>
-            
-            <div class="btn-group view-mode-btn-group gap-2" role="group">
-                <button type="button" id="btnModeThongKeQuy" class="btn btn-dark active rounded" onclick="switchTableMode('THONG_KE_QUY')">
-                    <i class="fa-solid fa-chart-bar me-2"></i>THỐNG KÊ QUÝ
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-success btn-sm" onclick="addTestHangRow()">
+                    <i class="fa-solid fa-plus me-1"></i>Thêm dòng
                 </button>
-                <button type="button" id="btnModeLoiNhuan" class="btn btn-outline-success rounded" onclick="switchTableMode('BAO_CAO_LOI_NHUAN')">
-                    <i class="fa-solid fa-chart-line me-2"></i>BÁO CÁO LỢI NHUẬN
+                <button type="button" class="btn btn-primary btn-sm" onclick="loadTestHangData()">
+                    <i class="fa-solid fa-rotate me-1"></i>Tải lại
                 </button>
             </div>
         </div>
 
-        <!-- DASHBOARD THỐNG KÊ QUÝ -->
-        <div id="dashboardView" class="dashboard-container">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <div class="stat-card" style="border-left-color: #0d6efd;">
-                        <span class="text-muted small fw-bold">TỔNG SỐ LƯỢNG NHẬP KHO</span>
-                        <h4 class="text-primary fw-bold mt-1 mb-0" id="statTotalQty">0</h4>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="stat-card" style="border-left-color: #198754;">
-                        <span class="text-muted small fw-bold">TỔNG GIÁ TRỊ NHẬP KHO</span>
-                        <h4 class="text-success fw-bold mt-1 mb-0" id="statTotalAmount">0 VNĐ</h4>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="stat-card" style="border-left-color: #ffc107;">
-                        <span class="text-muted small fw-bold">SỐ LƯỢNG BẢN GHI THỐNG KÊ</span>
-                        <h4 class="text-dark fw-bold mt-1 mb-0" id="statTotalRecords">0</h4>
-                    </div>
+        <!-- THỐNG KÊ NHANH -->
+        <div class="row g-2" style="flex-shrink: 0;">
+            <div class="col-md-4">
+                <div class="stat-card" style="border-left-color: #0d6efd;">
+                    <span class="text-muted small fw-bold">TỔNG DÒNG TEST</span>
+                    <h5 class="text-primary fw-bold mt-1 mb-0" id="statTotalRows">0</h5>
                 </div>
             </div>
-
-            <div class="row g-3">
-                <div class="col-md-7">
-                    <div class="chart-box">
-                        <canvas id="barChartBrandQty"></canvas>
-                    </div>
-                </div>
-                <div class="col-md-5">
-                    <div class="chart-box">
-                        <canvas id="doughnutChartType"></canvas>
-                    </div>
+            <div class="col-md-4">
+                <div class="stat-card" style="border-left-color: #198754;">
+                    <span class="text-muted small fw-bold">TỔNG SỐ LƯỢNG TEST</span>
+                    <h5 class="text-success fw-bold mt-1 mb-0" id="statTotalQty">0</h5>
                 </div>
             </div>
-
-            <div>
-                <div class="table-section-header">
-                    <div class="table-section-title text-primary"><i class="fa-solid fa-table me-1"></i> 1. Chi Tiết Nhập Kho Theo Quý & Hãng</div>
+            <div class="col-md-4">
+                <div class="stat-card" style="border-left-color: #0dcaf0;">
+                    <span class="text-muted small fw-bold">SHEET GOOGLE SHEETS</span>
+                    <h5 class="text-info fw-bold mt-1 mb-0" id="statSheetName">TEST_HANG</h5>
                 </div>
-                <div class="row g-2 mb-2 p-2 bg-light border rounded">
-                    <div class="col-md-3">
-                        <select id="filter1Quarter" class="form-select" onchange="applyMultiFilterTable1()">
-                            <option value="">-- Lọc tất cả Quý --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select id="filter1Brand" class="form-select" onchange="applyMultiFilterTable1()">
-                            <option value="">-- Lọc tất cả Hãng --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <select id="filter1Type" class="form-select" onchange="applyMultiFilterTable1()">
-                            <option value="">-- Lọc tất cả Loại sản phẩm --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <button class="btn btn-outline-secondary w-100" onclick="resetFilterTable1()"><i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc</button>
-                    </div>
-                </div>
-                <div id="table-quarter-detail" style="height: 300px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
-            </div>
-
-            <div>
-                <div class="table-section-header">
-                    <div class="table-section-title text-primary"><i class="fa-solid fa-bullseye me-1"></i> 2. Theo Dõi Mục Tiêu Doanh Số Quý Cho Từng Brand</div>
-                </div>
-                <div class="row g-2 mb-2 p-2 bg-light border rounded">
-                    <div class="col-md-3">
-                        <select id="filter2Quarter" class="form-select" onchange="applyMultiFilterTable2()">
-                            <option value="">-- Lọc tất cả Quý --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select id="filter2Brand" class="form-select" onchange="applyMultiFilterTable2()">
-                            <option value="">-- Lọc tất cả Hãng --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <select id="filter2Type" class="form-select" onchange="applyMultiFilterTable2()">
-                            <option value="">-- Lọc tất cả Loại sản phẩm --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <button class="btn btn-outline-secondary w-100" onclick="resetFilterTable2()"><i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc</button>
-                    </div>
-                </div>
-                <div id="table-brand-summary" style="height: 450px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
             </div>
         </div>
 
-        <!-- DASHBOARD BÁO CÁO LỢI NHUẬN -->
-        <div id="profitReportView" class="dashboard-container" style="display: none;">
-            <div>
-                <div class="table-section-header">
-                    <div class="table-section-title text-success"><i class="fa-solid fa-chart-pie me-1"></i> 1. Tổng Hợp Doanh Thu & Lợi Nhuận Gộp Theo Vật Tư (FIFO)</div>
-                </div>
-                <div id="table-profit-summary" style="height: 320px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+        <!-- BỘ LỌC -->
+        <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
+            <div class="col-md-5">
+                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm theo mã hàng, nội dung test hoặc ghi chú..." onkeyup="applyTestHangFilter()">
             </div>
-
-            <div>
-                <div class="table-section-header">
-                    <div class="table-section-title text-success"><i class="fa-solid fa-list-check me-1"></i> 2. Chi Tiết Lịch Sử Bán Hàng & Giá Vốn Trừ Dần Từng Lô Hàng (FIFO)</div>
-                </div>
-                <div class="row g-2 mb-2 p-2 bg-light border rounded align-items-center">
-                    <div class="col-md-5">
-                        <input type="text" id="filterDetailCodeInput" class="form-control" placeholder="🔍 Lọc Mã Hàng Hóa hoặc Tên Sản Phẩm..." onkeyup="filterProfitDetails()">
-                    </div>
-                    <div class="col-md-5">
-                        <input type="text" id="filterDetailCustomerInput" class="form-control" placeholder="🔍 Lọc Khách Hàng hoặc Số Đơn Hàng..." onkeyup="filterProfitDetails()">
-                    </div>
-                    <div class="col-md-2">
-                        <button class="btn btn-outline-secondary w-100" onclick="clearProfitDetailFilter()"><i class="fa-solid fa-rotate-left me-1"></i>Bỏ Lọc</button>
-                    </div>
-                </div>
-                <div id="table-profit-details" style="height: 450px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+            <div class="col-md-3">
+                <input type="date" id="filterDateFrom" class="form-control form-control-sm" onchange="applyTestHangFilter()">
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="resetTestHangFilter()">
+                    <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
+                </button>
+            </div>
+            <div class="col-md-2 text-end">
+                <span class="badge bg-secondary" id="badgeCount">0 dòng</span>
             </div>
         </div>
+
+        <!-- BẢNG 5 CỘT -->
+        <div id="table-test-hang" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
     </div>
 </div>
 
 <script>
-    // --- THAY THẾ URL SCRIPT CỦA BẠN VÀO ĐÂY ---
+    // Điền URL Web App Google Apps Script và tên sheet (1 bảng Google Sheet)
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxK6hzHdCRHm8_Cn755NZLZIUBgMuSkb3D8332NqZmcQGNVCj_Reu80d6yHiJwDVBYE/exec";
-    
-    let currentMode = 'THONG_KE_QUY';
-    
-    // Biến lưu trữ bảng & biểu đồ
-    let tableQuarterDetail = null;
-    let tableBrandSummary = null;
-    let tableProfitSummary = null;
-    let tableProfitDetails = null;
-    let barChartInstance = null;
-    let doughnutChartInstance = null;
-    
-    // Biến lưu data gốc
-    let globalActualData = [];
-    let globalTargetData = [];
+    const TEST_HANG_SHEET_NAME = "TEST_HANG";
 
-    // Hàm tính tổng dưới Footer Tabulator
+    // Cấu hình đúng 5 cột tương ứng 5 cột trên sheet Google Sheet
+    const TEST_HANG_COLUMNS = [
+        { field: "col_0", label: "Mã Hàng Hóa", width: 180 },
+        { field: "col_1", label: "Tên Sản Phẩm / Nội Dung Test", width: 320 },
+        { field: "col_2", label: "Ngày Test", width: 140 },
+        { field: "col_3", label: "Số Lượng Test", width: 140 },
+        { field: "col_4", label: "Kết Quả / Ghi Chú", width: 260 }
+    ];
+
+    let tableTestHang = null;
+
+    function showLoading(show, text = "Đang tải dữ liệu...") {
+        document.getElementById('loadingSpinner').style.display = show ? 'flex' : 'none';
+        document.getElementById('spinnerText').innerText = text;
+    }
+
     function customSumCalc(values) {
         let sum = 0;
-        values.forEach(function(val) {
+        values.forEach(function (val) {
             if (val !== null && val !== undefined && val !== '') {
-                let cleanVal = parseFloat(String(val).replace(/[,.]/g, ''));
+                const cleanVal = parseFloat(String(val).replace(/[,.]/g, ''));
                 if (!isNaN(cleanVal)) sum += cleanVal;
             }
         });
         return sum;
     }
 
-    function showLoading(show, text = "Đang xử lý dữ liệu...") {
-        document.getElementById('loadingSpinner').style.display = show ? 'flex' : 'none';
-        document.getElementById('spinnerText').innerText = text;
+    function loadTestHangData() {
+        document.getElementById('statSheetName').innerText = TEST_HANG_SHEET_NAME;
+        showLoading(true, `Đang nạp dữ liệu từ sheet ${TEST_HANG_SHEET_NAME}...`);
+        const ts = Date.now();
+
+        fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(TEST_HANG_SHEET_NAME)}&nocache=true&t=${ts}`)
+            .then(res => res.json())
+            .then(data => {
+                showLoading(false);
+                const rawRows = Array.isArray(data) ? data : (data && Array.isArray(data.rows) ? data.rows : []);
+                const dataRows = rawRows.length > 1 ? rawRows.slice(1) : [];
+                renderTable(dataRows);
+            })
+            .catch(() => {
+                showLoading(false);
+                alert(`Không tải được dữ liệu từ sheet ${TEST_HANG_SHEET_NAME}.`);
+            });
     }
 
-    function switchTableMode(mode) {
-        currentMode = mode;
-        let btnThongKe = document.getElementById('btnModeThongKeQuy');
-        let btnLoiNhuan = document.getElementById('btnModeLoiNhuan');
-        
-        if (mode === 'THONG_KE_QUY') {
-            btnThongKe.className = 'btn btn-dark active rounded';
-            btnLoiNhuan.className = 'btn btn-outline-success rounded';
-            document.getElementById('dashboardView').style.display = 'flex';
-            document.getElementById('profitReportView').style.display = 'none';
-        } else {
-            btnThongKe.className = 'btn btn-outline-dark rounded';
-            btnLoiNhuan.className = 'btn btn-success active rounded';
-            document.getElementById('dashboardView').style.display = 'none';
-            document.getElementById('profitReportView').style.display = 'flex';
-        }
-        
-        loadDataFromSheet(true);
-    }
-
-    function loadDataFromSheet(bypassCache = true) {
-        let timeStamp = new Date().getTime();
-
-        if (currentMode === 'THONG_KE_QUY') {
-            showLoading(true, "Đang tải dữ liệu Thống kê Quý...");
-            fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=THONG_KE_QUY&nocache=${bypassCache}&t=${timeStamp}`)
-                .then(res => res.json())
-                .then(data => {
-                    showLoading(false);
-                    globalActualData = data.actuals || [];
-                    globalTargetData = data.targets || [];
-                    renderThongKeQuyTab();
-                })
-                .catch(err => {
-                    showLoading(false);
-                    alert("Lỗi tải dữ liệu Thống kê quý!");
-                });
-        } else if (currentMode === 'BAO_CAO_LOI_NHUAN') {
-            showLoading(true, "Đang tính toán Báo cáo Lợi nhuận FIFO từ các lô Nhập Kho & Bán Hàng...");
-            fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=BAO_CAO_LOI_NHUAN&nocache=${bypassCache}&t=${timeStamp}`)
-                .then(res => res.json())
-                .then(data => {
-                    showLoading(false);
-                    renderProfitReportTab(data);
-                })
-                .catch(err => {
-                    showLoading(false);
-                    alert("Lỗi tải Báo cáo lợi nhuận!");
-                });
-        }
-    }
-
-    // ==========================================
-    // LOGIC RENDER: BÁO CÁO LỢI NHUẬN
-    // ==========================================
-    function renderProfitReportTab(data) {
-        let summaryRows = (data && data.summary && data.summary.length > 1) ? data.summary.slice(1) : [];
-        let detailRows = (data && data.details && data.details.length > 1) ? data.details.slice(1) : [];
-
-        let summaryTableData = summaryRows.map((r, idx) => ({
-            id: idx + 1,
-            code: r[0],
-            name: r[1],
-            importQty: parseFloat(r[2]) || 0,
-            importAmt: parseFloat(r[3]) || 0,
-            sellQty: parseFloat(r[4]) || 0,
-            sellAmt: parseFloat(r[5]) || 0,
-            cogsFifo: parseFloat(r[6]) || 0,
-            grossProfit: parseFloat(r[7]) || 0,
-            profitMargin: parseFloat(r[8]) || 0,
-            importDateRange: r[9] || "N/A"
-        }));
-
-        if (tableProfitSummary) tableProfitSummary.destroy();
-        tableProfitSummary = new Tabulator("#table-profit-summary", {
-            data: summaryTableData,
-            layout: "fitColumns",
-            height: "100%",
-            pagination: "local",
-            paginationSize: 10,
-            selectableRows: 1,
-            columns: [
-                { formatter: "rownum", hozAlign: "center", width: 50, title: "STT", bottomCalc: function(){ return "TỔNG"; } },
-                { title: "Mã Hàng Hóa", field: "code", width: 170, headerFilter: "input" },
-                { title: "Tên Hàng Hóa", field: "name", width: 250, headerFilter: "input" },
-                { 
-                    title: "Khoảng Ngày Nhập Kho", 
-                    field: "importDateRange", 
-                    hozAlign: "center", 
-                    width: 160, 
-                    headerFilter: "input", 
-                    formatter: function(cell){
-                        let val = cell.getValue() || "N/A";
-                        return `<span class="badge bg-secondary text-white fw-normal">${val}</span>`;
-                    }
-                },
-                { title: "Tổng SL Nhập", field: "importQty", hozAlign: "right", width: 110, formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { title: "Tổng Giá Nhập (VNĐ)", field: "importAmt", hozAlign: "right", width: 160, formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { title: "Tổng SL Bán", field: "sellQty", hozAlign: "right", width: 110, formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { title: "Tổng Doanh Thu (VNĐ)", field: "sellAmt", hozAlign: "right", width: 160, formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { title: "Tổng Giá Vốn FIFO (VNĐ)", field: "cogsFifo", hozAlign: "right", width: 160, formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { 
-                    title: "Lợi Nhuận Gộp (VNĐ)", 
-                    field: "grossProfit", 
-                    hozAlign: "right", 
-                    width: 160, 
-                    bottomCalc: customSumCalc, 
-                    bottomCalcFormatter: "money", 
-                    bottomCalcFormatterParams: { precision: 0, thousand: "." },
-                    formatter: function(cell) {
-                        let val = parseFloat(cell.getValue()) || 0;
-                        let color = val < 0 ? '#dc3545' : '#198754';
-                        return `<span style="color: ${color}; font-weight: bold;">${val.toLocaleString('vi-VN')}</span>`;
-                    }
-                },
-                { 
-                    title: "% Lãi Gộp", 
-                    field: "profitMargin", 
-                    hozAlign: "right", 
-                    width: 100,
-                    formatter: function(cell) {
-                        let val = parseFloat(cell.getValue()) || 0;
-                        let color = val < 0 ? '#dc3545' : '#198754';
-                        return `<span style="color: ${color}; font-weight: bold;">${val.toFixed(2)}%</span>`;
-                    }
-                }
-            ],
-            rowClick: function(e, row) {
-                let rowData = row.getData();
-                if (rowData && rowData.code) {
-                    document.getElementById('filterDetailCodeInput').value = rowData.code;
-                    filterProfitDetails();
-                }
-            }
-        });
-
-        let detailTableData = detailRows.map((r, idx) => ({
-            id: idx + 1,
-            code: r[0],
-            name: r[1],
-            date: r[2],
-            customer: r[3],
-            orderNo: r[4],
-            qty: parseFloat(r[5]) || 0,
-            unitPrice: parseFloat(r[6]) || 0,
-            revenue: parseFloat(r[7]) || 0,
-            cost: parseFloat(r[8]) || 0,
-            profit: parseFloat(r[9]) || 0,
-            importDateRange: r[10] || "N/A"
-        }));
-
-        if (tableProfitDetails) tableProfitDetails.destroy();
-        tableProfitDetails = new Tabulator("#table-profit-details", {
-            data: detailTableData,
-            layout: "fitColumns",
-            height: "100%",
-            pagination: "local",
-            paginationSize: 20,
-            paginationSizeSelector: [10, 20, 50, 100],
-            columns: [
-                { formatter: "rownum", hozAlign: "center", width: 50, title: "STT", bottomCalc: function(){ return "TỔNG"; } },
-                { title: "Mã Hàng Hóa", field: "code", width: 170 },
-                { title: "Tên Sản Phẩm", field: "name", width: 230 },
-                { 
-                    title: "Khoảng Ngày Nhập Kho", 
-                    field: "importDateRange", 
-                    hozAlign: "center", 
-                    width: 160, 
-                    headerFilter: "input", 
-                    formatter: function(cell){
-                        let val = cell.getValue() || "N/A";
-                        return `<span class="badge bg-info text-dark fw-normal">${val}</span>`;
-                    }
-                },
-                { title: "Ngày Bán", field: "date", hozAlign: "center", width: 110 },
-                { title: "Khách Hàng", field: "customer", width: 200 },
-                { title: "Số Đơn Hàng", field: "orderNo", width: 120 },
-                { title: "SL Bán", field: "qty", hozAlign: "right", width: 90, formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { title: "Đơn Giá Bán (VNĐ)", field: "unitPrice", hozAlign: "right", width: 140, formatter: "money", formatterParams: { precision: 0, thousand: "." } },
-                { title: "Thành Tiền Bán (VNĐ)", field: "revenue", hozAlign: "right", width: 150, formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { title: "Giá Vốn FIFO (VNĐ)", field: "cost", hozAlign: "right", width: 140, formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { 
-                    title: "Lợi Nhuận (VNĐ)", 
-                    field: "profit", 
-                    hozAlign: "right", 
-                    width: 140, 
-                    bottomCalc: customSumCalc, 
-                    bottomCalcFormatter: "money", 
-                    bottomCalcFormatterParams: { precision: 0, thousand: "." },
-                    formatter: function(cell) {
-                        let val = parseFloat(cell.getValue()) || 0;
-                        let color = val < 0 ? '#dc3545' : '#198754';
-                        return `<span style="color: ${color}; font-weight: bold;">${val.toLocaleString('vi-VN')}</span>`;
-                    }
-                }
-            ]
-        });
-    }
-
-    function filterProfitDetails() {
-        if (!tableProfitDetails) return;
-        let codeKw = document.getElementById('filterDetailCodeInput').value.trim().toLowerCase();
-        let cusKw = document.getElementById('filterDetailCustomerInput').value.trim().toLowerCase();
-
-        tableProfitDetails.setFilter(function(data) {
-            let matchCode = !codeKw || String(data.code || '').toLowerCase().includes(codeKw) || String(data.name || '').toLowerCase().includes(codeKw);
-            let matchCus = !cusKw || String(data.customer || '').toLowerCase().includes(cusKw) || String(data.orderNo || '').toLowerCase().includes(cusKw);
-            return matchCode && matchCus;
-        });
-    }
-
-    function clearProfitDetailFilter() {
-        document.getElementById('filterDetailCodeInput').value = '';
-        document.getElementById('filterDetailCustomerInput').value = '';
-        if (tableProfitDetails) tableProfitDetails.clearFilter();
-    }
-
-
-    // ==========================================
-    // LOGIC RENDER: THỐNG KÊ QUÝ
-    // ==========================================
-    function renderThongKeQuyTab() {
-        let actualRows = globalActualData.length > 1 ? globalActualData.slice(1) : [];
-        let targetRows = globalTargetData.length > 1 ? globalTargetData.slice(1) : [];
+    function renderTable(rows) {
+        const cleanRows = (rows || []).filter(r => Array.isArray(r) && r.some(cell => String(cell ?? '').trim() !== ''));
 
         let totalQty = 0;
-        let totalAmount = 0;
-        let brandQtyMap = {};
-        let typeAmountMap = {};
-
-        let quartersSet = new Set();
-        let brandsSet = new Set();
-        let typesSet = new Set();
-
-        actualRows.forEach(item => {
-            let q = String(item[0] || '').trim();
-            let b = String(item[1] || '').trim();
-            let t = String(item[2] || '').trim();
-            let qty = parseFloat(item[3]) || 0;
-            let amt = parseFloat(item[4]) || 0;
-
+        const tableData = cleanRows.map((r, idx) => {
+            const qty = parseFloat(String(r[3] ?? '0').replace(/[,.]/g, '')) || 0;
             totalQty += qty;
-            totalAmount += amt;
-
-            if (b) brandQtyMap[b] = (brandQtyMap[b] || 0) + qty;
-            if (t) typeAmountMap[t] = (typeAmountMap[t] || 0) + amt;
-
-            if (q) quartersSet.add(q);
-            if (b) brandsSet.add(b);
-            if (t) typesSet.add(t);
+            return {
+                sheetRowIndex: idx + 2,
+                _isEditing: false,
+                col_0: r[0] ?? '',
+                col_1: r[1] ?? '',
+                col_2: r[2] ?? '',
+                col_3: qty,
+                col_4: r[4] ?? ''
+            };
         });
 
-        targetRows.forEach(item => {
-            if (item[0]) quartersSet.add(String(item[0]).trim());
-            if (item[1]) brandsSet.add(String(item[1]).trim());
-            if (item[2]) typesSet.add(String(item[2]).trim());
-        });
-
+        document.getElementById('statTotalRows').innerText = tableData.length.toLocaleString('vi-VN');
         document.getElementById('statTotalQty').innerText = totalQty.toLocaleString('vi-VN');
-        document.getElementById('statTotalAmount').innerText = totalAmount.toLocaleString('vi-VN') + ' VNĐ';
-        document.getElementById('statTotalRecords').innerText = actualRows.length.toLocaleString('vi-VN');
+        document.getElementById('badgeCount').innerText = `${tableData.length} dòng`;
 
-        resetFilterTable1(false);
-        resetFilterTable2(false);
-
-        populateSelectOptions('filter1Quarter', 'filter2Quarter', quartersSet);
-        populateSelectOptions('filter1Brand', 'filter2Brand', brandsSet);
-        populateSelectOptions('filter1Type', 'filter2Type', typesSet);
-
-        // Render Biểu đồ 1
-        let ctxBar = document.getElementById('barChartBrandQty').getContext('2d');
-        if (barChartInstance) barChartInstance.destroy();
-        barChartInstance = new Chart(ctxBar, {
-            type: 'bar',
-            data: {
-                labels: Object.keys(brandQtyMap),
-                datasets: [{ label: 'Tổng SL Nhập', data: Object.values(brandQtyMap), backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#0dcaf0', '#6f42c1'] }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'Thống Kê Số Lượng Nhập Theo Hãng' }, legend: { display: false } } }
-        });
-
-        // Render Biểu đồ 2
-        let ctxDoughnut = document.getElementById('doughnutChartType').getContext('2d');
-        if (doughnutChartInstance) doughnutChartInstance.destroy();
-        doughnutChartInstance = new Chart(ctxDoughnut, {
-            type: 'doughnut',
-            data: {
-                labels: Object.keys(typeAmountMap),
-                datasets: [{ data: Object.values(typeAmountMap), backgroundColor: ['#0dcaf0', '#6f42c1', '#fd7e14', '#20c997', '#e83e8c', '#6c757d'] }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'Tỷ Trọng Giá Trị Nhập Theo Loại' }, legend: { position: 'right' } } }
-        });
-
-        // Bảng Chi tiết 1
-        let detailTableData = actualRows.map((r, idx) => ({ 
-            id: idx + 1, 
-            col_0: String(r[0] || '').trim(), 
-            col_1: String(r[1] || '').trim(), 
-            col_2: String(r[2] || '').trim(), 
-            col_3: parseFloat(r[3]) || 0, 
-            col_4: parseFloat(r[4]) || 0 
-        }));
-
-        if (tableQuarterDetail) tableQuarterDetail.destroy();
-        tableQuarterDetail = new Tabulator("#table-quarter-detail", {
-            data: detailTableData,
-            layout: "fitColumns",
-            height: "100%",
-            pagination: "local",
-            paginationSize: 10,
-            columns: [
-                { formatter: "rownum", hozAlign: "center", width: 50, title: "STT", bottomCalc: function(){ return "TỔNG"; } },
-                { title: "Quý / Thời gian", field: "col_0" },
-                { title: "Hãng (Brand)", field: "col_1" },
-                { title: "Loại Sản Phẩm", field: "col_2" },
-                { title: "Tổng Số Lượng", field: "col_3", hozAlign: "right", formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } },
-                { title: "Tổng Giá Trị (VNĐ)", field: "col_4", hozAlign: "right", formatter: "money", formatterParams: { precision: 0, thousand: "." }, bottomCalc: customSumCalc, bottomCalcFormatter: "money", bottomCalcFormatterParams: { precision: 0, thousand: "." } }
-            ]
-        });
-
-        // Xử lý Bảng Mục tiêu 2 (ĐÃ SỬA LỖI GỘP NHÓM)
-        let summaryKeys = new Set();
-        actualRows.forEach(r => summaryKeys.add(JSON.stringify({q: String(r[0]||'').trim(), b: String(r[1]||'').trim(), t: String(r[2]||'').trim()})));
-        targetRows.forEach(r => summaryKeys.add(JSON.stringify({q: String(r[0]||'').trim(), b: String(r[1]||'').trim(), t: String(r[2]||'').trim()})));
-
-        let summaryTableData = [];
-        let idxCounter = 1;
-
-        summaryKeys.forEach(keyStr => {
-            let obj = JSON.parse(keyStr);
-            let q = obj.q, b = obj.b, t = obj.t;
-
-            let actualMatch = actualRows.find(r => String(r[0]).trim() === q && String(r[1]).trim().toLowerCase() === b.toLowerCase() && String(r[2]).trim().toLowerCase() === t.toLowerCase());
-            let actualAmt = actualMatch ? parseFloat(actualMatch[4]) || 0 : 0;
-
-            let targetMatch = targetRows.find(r => String(r[0]).trim() === q && String(r[1]).trim().toLowerCase() === b.toLowerCase() && String(r[2]).trim().toLowerCase() === t.toLowerCase());
-            let targetAmt = targetMatch ? parseFloat(targetMatch[4]) || 0 : 0;
-
-            let pctAct = targetAmt > 0 ? (actualAmt / targetAmt) * 100 : 0;
-            let remAmt = targetAmt - actualAmt;
-            let pctRem = targetAmt > 0 ? (remAmt / targetAmt) * 100 : 0;
-
-            summaryTableData.push({
-                id: idxCounter++,
-                quarter: q,
-                brand: b,
-                productType: t,
-                targetAmount: targetAmt > 0 ? targetAmt : '',
-                actualAmount: actualAmt,
-                pctActual: pctAct,
-                remainingAmount: remAmt,
-                pctRemaining: pctRem
-            });
-        });
-
-        if (tableBrandSummary) tableBrandSummary.destroy();
-        tableBrandSummary = new Tabulator("#table-brand-summary", {
-            data: summaryTableData,
-            layout: "fitColumns",
-            height: "100%",
-            pagination: "local",
-            paginationSize: 10,
-            cellEdited: function(cell) {
-                if (cell.getField() === "targetAmount") {
-                    let row = cell.getRow();
-                    let d = row.getData();
-                    let target = parseFloat(String(d.targetAmount).replace(/[,.]/g, '')) || 0;
-                    let actual = parseFloat(d.actualAmount) || 0;
-
-                    if (target > 0) {
-                        d.pctActual = (actual / target) * 100;
-                        d.remainingAmount = target - actual;
-                        d.pctRemaining = (d.remainingAmount / target) * 100;
+        const columns = [
+            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT", bottomCalc: () => "TỔNG" },
+            {
+                title: "Thao tác",
+                field: "_action",
+                width: 100,
+                hozAlign: "center",
+                headerSort: false,
+                formatter: function (cell) {
+                    const d = cell.getRow().getData();
+                    return d._isEditing
+                        ? `<button type="button" class="btn btn-sm btn-danger px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`
+                        : `<button type="button" class="btn btn-sm btn-outline-primary px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
+                },
+                cellClick: function (e, cell) {
+                    const row = cell.getRow();
+                    const d = row.getData();
+                    if (!d._isEditing) {
+                        d._isEditing = true;
+                        row.update(d);
                     } else {
-                        d.pctActual = 0;
-                        d.remainingAmount = 0 - actual;
-                        d.pctRemaining = 0;
+                        const rowValues = TEST_HANG_COLUMNS.map((c, idx) => {
+                            let val = d[c.field] ?? '';
+                            if (idx === 3) {
+                                const num = parseFloat(String(val).replace(/[^\d.-]/g, ''));
+                                val = isNaN(num) ? 0 : num;
+                            }
+                            return val;
+                        });
+                        d._isEditing = false;
+                        row.update(d);
+                        saveRowToSheet(d.sheetRowIndex, rowValues);
                     }
-                    row.update(d);
-                    saveTargetToGoogleSheet(d.quarter, d.brand, d.productType, target);
                 }
             },
-            columns: [
-                { formatter: "rownum", hozAlign: "center", width: 50, title: "STT", bottomCalc: function(){ return "TỔNG"; } },
-                { title: "Quý / Brand", field: "quarter", width: 210, formatter: function(cell){
-                    let data = cell.getRow().getData();
-                    return `<b>${data.quarter}</b><br><small class="text-primary">${data.brand} - ${data.productType}</small>`;
-                }},
-                { 
-                    title: "Mục tiêu (Có thể sửa) ✏️", 
-                    field: "targetAmount", 
-                    hozAlign: "right", 
-                    editor: "number",
-                    cssClass: "bg-light text-primary fw-bold",
-                    bottomCalc: customSumCalc,
-                    bottomCalcFormatter: function(cell) {
-                        let val = cell.getValue();
-                        return val ? val.toLocaleString('vi-VN') : "-";
-                    },
-                    formatter: function(cell) {
-                        let val = cell.getValue();
-                        if (!val) return "-";
-                        let num = parseFloat(String(val).replace(/[,.]/g, ''));
-                        return isNaN(num) || num <= 0 ? "-" : num.toLocaleString('vi-VN');
-                    }
-                },
-                { 
-                    title: "Đã thực hiện", 
-                    field: "actualAmount", 
-                    hozAlign: "right", 
-                    bottomCalc: customSumCalc,
-                    bottomCalcFormatter: function(cell) {
-                        let v = parseFloat(cell.getValue()) || 0;
-                        return v > 0 ? v.toLocaleString('vi-VN') : "-";
-                    },
-                    formatter: function(cell) {
-                        let v = parseFloat(cell.getValue()) || 0;
-                        return v > 0 ? v.toLocaleString('vi-VN') : "-";
-                    }
-                },
-                { 
-                    title: "% Đã thực hiện", 
-                    field: "pctActual", 
-                    hozAlign: "right", 
-                    formatter: function(cell) {
-                        let v = parseFloat(cell.getValue()) || 0;
-                        return v > 0 ? v.toFixed(2) + "%" : "-";
-                    }
-                },
-                { 
-                    title: "Còn thực hiện", 
-                    field: "remainingAmount", 
-                    hozAlign: "right", 
-                    bottomCalc: customSumCalc,
-                    bottomCalcFormatter: function(cell) {
-                        let v = parseFloat(cell.getValue()) || 0;
-                        return v ? v.toLocaleString('vi-VN') : "-";
-                    },
-                    formatter: function(cell) {
-                        let v = parseFloat(cell.getValue()) || 0;
-                        return v === 0 && cell.getRow().getData().targetAmount === 0 ? "-" : v.toLocaleString('vi-VN');
-                    }
-                },
-                { 
-                    title: "% Còn thực hiện", 
-                    field: "pctRemaining", 
-                    hozAlign: "right", 
-                    formatter: function(cell) {
-                        let v = parseFloat(cell.getValue()) || 0;
-                        return v === 0 && cell.getRow().getData().targetAmount === 0 ? "-" : v.toFixed(2) + "%";
-                    }
+            {
+                title: TEST_HANG_COLUMNS[0].label,
+                field: "col_0",
+                width: TEST_HANG_COLUMNS[0].width,
+                editor: "input",
+                editable: cell => Boolean(cell.getRow().getData()._isEditing),
+                cssClass: "editable-col"
+            },
+            {
+                title: TEST_HANG_COLUMNS[1].label,
+                field: "col_1",
+                width: TEST_HANG_COLUMNS[1].width,
+                editor: "input",
+                editable: cell => Boolean(cell.getRow().getData()._isEditing),
+                cssClass: "editable-col"
+            },
+            {
+                title: TEST_HANG_COLUMNS[2].label,
+                field: "col_2",
+                width: TEST_HANG_COLUMNS[2].width,
+                hozAlign: "center",
+                editor: "input",
+                editable: cell => Boolean(cell.getRow().getData()._isEditing),
+                cssClass: "editable-col",
+                formatter: function (cell) {
+                    const val = cell.getValue();
+                    if (!val) return "";
+                    const d = new Date(val);
+                    return !isNaN(d.getTime()) ? d.toLocaleDateString('vi-VN') : val;
                 }
-            ]
+            },
+            {
+                title: TEST_HANG_COLUMNS[3].label,
+                field: "col_3",
+                width: TEST_HANG_COLUMNS[3].width,
+                hozAlign: "right",
+                editor: "number",
+                editable: cell => Boolean(cell.getRow().getData()._isEditing),
+                cssClass: "editable-col",
+                formatter: "money",
+                formatterParams: { precision: 0, thousand: "." },
+                bottomCalc: customSumCalc,
+                bottomCalcFormatter: "money",
+                bottomCalcFormatterParams: { precision: 0, thousand: "." }
+            },
+            {
+                title: TEST_HANG_COLUMNS[4].label,
+                field: "col_4",
+                width: TEST_HANG_COLUMNS[4].width,
+                editor: "input",
+                editable: cell => Boolean(cell.getRow().getData()._isEditing),
+                cssClass: "editable-col"
+            }
+        ];
+
+        if (tableTestHang) tableTestHang.destroy();
+        tableTestHang = new Tabulator("#table-test-hang", {
+            data: tableData,
+            layout: "fitColumns",
+            height: "100%",
+            pagination: "local",
+            paginationSize: 25,
+            paginationSizeSelector: [25, 50, 100],
+            columns: columns
         });
 
-        resetFilterTable1(true);
-        resetFilterTable2(true);
-    }
-
-    // Các hàm filter cho Thống Kê Quý
-    function populateSelectOptions(selectId1, selectId2, setValues) {
-        let sel1 = document.getElementById(selectId1);
-        let sel2 = document.getElementById(selectId2);
-        let defaultText1 = sel1.options[0].text;
-        let defaultText2 = sel2.options[0].text;
-
-        sel1.innerHTML = `<option value="">${defaultText1}</option>`;
-        sel2.innerHTML = `<option value="">${defaultText2}</option>`;
-
-        let sortedArray = Array.from(setValues).filter(v => v !== null && v !== undefined && String(v).trim() !== '').sort();
-
-        sortedArray.forEach(val => {
-            let opt1 = document.createElement('option');
-            opt1.value = val;
-            opt1.text = val;
-            sel1.appendChild(opt1);
-
-            let opt2 = document.createElement('option');
-            opt2.value = val;
-            opt2.text = val;
-            sel2.appendChild(opt2);
+        tableTestHang.on("dataFiltered", function (filters, rows) {
+            document.getElementById('badgeCount').innerText = `${rows.length} / ${tableData.length} dòng`;
         });
 
-        sel1.value = "";
-        sel2.value = "";
+        applyTestHangFilter();
     }
 
-    function applyMultiFilterTable1() {
-        if (!tableQuarterDetail) return;
-        let qVal = document.getElementById('filter1Quarter').value.trim();
-        let bVal = document.getElementById('filter1Brand').value.trim();
-        let tVal = document.getElementById('filter1Type').value.trim();
+    function applyTestHangFilter() {
+        if (!tableTestHang) return;
+        const kw = document.getElementById('filterSearchInput').value.trim().toLowerCase();
+        const dateFromVal = document.getElementById('filterDateFrom').value;
+        const dateFrom = dateFromVal ? new Date(dateFromVal) : null;
 
-        if (!qVal && !bVal && !tVal) { tableQuarterDetail.clearFilter(); return; }
+        tableTestHang.setFilter(function (data) {
+            const matchKw = !kw || [data.col_0, data.col_1, data.col_4]
+                .some(v => String(v ?? '').toLowerCase().includes(kw));
 
-        tableQuarterDetail.setFilter(function(data) {
-            let matchQ = !qVal || String(data.col_0 || '').trim() === qVal;
-            let matchB = !bVal || String(data.col_1 || '').trim().toLowerCase() === bVal.toLowerCase();
-            let matchT = !tVal || String(data.col_2 || '').trim().toLowerCase() === tVal.toLowerCase();
-            return matchQ && matchB && matchT;
-        });
-    }
-
-    function resetFilterTable1(reapply = true) {
-        document.getElementById('filter1Quarter').value = "";
-        document.getElementById('filter1Brand').value = "";
-        document.getElementById('filter1Type').value = "";
-        if (tableQuarterDetail && reapply) tableQuarterDetail.clearFilter();
-    }
-
-    function applyMultiFilterTable2() {
-        if (!tableBrandSummary) return;
-        let qVal = document.getElementById('filter2Quarter').value.trim();
-        let bVal = document.getElementById('filter2Brand').value.trim();
-        let tVal = document.getElementById('filter2Type').value.trim();
-
-        if (!qVal && !bVal && !tVal) { tableBrandSummary.clearFilter(); return; }
-
-        tableBrandSummary.setFilter(function(data) {
-            let matchQ = !qVal || String(data.quarter || '').trim() === qVal;
-            let matchB = !bVal || String(data.brand || '').trim().toLowerCase() === bVal.toLowerCase();
-            let matchT = !tVal || String(data.productType || '').trim().toLowerCase() === tVal.toLowerCase();
-            return matchQ && matchB && matchT;
+            let matchDate = true;
+            if (dateFrom && data.col_2) {
+                const cellDate = new Date(data.col_2);
+                if (!isNaN(cellDate.getTime()) && cellDate < dateFrom) {
+                    matchDate = false;
+                }
+            }
+            return matchKw && matchDate;
         });
     }
 
-    function resetFilterTable2(reapply = true) {
-        document.getElementById('filter2Quarter').value = "";
-        document.getElementById('filter2Brand').value = "";
-        document.getElementById('filter2Type').value = "";
-        if (tableBrandSummary && reapply) tableBrandSummary.clearFilter();
+    function resetTestHangFilter() {
+        document.getElementById('filterSearchInput').value = '';
+        document.getElementById('filterDateFrom').value = '';
+        if (tableTestHang) tableTestHang.clearFilter();
     }
 
-    // Ghi mục tiêu xuống Backend
-    function saveTargetToGoogleSheet(quarter, brand, productType, targetAmount) {
-        showLoading(true, "Đang lưu mục tiêu doanh số...");
-
-        var payloadData = {
-            action: "updateTarget",
-            quarter: quarter,
-            brand: brand,
-            productType: productType,
-            targetAmount: targetAmount
+    function addTestHangRow() {
+        const emptyRow5Cols = ["", "", "", 0, ""];
+        showLoading(true, `Đang thêm dòng mới vào ${TEST_HANG_SHEET_NAME}...`);
+        const payload = {
+            action: "appendRows",
+            sheetName: TEST_HANG_SHEET_NAME,
+            rows: [emptyRow5Cols]
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: "payload=" + encodeURIComponent(JSON.stringify(payloadData))
+            body: "payload=" + encodeURIComponent(JSON.stringify(payload))
         })
         .then(res => res.json())
         .then(resData => {
             showLoading(false);
-            if (resData.status !== 'success') alert("Lỗi khi lưu mục tiêu: " + (resData.message || "Không thể cập nhật"));
+            if (resData.status === 'success') {
+                loadTestHangData();
+            } else {
+                alert("Lỗi khi thêm dòng: " + (resData.message || "Không thể thêm dòng"));
+            }
         })
-        .catch(err => {
+        .catch(() => {
             showLoading(false);
-            alert("Lỗi kết nối khi lưu dữ liệu mục tiêu!");
+            alert("Lỗi kết nối khi thêm dòng!");
         });
     }
 
-    // Khởi chạy khi load trang
-    window.onload = function() {
-        switchTableMode('THONG_KE_QUY');
+    function saveRowToSheet(sheetRowIndex, rowValues) {
+        showLoading(true, `Đang lưu dòng ${sheetRowIndex} vào ${TEST_HANG_SHEET_NAME}...`);
+        const updates = rowValues.map((value, idx) => ({ colIndex: idx + 1, value }));
+        const payload = {
+            action: "updateRow",
+            sheetName: TEST_HANG_SHEET_NAME,
+            rowIndex: sheetRowIndex,
+            rowData: rowValues,
+            updates: updates
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "payload=" + encodeURIComponent(JSON.stringify(payload))
+        })
+        .then(res => res.json())
+        .then(resData => {
+            showLoading(false);
+            if (resData.status !== 'success') {
+                alert("Lỗi khi lưu dòng: " + (resData.message || "Không thể cập nhật"));
+            }
+        })
+        .catch(() => {
+            showLoading(false);
+            alert("Lỗi kết nối khi lưu dữ liệu!");
+        });
+    }
+
+    window.onload = function () {
+        loadTestHangData();
     };
 </script>
 
