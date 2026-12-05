@@ -382,44 +382,44 @@
             {
                 title: "Thao tác",
                 field: "_action",
-                width: 95,
+                width: 105,
                 hozAlign: "center",
                 headerSort: false,
                 frozen: true,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     if (d._isEditing) {
-                        cell.getRow().getElement().classList.add("row-is-editing");
-                        return `<button type="button" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
+                        return `<button type="button" data-action="save" class="btn btn-sm btn-danger btn-edit-action btn-save-pop px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
                     }
-                    cell.getRow().getElement().classList.remove("row-is-editing");
-                    return `<button type="button" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
+                    return `<button type="button" data-action="edit" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
                 },
                 cellClick: function (e, cell) {
-                    const btn = e.target.closest("button");
-                    if (btn) {
-                        btn.classList.remove("btn-edit-action");
-                        void btn.offsetWidth;
-                        btn.classList.add("btn-edit-action");
-                    }
-
                     const row = cell.getRow();
                     const d = row.getData();
+
+                    // Bước 1: Chưa sửa -> bật chế độ sửa và đổi sang nút Lưu (chưa gọi saveRowToSheet)
                     if (!d._isEditing) {
-                        d._isEditing = true;
-                        row.update(d);
-                    } else {
-                        recalculateRowAmounts(d);
-                        const rowValues = TEST_HANG_COLUMNS.map((col) => {
-                            const val = d[col.field] ?? '';
-                            if (col.type === "date") return normalizeDateISO(val);
-                            if (col.type === "qty" || col.type === "money") return parseVnNumber(val);
-                            return val;
-                        });
-                        d._isEditing = false;
-                        row.update(d);
-                        saveRowToSheet(d.sheetRowIndex, rowValues);
+                        row.update({ _isEditing: true });
+                        return;
                     }
+
+                    // Bước 2: Đang ở chế độ Lưu -> chỉ khi nhấn nút Lưu mới thực sự lưu xuống Sheet
+                    const clickedSaveBtn = e.target.closest('button[data-action="save"]');
+                    if (!clickedSaveBtn) return;
+
+                    const updated = Object.assign({}, d);
+                    recalculateRowAmounts(updated);
+
+                    const rowValues = TEST_HANG_COLUMNS.map((col) => {
+                        const val = updated[col.field] ?? '';
+                        if (col.type === "date") return normalizeDateISO(val);
+                        if (col.type === "qty" || col.type === "money") return parseVnNumber(val);
+                        return val;
+                    });
+
+                    updated._isEditing = false;
+                    row.update(updated);
+                    saveRowToSheet(updated.sheetRowIndex, rowValues);
                 }
             }
         ];
@@ -471,13 +471,20 @@
             cellEdited: function (cell) {
                 const row = cell.getRow();
                 const d = row.getData();
+                if (!d._isEditing) return;
+
                 const field = cell.getField();
                 if (field === "col_0" || field === "col_1" || field === "col_3") {
-                    d[field] = normalizeDateISO(d[field]);
-                    row.update(d);
+                    row.update({ [field]: normalizeDateISO(d[field]) });
                 } else if (["col_9", "col_10", "col_13", "col_14", "col_15"].includes(field)) {
-                    recalculateRowAmounts(d);
-                    row.update(d);
+                    const temp = Object.assign({}, d);
+                    recalculateRowAmounts(temp);
+                    row.update({
+                        col_9: temp.col_9,
+                        col_10: temp.col_10,
+                        col_11: temp.col_11,
+                        col_12: temp.col_12
+                    });
                 }
             }
         });
