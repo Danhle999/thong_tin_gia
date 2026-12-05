@@ -293,11 +293,15 @@
 
     function renderTable(rows) {
         const cleanRows = (rows || []).filter(r => Array.isArray(r) && r.some(cell => String(cell ?? '').trim() !== ''));
+        const laptopRows = cleanRows.filter(r => {
+            const vthh = String(r[16] ?? '').trim().toLowerCase();
+            return vthh.includes('máy tính xách tay') || vthh === 'laptop';
+        });
 
         let totalQty = 0;
         let totalAmount = 0;
 
-        const tableData = cleanRows.map((r, idx) => {
+        const tableData = laptopRows.map((r, idx) => {
             const obj = {
                 sheetRowIndex: idx + 2,
                 _isEditing: false
@@ -463,7 +467,7 @@
         // Đúng 17 cột (A -> Q)
         const emptyRow17Cols = [
             todayIso, todayIso, "", todayIso, "", "", "", "", "Cái",
-            0, 0, 0, 0, 0, 0, 0, ""
+            0, 0, 0, 0, 0, 0, 0, "Máy tính xách tay"
         ];
 
         showLoading(true, `Đang thêm dòng mới vào ${TEST_HANG_SHEET_NAME}...`);
