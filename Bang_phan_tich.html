@@ -2138,6 +2138,7 @@ function clearProfitDetailFilter() {
             let colDef = {
                 title: col.label,
                 field: "col_" + index,
+                visible: !col.hidden,
                 width: col.width || undefined, 
                 minWidth: 80, 
                 editor: "input",
