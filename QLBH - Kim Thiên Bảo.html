@@ -216,19 +216,47 @@
     function normalizeDateISO(val) {
         if (!val) return "";
         if (val instanceof Date && !isNaN(val.getTime())) {
-            return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, "0")}-${String(val.getDate()).padStart(2, "0")}`;
+            const y = val.getFullYear();
+            const m = String(val.getMonth() + 1).padStart(2, "0");
+            const d = String(val.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
         }
         const s = String(val).trim();
         if (!s) return "";
-        const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-        if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
-        const vnMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-        if (vnMatch) return `${vnMatch[3]}-${vnMatch[2].padStart(2, "0")}-${vnMatch[1].padStart(2, "0")}`;
-        const parsed = new Date(s);
-        if (!isNaN(parsed.getTime())) {
-            return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+
+        // Nếu có phần giờ/múi giờ ISO (vd: 2026-12-19T17:00:00.000Z), quy đổi về giờ Việt Nam (+07:00)
+        if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+            const parsedIso = new Date(s);
+            if (!isNaN(parsedIso.getTime())) {
+                const vnDate = new Date(parsedIso.getTime() + 7 * 60 * 60 * 1000);
+                const y = vnDate.getUTCFullYear();
+                const m = String(vnDate.getUTCMonth() + 1).padStart(2, "0");
+                const d = String(vnDate.getUTCDate()).padStart(2, "0");
+                return `${y}-${m}-${d}`;
+            }
         }
+
+        // Chuỗi YYYY-MM-DD hoặc YYYY/MM/DD: giữ nguyên ngày tháng, không qua new Date() UTC
+        const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (isoMatch) {
+            return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
+        }
+
+        // Chuỗi DD/MM/YYYY hoặc DD-MM-YYYY (chuẩn gõ tay tại Việt Nam)
+        const vnMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        if (vnMatch) {
+            return `${vnMatch[3]}-${vnMatch[2].padStart(2, "0")}-${vnMatch[1].padStart(2, "0")}`;
+        }
+
         return s;
+    }
+
+    // Hiển thị ra bảng theo dd/mm/yyyy cho quen mắt khi gõ/đọc (hoặc đổi thành return iso nếu muốn giữ yyyy-mm-dd)
+    function formatDateDisplay(val) {
+        const iso = normalizeDateISO(val);
+        const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+        return iso || (val ? String(val) : "");
     }
 
     function formatDateDisplay(val) {
