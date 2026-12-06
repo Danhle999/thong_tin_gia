@@ -216,6 +216,8 @@
     ];
 
     let tableTestHang = null;
+    // Lưu danh sách sheetRowIndex đang bật chế độ Sửa bên ngoài dữ liệu Tabulator để không gây re-render bảng
+    const editingRowIds = new Set();
 
     function showLoading(show, text = "Đang tải dữ liệu...") {
         document.getElementById('loadingSpinner').style.display = show ? 'flex' : 'none';
@@ -228,12 +230,12 @@
         const s = String(val).trim();
         if (s === "") return 0;
 
-        if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+        if (/^-?\d{1,3}(\.\d{3})+(,\d+)?\$/.test(s)) {
             const normalized = s.replace(/\./g, "").replace(",", ".");
             const n = parseFloat(normalized);
             return isNaN(n) ? 0 : n;
         }
-        if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+        if (/^-?\d{1,3}(,\d{3})+(\.\d+)?\$/.test(s)) {
             const normalized = s.replace(/,/g, "");
             const n = parseFloat(normalized);
             return isNaN(n) ? 0 : n;
@@ -259,7 +261,7 @@
             return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
         }
 
-        const vnMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        const vnMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})\$/);
         if (vnMatch) {
             return `${vnMatch[3]}-${vnMatch[2].padStart(2, "0")}-${vnMatch[1].padStart(2, "0")}`;
         }
@@ -305,6 +307,22 @@
         }
     }
 
+    function syncRowEditVisuals(row, isEditing) {
+        const el = row.getElement();
+        if (!el) return;
+        el.classList.toggle("row-is-editing", isEditing);
+        const btn = el.querySelector("[data-role='row-action-btn']");
+        if (btn) {
+            if (isEditing) {
+                btn.className = "btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0";
+                btn.innerHTML = `<i class="fa-solid fa-floppy-disk me-1"></i>Lưu`;
+            } else {
+                btn.className = "btn btn-sm btn-outline-primary btn-edit-action px-2 py-0";
+                btn.innerHTML = `<i class="fa-solid fa-pen me-1"></i>Sửa`;
+            }
+        }
+    }
+
     function loadTestHangData() {
         showLoading(true, `Đang nạp dữ liệu từ sheet ${TEST_HANG_SHEET_NAME}...`);
         const ts = Date.now();
@@ -326,6 +344,7 @@
 
     function renderTable(rows) {
         const LOCKED_FIELDS = ["col_0", "col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9"];
+        editingRowIds.clear();
 
         const indexedRows = (rows || []).map((r, originalIdx) => ({
             raw: r,
@@ -342,259 +361,7 @@
         const tableData = laptopRows.map((item) => {
             const r = item.raw;
             const obj = {
-                sheetRowIndex: item.sheetRowIndex,
-                _isEditing: false
+                sheetRowIndex: item.sheetRowIndex
             };
 
-            TEST_HANG_COLUMNS.forEach((col, cIdx) => {
-                const rawVal = r[cIdx] ?? '';
-                if (col.type === "date") {
-                    obj[col.field] = normalizeDateISO(rawVal);
-                } else if (col.type === "qty" || col.type === "money") {
-                    obj[col.field] = rawVal === "" ? 0 : parseVnNumber(rawVal);
-                } else {
-                    obj[col.field] = rawVal;
-                }
-            });
-
-            totalQty += parseVnNumber(obj.col_9);
-            return obj;
-        });
-
-        document.getElementById('statTotalRows').innerText = tableData.length.toLocaleString('vi-VN');
-        document.getElementById('statTotalQty').innerText = totalQty.toLocaleString('vi-VN');
-        document.getElementById('badgeCount').innerText = `${tableData.length} dòng`;
-
-        const columns = [
-            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT", bottomCalc: () => "TỔNG" },
-            {
-                title: "Thao tác",
-                field: "_action",
-                width: 110,
-                hozAlign: "center",
-                headerSort: false,
-                formatter: function (cell) {
-                    const d = cell.getRow().getData();
-                    if (d._isEditing) {
-                        return `<button type="button" data-role="save-btn" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
-                    }
-                    return `<button type="button" data-role="edit-btn" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
-                },
-                cellClick: function (e, cell) {
-                    e.stopPropagation();
-                    const row = cell.getRow();
-                    const d = row.getData();
-
-                    if (!d._isEditing) {
-                        row.update({ _isEditing: true });
-                        row.reformat();
-                        return;
-                    }
-
-                    const activeEl = document.activeElement;
-                    if (activeEl && row.getElement().contains(activeEl) && typeof activeEl.blur === "function") {
-                        activeEl.blur();
-                    }
-
-                    const updated = Object.assign({}, row.getData());
-                    recalculateRowAmounts(updated);
-
-                    const rowValues = TEST_HANG_COLUMNS.map((col) => {
-                        const val = updated[col.field] ?? '';
-                        if (col.type === "date") return normalizeDateISO(val);
-                        if (col.type === "qty" || col.type === "money") return parseVnNumber(val);
-                        return val;
-                    });
-
-                    updated._isEditing = false;
-                    row.update(updated);
-                    row.reformat();
-                    saveRowToSheet(updated.sheetRowIndex, rowValues);
-                }
-            }
-        ];
-
-        TEST_HANG_COLUMNS.forEach((col) => {
-            const isLocked = LOCKED_FIELDS.includes(col.field);
-            const def = {
-                title: col.label,
-                field: col.field,
-                width: col.width,
-                visible: !col.hidden,
-                editor: isLocked ? false : "input",
-                editable: cell => !isLocked && Boolean(cell.getRow().getData()._isEditing),
-                cssClass: isLocked ? "locked-col" : "unlocked-col"
-            };
-
-            if (col.type === "date") {
-                def.hozAlign = "center";
-                def.formatter = function (cell) {
-                    return formatDateDisplay(cell.getValue());
-                };
-            } else if (col.type === "qty" || col.type === "money") {
-                def.hozAlign = "right";
-                def.formatter = function (cell) {
-                    const raw = cell.getValue();
-                    if (raw === "" || raw === null || raw === undefined) return "";
-                    const num = parseVnNumber(raw);
-                    return num.toLocaleString('vi-VN');
-                };
-                def.bottomCalc = customSumCalc;
-                def.bottomCalcFormatter = function (cell) {
-                    const num = parseVnNumber(cell.getValue());
-                    return num.toLocaleString('vi-VN');
-                };
-            }
-
-            columns.push(def);
-        });
-
-        if (tableTestHang) tableTestHang.destroy();
-        tableTestHang = new Tabulator("#table-test-hang", {
-            data: tableData,
-            layout: "fitDataFill",
-            height: "100%",
-            pagination: "local",
-            paginationSize: 50,
-            paginationSizeSelector: [25, 50, 100, 200],
-            columns: columns,
-            rowFormatter: function (row) {
-                const el = row.getElement();
-                const d = row.getData();
-                if (!el) return;
-                if (d._isEditing) {
-                    el.classList.add("row-is-editing");
-                } else {
-                    el.classList.remove("row-is-editing");
-                }
-            },
-            cellEdited: function (cell) {
-                const row = cell.getRow();
-                const d = row.getData();
-                if (!d._isEditing) return;
-
-                const field = cell.getField();
-                if (field === "col_0" || field === "col_1" || field === "col_3" || field === "col_17") {
-                    row.update({ [field]: normalizeDateISO(d[field]) });
-                } else if (["col_9", "col_10", "col_13", "col_14", "col_15"].includes(field)) {
-                    const temp = Object.assign({}, d);
-                    recalculateRowAmounts(temp);
-                    row.update({
-                        col_9: temp.col_9,
-                        col_10: temp.col_10,
-                        col_11: temp.col_11,
-                        col_12: temp.col_12
-                    });
-                }
-            }
-        });
-
-        tableTestHang.on("dataFiltered", function (filters, rows) {
-            document.getElementById('badgeCount').innerText = `${rows.length} / ${tableData.length} dòng`;
-        });
-
-        applyTestHangFilter();
-    }
-
-    function applyTestHangFilter() {
-        if (!tableTestHang) return;
-        const kw = document.getElementById('filterSearchInput').value.trim().toLowerCase();
-        const dateFromIso = normalizeDateISO(document.getElementById('filterDateFrom').value);
-        const dateToIso = normalizeDateISO(document.getElementById('filterDateTo').value);
-
-        tableTestHang.setFilter(function (data) {
-            const matchKw = !kw || [
-                data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16, data.col_18
-            ].some(v => String(v ?? '').toLowerCase().includes(kw));
-
-            const rowDateIso = normalizeDateISO(data.col_0);
-            let matchDateFrom = true;
-            let matchDateTo = true;
-
-            if (dateFromIso) {
-                matchDateFrom = Boolean(rowDateIso) && rowDateIso >= dateFromIso;
-            }
-            if (dateToIso) {
-                matchDateTo = Boolean(rowDateIso) && rowDateIso <= dateToIso;
-            }
-
-            return matchKw && matchDateFrom && matchDateTo;
-        });
-    }
-
-    function resetTestHangFilter() {
-        document.getElementById('filterSearchInput').value = '';
-        document.getElementById('filterDateFrom').value = '';
-        document.getElementById('filterDateTo').value = '';
-        if (tableTestHang) tableTestHang.clearFilter();
-    }
-
-    function addTestHangRow() {
-        const todayIso = normalizeDateISO(new Date());
-        const emptyRow19Cols = [
-            todayIso, todayIso, "", todayIso, "", "", "", "", "Cái",
-            0, 0, 0, 0, 0, 0, 0, "Máy tính xách tay", "", ""
-        ];
-
-        showLoading(true, `Đang thêm dòng mới vào ${TEST_HANG_SHEET_NAME}...`);
-        const payload = {
-            action: "appendRows",
-            sheetName: TEST_HANG_SHEET_NAME,
-            rows: [emptyRow19Cols]
-        };
-
-        fetch(GOOGLE_SCRIPT_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: "payload=" + encodeURIComponent(JSON.stringify(payload))
-        })
-        .then(res => res.json())
-        .then(resData => {
-            showLoading(false);
-            if (resData.status === 'success' || resData.result === 'success') {
-                loadTestHangData();
-            } else {
-                alert("Lỗi khi thêm dòng: " + (resData.message || resData.error || "Không thể thêm dòng"));
-            }
-        })
-        .catch(() => {
-            showLoading(false);
-            alert("Lỗi kết nối khi thêm dòng!");
-        });
-    }
-
-    function saveRowToSheet(sheetRowIndex, rowValues) {
-        showLoading(true, `Đang lưu dòng ${sheetRowIndex} vào ${TEST_HANG_SHEET_NAME}...`);
-        const payload = {
-            action: "updateRow",
-            sheetName: TEST_HANG_SHEET_NAME,
-            rowIndex: sheetRowIndex,
-            rowData: rowValues
-        };
-
-        fetch(GOOGLE_SCRIPT_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: "payload=" + encodeURIComponent(JSON.stringify(payload))
-        })
-        .then(res => res.json())
-        .then(resData => {
-            showLoading(false);
-            if (resData.status !== 'success' && resData.result !== 'success') {
-                alert("Lỗi khi lưu dòng: " + (resData.message || resData.error || "Không thể cập nhật"));
-            }
-        })
-        .catch(() => {
-            showLoading(false);
-            alert("Lỗi kết nối khi lưu dữ liệu!");
-        });
-    }
-
-    window.onload = function () {
-        loadTestHangData();
-    };
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+            TEST_HANG
