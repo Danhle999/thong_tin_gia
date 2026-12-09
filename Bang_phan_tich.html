@@ -11,7 +11,7 @@
     <!-- Tabulator CSS -->
     <link href="https://unpkg.com/tabulator-tables@6.2.5/dist/css/tabulator.min.css" rel="stylesheet">
     <!-- SheetJS chuẩn, nhẹ và không bao giờ chết nút -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Tabulator JS -->
@@ -455,6 +455,10 @@
                 <!-- Nút Xuất Excel Báo Giá -->
                 <button class="btn btn-sm btn-success fw-bold d-none" id="btnExportExcel" onclick="exportFilteredQuotationExcel()">
                     <i class="fa-solid fa-file-excel me-1"></i>Xuất Excel Báo Giá
+                </button>
+                <!-- Thêm nút mới xuất .xlsx chuẩn -->
+                <button class="btn btn-sm btn-success fw-bold d-none" id="btnExportXlsx" onclick="exportFilteredQuotationXLSX()">
+                    <i class="fa-solid fa-file-excel me-1"></i>Xuất .XLSX
                 </button>
             </div>
             <div class="col-md-6 d-flex justify-content-end gap-2" id="excelUploadContainer">
@@ -1090,14 +1094,17 @@
         
         let btnPDF = document.getElementById('btnExportPDF');
         let btnExcel = document.getElementById('btnExportExcel'); // <--- Thêm dòng này
+        let btnXlsx = document.getElementById('btnExportXlsx');
         
-        if (btnPDF && btnExcel) {
+        if (btnPDF && btnExcel && btnXlsx) {
             if (isBaoGia) {
-                btnPDF.classList.remove('d-none');   // Hiện nút PDF
-                btnExcel.classList.remove('d-none'); // Hiện nút Excel
+                btnPDF.classList.remove('d-none');
+                btnExcel.classList.remove('d-none');
+                btnXlsx.classList.remove('d-none');
             } else {
-                btnPDF.classList.add('d-none');      // Ẩn nút PDF
-                btnExcel.classList.add('d-none');    // Ẩn nút Excel
+                btnPDF.classList.add('d-none');
+                btnExcel.classList.add('d-none');
+                btnXlsx.classList.add('d-none');
             }
         }
 
@@ -2993,6 +3000,109 @@ function exportFilteredQuotationExcel() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+}
+
+    //exportFilteredQuotationXLSX() xử lý file excel xlsx
+    function exportFilteredQuotationXLSX() {
+    if (!table) return;
+    let activeRows = table.getData("active");
+    if (activeRows.length === 0) {
+        alert("Không có dữ liệu để xuất Excel!");
+        return;
+    }
+
+    let activeCols = getActiveColumns();
+    let exportedCols = activeCols.slice(1);
+    let aoaData = [exportedCols.map(c => c.label)];
+    let rowTypes = ['header'];
+
+    activeRows.forEach(row => {
+        let hasData = false, filledCellsCount = 0, rowValues = [];
+        for (let idx = 1; idx < activeCols.length; idx++) {
+            let val = row["col_" + idx] ?? '';
+            rowValues.push(val);
+            if (String(val).trim() !== '') { hasData = true; filledCellsCount++; }
+        }
+        if (!hasData) return;
+
+        let isGroupRow = rowValues.some(v => String(v).trim().toUpperCase().includes('KTB')) || filledCellsCount === 1;
+        let formattedRow = [];
+
+        for (let idx = 1; idx < activeCols.length; idx++) {
+            let c = activeCols[idx];
+            let val = row["col_" + idx] ?? '';
+            if (!isGroupRow && c && c.numeric && val !== '') {
+                let numVal = Number(String(val).replace(/[^\d.-]/g, ''));
+                formattedRow.push(!isNaN(numVal) ? numVal : val);
+            } else if (!isGroupRow && c && c.date && val) {
+                let d = new Date(val);
+                formattedRow.push(!isNaN(d.getTime()) ? d.toLocaleDateString('vi-VN') : val);
+            } else {
+                formattedRow.push(val);
+            }
+        }
+        aoaData.push(formattedRow);
+        rowTypes.push(isGroupRow ? 'group' : 'normal');
+    });
+
+    let ws = XLSX.utils.aoa_to_sheet(aoaData);
+    let customWidths = [15, 28, 75, 18, 18, 12];
+    ws['!cols'] = exportedCols.map((c, idx) => ({ wch: customWidths[idx] || 20 }));
+    ws['!rows'] = rowTypes.map(t => ({ hpt: t === 'header' ? 32 : (t === 'group' ? 28 : 42) }));
+
+    const borderAll = {
+        top: { style: "thin", color: { rgb: "CBD5E1" } },
+        bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+        left: { style: "thin", color: { rgb: "CBD5E1" } },
+        right: { style: "thin", color: { rgb: "CBD5E1" } }
+    };
+
+    let range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = range.s.r; R <= range.e.r; ++R) {
+        let rType = rowTypes[R];
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+            let addr = XLSX.utils.encode_cell({ r: R, c: C });
+            if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+            let cell = ws[addr];
+            let colConfig = exportedCols[C];
+
+            if (rType === 'header') {
+                cell.s = {
+                    fill: { fgColor: { rgb: "0D6EFD" } },
+                    font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+                    alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                    border: borderAll
+                };
+            } else if (rType === 'group') {
+                cell.s = {
+                    fill: { fgColor: { rgb: "E2E8F0" } },
+                    font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "1E293B" } },
+                    alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                    border: borderAll
+                };
+            } else {
+                let isHighlightCol = (C >= 2 && C <= 5);
+                let isNumeric = colConfig && colConfig.numeric && typeof cell.v === 'number';
+                let isDate = colConfig && colConfig.date;
+
+                cell.s = {
+                    fill: isHighlightCol ? { fgColor: { rgb: "F0FDF4" } } : { fgColor: { rgb: "FFFFFF" } },
+                    font: { name: "Segoe UI", sz: 10, color: { rgb: "0F172A" } },
+                    alignment: {
+                        horizontal: isNumeric ? "right" : (isDate ? "center" : "left"),
+                        vertical: "center",
+                        wrapText: true
+                    },
+                    border: borderAll
+                };
+                if (isNumeric) cell.z = "#,##0";
+            }
+        }
+    }
+
+    let wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
+    XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
     // CHECK BẢNG LÊN GIÁ
