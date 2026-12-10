@@ -444,6 +444,13 @@
                 <button class="btn btn-sm btn-success" id="btnAddRow" onclick="addRow()"><i class="fa-solid fa-plus me-1"></i>Thêm Dòng Mới</button>
                 <button class="btn btn-sm btn-primary" onclick="loadDataFromSheet(true)"><i class="fa-solid fa-rotate me-1"></i>Tải Lại Sheet Này</button>
                 <button class="btn btn-sm btn-outline-danger" id="btnToggleHetHang" onclick="toggleHideHetHang()"><i class="fa-solid fa-filter-circle-xmark me-1"></i>Ẩn Hết Hàng</button>
+                <div id="baoCaoSoBrandFilters" class="btn-group btn-group-sm d-none" role="group" aria-label="Lọc hãng tab Báo Cáo Số">
+                    <button type="button" class="btn btn-outline-dark active" id="btnFilterBrandAll" onclick="filterBaoCaoSoBrand('')">Tất cả</button>
+                    <button type="button" class="btn btn-outline-primary" id="btnFilterBrandDell" onclick="filterBaoCaoSoBrand('DELL')">Dell</button>
+                    <button type="button" class="btn btn-outline-primary" id="btnFilterBrandHp" onclick="filterBaoCaoSoBrand('HP')">HP</button>
+                    <button type="button" class="btn btn-outline-primary" id="btnFilterBrandLenovo" onclick="filterBaoCaoSoBrand('LENOVO')">Lenovo</button>
+                    <button type="button" class="btn btn-outline-primary" id="btnFilterBrandAsus" onclick="filterBaoCaoSoBrand('ASUS')">Asus</button>
+                </div>
                 <!-- NÚT COPY ZALO MỚI ĐƯỢC THÊM VÀO ĐÂY -->
                 <button class="btn btn-sm btn-info text-dark fw-bold d-none" id="btnCopyZalo" onclick="copyFilteredZaloPrices()">
                     <i class="fa-solid fa-copy me-1"></i>Copy D/S Zalo
@@ -1039,102 +1046,115 @@
     
     
     function switchTableMode(mode) {
-        if (!isAuthenticated) return;
-        const isAllAllowed = currentAllowedTabs.includes("*");
-        if (!isAllAllowed && !currentAllowedTabs.includes(mode)) {
-            alert("Tài khoản của bạn không có quyền xem tab: " + mode);
-            return;
-        }
-        // Cập nhật URL trên thanh địa chỉ mà không reload trang
-        window.history.pushState(null, '', '?mode=' + mode);
-        
-        currentMode = mode;
-        
-        document.querySelectorAll('.view-mode-btn-group .btn').forEach(btn => {
-            btn.classList.remove('active');
-        });
+    if (!isAuthenticated) return;
+    const isAllAllowed = currentAllowedTabs.includes("*");
+    if (!isAllAllowed && !currentAllowedTabs.includes(mode)) {
+        alert("Tài khoản của bạn không có quyền xem tab: " + mode);
+        return;
+    }
+    // Cập nhật URL trên thanh địa chỉ mà không reload trang
+    window.history.pushState(null, '', '?mode=' + mode);
 
-        let btnId = {
-            'LAPTOP': 'btnModeLaptop',
-            'PC': 'btnModePc',
-            'LCD': 'btnModeLcd',
-            'AIO': 'btnModeAio',
-            'SCAN_MAY_IN': 'btnModeScanMayIn',
-            'LINH_KIEN': 'btnModeLinhKien',
-            'BAN_HANG': 'btnModeBanHang',
-            'NHAP_KHO': 'btnModeNhapKho',
-            'TON_KHO': 'btnModeTonKho',
-            'WEBSITE': 'btnModeWebsite',
-            'THONG_KE_QUY': 'btnModeThongKeQuy',
-            'BAO_CAO_LOI_NHUAN': 'btnModeLoiNhuan',
-            'KICH_BAN_BAN_HANG': 'btnModeKichBan',
-            'BANG_LEN_GIA': 'btnModeBangLenGia',
-            'BANG_GIA_DELL': 'btnModeBaoGia1',
-            'BANG_GIA_HP': 'btnModeBaoGia2',
-            'BANG_GIA_LENOVO': 'btnModeBaoGia3',
-            'BANG_GIA_ASUS': 'btnModeBaoGia4',
-            'REBATE': 'btnModeRebate',
-            'CHAO_HANG': 'btnModeChaoHang'
-        }[mode];
+    currentMode = mode;
 
-        if (btnId) {
-            let targetBtn = document.getElementById(btnId);
-            if (targetBtn) targetBtn.classList.add('active');
-        }
-        
-        let cols = getActiveColumns();
-        document.getElementById('modeDescription').innerText = `Đang hiển thị Trang tính: ${mode} (${cols.length} Cột)`;
-        
-        let isThongKe = (mode === 'THONG_KE_QUY');
-        let isLoiNhuan = (mode === 'BAO_CAO_LOI_NHUAN');
-        let isKichBan = (mode === 'KICH_BAN_BAN_HANG');
-        // Khai báo thêm biến nhận diện các tab Báo giá
-        let isBaoGia = ['WEBSITE','BANG_LEN_GIA', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS'].includes(mode);
-        let canCopyZalo = isBaoGia || mode === 'CHAO_HANG';
-        
-        let btnPDF = document.getElementById('btnExportPDF');
-        let btnExcel = document.getElementById('btnExportExcel'); // <--- Thêm dòng này
-        let btnXlsx = document.getElementById('btnExportXlsx');
-        
-        if (btnPDF && btnExcel && btnXlsx) {
-            if (isBaoGia) {
-                btnPDF.classList.remove('d-none');
-                btnExcel.classList.remove('d-none');
-                btnXlsx.classList.remove('d-none');
-            } else {
-                btnPDF.classList.add('d-none');
-                btnExcel.classList.add('d-none');
-                btnXlsx.classList.add('d-none');
-            }
-        }
+    document.querySelectorAll('.view-mode-btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
 
-        document.getElementById('actionButtonsRow').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'flex';
-        document.getElementById('globalFilterCard').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'block';
-        document.getElementById('example-table').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'block';
-        document.getElementById('dashboardView').style.display = isThongKe ? 'flex' : 'none';
-        document.getElementById('profitReportView').style.display = isLoiNhuan ? 'flex' : 'none';
-        document.getElementById('kichBanView').style.display = isKichBan ? 'flex' : 'none';
-        
-        // Điều khiển Nút Copy Zalo: Chỉ hiện khi ở các tab Báo giá
-        let btnCopy = document.getElementById('btnCopyZalo');
-        if (btnCopy) {
-            if (canCopyZalo) {
-                btnCopy.classList.remove('d-none');
-                btnCopy.innerHTML = mode === 'CHAO_HANG'
-                    ? '<i class="fa-solid fa-copy me-1"></i>Copy Chào Hàng Zalo'
-                    : '<i class="fa-solid fa-copy me-1"></i>Copy D/S Zalo';
-            } else {
-                btnCopy.classList.add('d-none');
-            }
-        }
-        if (isKichBan) {
-            autoBalanceScenario();
-            document.getElementById('missingFromTabAlert').classList.add('d-none');
+    let btnId = {
+        'LAPTOP': 'btnModeLaptop',
+        'PC': 'btnModePc',
+        'LCD': 'btnModeLcd',
+        'AIO': 'btnModeAio',
+        'SCAN_MAY_IN': 'btnModeScanMayIn',
+        'LINH_KIEN': 'btnModeLinhKien',
+        'BAN_HANG': 'btnModeBanHang',
+        'NHAP_KHO': 'btnModeNhapKho',
+        'TON_KHO': 'btnModeTonKho',
+        'WEBSITE': 'btnModeWebsite',
+        'THONG_KE_QUY': 'btnModeThongKeQuy',
+        'BAO_CAO_LOI_NHUAN': 'btnModeLoiNhuan',
+        'KICH_BAN_BAN_HANG': 'btnModeKichBan',
+        'BANG_LEN_GIA': 'btnModeBangLenGia',
+        'BANG_GIA_DELL': 'btnModeBaoGia1',
+        'BANG_GIA_HP': 'btnModeBaoGia2',
+        'BANG_GIA_LENOVO': 'btnModeBaoGia3',
+        'BANG_GIA_ASUS': 'btnModeBaoGia4',
+        'REBATE': 'btnModeRebate',
+        'CHAO_HANG': 'btnModeChaoHang',
+        'BAO_CAO_SO': 'btnModeBaoCaoSo'
+    }[mode];
+
+    if (btnId) {
+        let targetBtn = document.getElementById(btnId);
+        if (targetBtn) targetBtn.classList.add('active');
+    }
+
+    let cols = getActiveColumns();
+    document.getElementById('modeDescription').innerText = `Đang hiển thị Trang tính: ${mode} (${cols.length} Cột)`;
+
+    let isThongKe = (mode === 'THONG_KE_QUY');
+    let isLoiNhuan = (mode === 'BAO_CAO_LOI_NHUAN');
+    let isKichBan = (mode === 'KICH_BAN_BAN_HANG');
+    let isBaoGia = ['WEBSITE', 'BANG_LEN_GIA', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS'].includes(mode);
+    let canCopyZalo = isBaoGia || mode === 'CHAO_HANG';
+
+    // Chỉ hiện cụm nút lọc hãng khi đang ở tab BAO_CAO_SO
+    const brandFilterGroup = document.getElementById('baoCaoSoBrandFilters');
+    if (brandFilterGroup) {
+        if (mode === 'BAO_CAO_SO') {
+            brandFilterGroup.classList.remove('d-none');
         } else {
-            resetAllFilters(false);
-            loadDataFromSheet(false);
+            brandFilterGroup.classList.add('d-none');
+            if (typeof resetBaoCaoSoBrandFilter === 'function') {
+                resetBaoCaoSoBrandFilter();
+            }
         }
     }
+
+    let btnPDF = document.getElementById('btnExportPDF');
+    let btnExcel = document.getElementById('btnExportExcel');
+    let btnXlsx = document.getElementById('btnExportXlsx');
+
+    if (btnPDF && btnExcel && btnXlsx) {
+        if (isBaoGia) {
+            btnPDF.classList.remove('d-none');
+            btnExcel.classList.remove('d-none');
+            btnXlsx.classList.remove('d-none');
+        } else {
+            btnPDF.classList.add('d-none');
+            btnExcel.classList.add('d-none');
+            btnXlsx.classList.add('d-none');
+        }
+    }
+
+    document.getElementById('actionButtonsRow').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'flex';
+    document.getElementById('globalFilterCard').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'block';
+    document.getElementById('example-table').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'block';
+    document.getElementById('dashboardView').style.display = isThongKe ? 'flex' : 'none';
+    document.getElementById('profitReportView').style.display = isLoiNhuan ? 'flex' : 'none';
+    document.getElementById('kichBanView').style.display = isKichBan ? 'flex' : 'none';
+
+    let btnCopy = document.getElementById('btnCopyZalo');
+    if (btnCopy) {
+        if (canCopyZalo) {
+            btnCopy.classList.remove('d-none');
+            btnCopy.innerHTML = mode === 'CHAO_HANG'
+                ? '<i class="fa-solid fa-copy me-1"></i>Copy Chào Hàng Zalo'
+                : '<i class="fa-solid fa-copy me-1"></i>Copy D/S Zalo';
+        } else {
+            btnCopy.classList.add('d-none');
+        }
+    }
+
+    if (isKichBan) {
+        autoBalanceScenario();
+        document.getElementById('missingFromTabAlert').classList.add('d-none');
+    } else {
+        resetAllFilters(false);
+        loadDataFromSheet(false);
+    }
+}
 
     function showLoading(show, text = "Đang nạp dữ liệu từ Google Sheets...") {
         document.getElementById('loadingSpinner').style.display = show ? 'flex' : 'none';
@@ -3600,6 +3620,62 @@ function applyReadOnlyMode() {
                     obj.col_8 = `Gửi bảng giá tổng hợp tháng & cập nhật chính sách hỗ trợ dự án`;
                 }
             }
+        }
+    }
+
+
+
+    let activeBaoCaoSoBrand = '';
+
+    function resetBaoCaoSoBrandFilter() {
+        activeBaoCaoSoBrand = '';
+        document.querySelectorAll('#baoCaoSoBrandFilters button').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        const allBtn = document.getElementById('btnFilterBrandAll');
+        if (allBtn) allBtn.classList.add('active');
+        if (table && currentMode === 'BAO_CAO_SO') {
+            table.removeFilter('baoCaoSoBrandFilter');
+        }
+    }
+
+    function filterBaoCaoSoBrand(brandName) {
+        if (currentMode !== 'BAO_CAO_SO' || !table) return;
+
+        // Bấm lại đúng hãng đang chọn thì quay về Tất cả
+        if (activeBaoCaoSoBrand === brandName) {
+            brandName = '';
+        }
+        activeBaoCaoSoBrand = brandName;
+
+        document.querySelectorAll('#baoCaoSoBrandFilters button').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        const btnMap = {
+            '': 'btnFilterBrandAll',
+            'DELL': 'btnFilterBrandDell',
+            'HP': 'btnFilterBrandHp',
+            'LENOVO': 'btnFilterBrandLenovo',
+            'ASUS': 'btnFilterBrandAsus'
+        };
+        const activeBtn = document.getElementById(btnMap[brandName] || 'btnFilterBrandAll');
+        if (activeBtn) activeBtn.classList.add('active');
+
+        table.removeFilter('baoCaoSoBrandFilter');
+
+        if (brandName) {
+            const target = brandName.toUpperCase();
+            // Tab BAO_CAO_SO: col_0 = NPP, col_1 = LOẠI HÀNG HÓA, col_2 = TÊN HÀNG HÓA, col_3 = MÃ HÀNG HÓA
+            table.addFilter(function(data) {
+                const textToCheck = [
+                    data.col_0,
+                    data.col_1,
+                    data.col_2,
+                    data.col_3
+                ].join(' ').toUpperCase();
+                return textToCheck.includes(target);
+            }, 'baoCaoSoBrandFilter');
         }
     }
 
