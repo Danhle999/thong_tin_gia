@@ -2483,32 +2483,11 @@ function clearProfitDetailFilter() {
         // 👉 THÊM DÒNG NÀY VÀO ĐÂY ĐỂ HỆ THỐNG TỰ ĐỘNG QUÉT VÀ BÁO LỖI KHI NẠP BẢNG
         checkPriceMismatchInBangLenGia(rowsToProcess);
         let finalColumnsConfig = [];
-         let groupHeaderMap = {};
-    
-         columnsConfig.forEach((colDef, idx) => {
-             let metaCol = idx >= 2 ? activeCols[idx - 2] : null;
-             if (metaCol && metaCol.group) {
-                 if (!groupHeaderMap[metaCol.group]) {
-                     groupHeaderMap[metaCol.group] = {
-                         title: metaCol.group,
-                         headerHozAlign: "center",
-                         columns: []
-                     };
-                     finalColumnsConfig.push(groupHeaderMap[metaCol.group]);
-                 }
-                 groupHeaderMap[metaCol.group].columns.push(colDef);
-             } else {
-                 finalColumnsConfig.push(colDef);
-             }
-         });
-        
-        if (table) table.destroy();
-        let finalColumnsConfig = [];
         let groupHeaderMap = {};
+        let fixedCols = isReadOnlyUser() ? 1 : 2;
 
         columnsConfig.forEach((colDef, idx) => {
-            // 2 cột đầu là STT và Thao tác, các cột dữ liệu bắt đầu từ index 2 tương ứng activeCols[idx - 2]
-            let metaCol = idx >= 2 ? activeCols[idx - 2] : null;
+            let metaCol = idx >= fixedCols ? activeCols[idx - fixedCols] : null;
             if (metaCol && metaCol.group) {
                 if (!groupHeaderMap[metaCol.group]) {
                     groupHeaderMap[metaCol.group] = {
@@ -2525,6 +2504,7 @@ function clearProfitDetailFilter() {
         });
 
         if (table) table.destroy();
+
         
         table = new Tabulator("#example-table", {
             data: tableData,
