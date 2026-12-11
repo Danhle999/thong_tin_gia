@@ -989,36 +989,25 @@
         'BAO_CAO_SO': [
             { label: 'NPP', ncc: true, width: 95 },
             { label: 'LOẠI HÀNG HÓA', code: true, width: 140 },
-            { label: 'TÊN HÀNG HÓA', desc: true, width: 230 },
-            { label: 'MÃ HÀNG HÓA', code: true, width: 110 },
-            { label: 'SỐ LƯỢNG TỒN THỰC TẾ', numeric: true, width: 120 },
-            { label: 'SỐ LƯỢNG TỒN BÁO HÃNG', numeric: true, width: 120 },
+            { label: 'TÊN HÀNG HÓA', desc: true, width: 220 },
+            { label: 'MÃ HÀNG HÓA', code: true, width: 105 },
+            { label: 'SỐ LƯỢNG TỒN THỰC TẾ', width: 115 },
+            { label: 'SỐ LƯỢNG TỒN BÁO HÃNG', numeric: true, width: 115 },
 
-            // SL BÁO HÃNG: THÁNG 1 -> THÁNG 12 (mỗi tháng 4 tuần T1, T2, T3, T4 = 48 cột)
+            // THÁNG 1 -> THÁNG 12 (mỗi tháng 4 cột T1, T2, T3, T4 = 48 cột, từ cột G -> BB)
             ...Array.from({ length: 12 }, (_, mIdx) => {
                 const thang = `THÁNG ${mIdx + 1}`;
                 return ['T1', 'T2', 'T3', 'T4'].map(tuan => ({
                     group: thang,
                     label: tuan,
                     numeric: true,
-                    width: 52
+                    width: 50
                 }));
             }).flat(),
 
-            { label: 'GHI CHÚ SL BÁO', width: 140 },
-
-            // FUND: THÁNG 1 -> THÁNG 12 (mỗi tháng 4 tuần T1, T2, T3, T4 = 48 cột)
-            ...Array.from({ length: 12 }, (_, mIdx) => {
-                const fundThang = `FUND THÁNG ${mIdx + 1}`;
-                return ['T1', 'T2', 'T3', 'T4'].map(tuan => ({
-                    group: fundThang,
-                    label: tuan,
-                    numeric: true,
-                    width: 52
-                }));
-            }).flat(),
-
-            { label: 'GHI CHÚ FUND', width: 150 }
+            // Cột BC: Ghi chú SL báo
+            { label: 'GHI CHÚ SL BÁO', width: 130 },
+            { label: 'GHI CHÚ FUND', width: 140 }
         ],
         'REBATE': [
             { label: 'Mã Khách Hàng', code: true, width: 140 },
