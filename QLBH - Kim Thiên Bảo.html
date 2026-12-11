@@ -172,12 +172,12 @@
     const NHAP_KHO_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
         { field: "col_1",  label: "Ngày chứng từ",      width: 120, type: "date", hidden: true },
-        { field: "col_2",  label: "Số chứng từ",        width: 140, type: "text" },
-        { field: "col_3",  label: "Ngày hóa đơn",       width: 120, type: "date" },
-        { field: "col_4",  label: "Số hóa đơn",         width: 110, type: "text" },
+        { field: "col_2",  label: "Số chứng từ",        width: 140, type: "text", hidden: true },
+        { field: "col_3",  label: "Ngày hóa đơn",       width: 120, type: "date", hidden: true },
+        { field: "col_4",  label: "Số hóa đơn",         width: 110, type: "text", hidden: true },
         { field: "col_5",  label: "Tên nhà cung cấp",   width: 260, type: "text" },
-        { field: "col_6",  label: "Mã hàng",            width: 180, type: "text" },
-        { field: "col_7",  label: "Tên hàng",           width: 280, type: "text" },
+        { field: "col_6",  label: "Mã hàng",            width: 250, type: "text" },
+        { field: "col_7",  label: "Tên hàng",           width: 350, type: "text" },
         { field: "col_8",  label: "ĐVT",                width: 80,  type: "text", hidden: true },
         { field: "col_9",  label: "Số lượng mua",       width: 125, type: "qty" },
         { field: "col_10", label: "Đơn giá",            width: 130, type: "money", hidden: true },
@@ -191,8 +191,8 @@
             const colIdx = 17 + idx;
             return { field: `col_${colIdx}`, label: `Cột ${colIdx + 1}`, width: 120, type: "text", hidden: true };
         }),
-        { field: "col_32", label: "Test AG", width: 150, type: "text" }, // Cột AG (index 32 -> cột 33 trên Sheet)
-        { field: "col_33", label: "Test AH", width: 280, type: "text" }  // Cột AH (index 33 -> cột 34 trên Sheet)
+        { field: "col_32", label: "NGÀY DEADLINE", width: 150, type: "text" }, // Cột AG (index 32 -> cột 33 trên Sheet)
+        { field: "col_33", label: "GHI CHÚ", width: 280, type: "text" }  // Cột AH (index 33 -> cột 34 trên Sheet)
     ];
 
     let tableNhapKho = null;
