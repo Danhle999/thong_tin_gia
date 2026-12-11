@@ -111,7 +111,7 @@
                 <h4 class="text-primary fw-bold m-0">
                     <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
                 </h4>
-                <small class="text-muted">Sheet TEST_HANG • Chỉ lọc Máy tính xách tay • Từ tháng 08/2026 • Lưu tạo bản copy mới</small>
+                <small class="text-muted">Sheet TEST_HANG • Chỉ lọc Máy tính xách tay • Từ tháng 08/2026</small>
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-success btn-sm" onclick="addTestHangRow()">
@@ -165,7 +165,7 @@
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwts-crkq1WC4XYtYdt4YkRybIZIuRTZ_Y3W-nFkfzHfqimLATJ3Ofw6PQWWbGRWqCJ/exec";
     const TEST_HANG_SHEET_NAME = "TEST_HANG";
-    const MIN_DATA_DATE_ISO = "2026-08-01"; // Chỉ lấy dữ liệu từ tháng 08/2026 trở đi
+    const MIN_DATA_DATE_ISO = "2026-08-01";
 
     const TEST_HANG_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
@@ -191,7 +191,6 @@
 
     let tableTestHang = null;
     const editingRowIds = new Set();
-    const originalRowSnapshots = new Map();
 
     function showLoading(show, text = "Đang tải dữ liệu...") {
         document.getElementById("loadingSpinner").style.display = show ? "flex" : "none";
@@ -284,12 +283,20 @@
         if (btn) {
             if (isEditing) {
                 btn.className = "btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0";
-                btn.innerHTML = `<i class="fa-solid fa-copy me-1"></i>Lưu bản copy`;
+                btn.innerHTML = `<i class="fa-solid fa-floppy-disk me-1"></i>Lưu`;
             } else {
                 btn.className = "btn btn-sm btn-outline-primary btn-edit-action px-2 py-0";
                 btn.innerHTML = `<i class="fa-solid fa-pen me-1"></i>Sửa`;
             }
         }
+    }
+
+    function updateStatsFromTable() {
+        if (!tableTestHang) return;
+        const allData = tableTestHang.getData();
+        const totalQty = allData.reduce((sum, item) => sum + parseVnNumber(item.col_9), 0);
+        document.getElementById("statTotalRows").innerText = allData.length.toLocaleString("vi-VN");
+        document.getElementById("statTotalQty").innerText = totalQty.toLocaleString("vi-VN");
     }
 
     function loadTestHangData() {
@@ -324,7 +331,6 @@
     function renderTable(rows) {
         const LOCKED_FIELDS = ["col_0", "col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9"];
         editingRowIds.clear();
-        originalRowSnapshots.clear();
 
         const indexedRows = (rows || []).map((r, originalIdx) => ({
             raw: r,
@@ -367,13 +373,13 @@
             {
                 title: "Thao tác",
                 field: "_action",
-                width: 135,
+                width: 110,
                 hozAlign: "center",
                 headerSort: false,
                 formatter: function (cell) {
                     const rowId = cell.getRow().getData().sheetRowIndex;
                     if (editingRowIds.has(rowId)) {
-                        return `<button type="button" data-role="row-action-btn" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-copy me-1"></i>Lưu bản copy</button>`;
+                        return `<button type="button" data-role="row-action-btn" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
                     }
                     return `<button type="button" data-role="row-action-btn" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
                 },
@@ -383,7 +389,6 @@
                     const rowId = row.getData().sheetRowIndex;
 
                     if (!editingRowIds.has(rowId)) {
-                        originalRowSnapshots.set(rowId, Object.assign({}, row.getData()));
                         editingRowIds.add(rowId);
                         syncRowEditVisuals(row, true);
                         return;
@@ -411,15 +416,11 @@
                         return val;
                     });
 
-                    const originalData = originalRowSnapshots.get(rowId);
                     editingRowIds.delete(rowId);
-                    originalRowSnapshots.delete(rowId);
                     syncRowEditVisuals(row, false);
-                    if (originalData) {
-                        row.update(originalData);
-                    }
+                    row.update(updated);
 
-                    createCopyRowInSheet(rowValues);
+                    saveRowToSheet(rowId, rowValues);
                 }
             }
         ];
@@ -542,12 +543,13 @@
         });
     }
 
-    function createCopyRowInSheet(rowValues) {
-        showLoading(true, `Đang tạo bản copy mới vào ${TEST_HANG_SHEET_NAME}...`);
+    function saveRowToSheet(sheetRowIndex, rowValues) {
+        showLoading(true, `Đang lưu dòng ${sheetRowIndex} vào ${TEST_HANG_SHEET_NAME}...`);
         const payload = {
-            action: "appendRows",
+            action: "updateRow",
             sheetName: TEST_HANG_SHEET_NAME,
-            rows: [rowValues]
+            rowIndex: sheetRowIndex,
+            rowData: rowValues
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
@@ -558,15 +560,15 @@
         .then(res => res.json())
         .then(resData => {
             showLoading(false);
-            if (resData.status === "success" || resData.result === "success") {
-                loadTestHangData();
+            if (resData.status !== "success" && resData.result !== "success") {
+                alert("Lỗi khi lưu dòng: " + (resData.message || resData.error || "Không thể cập nhật"));
             } else {
-                alert("Lỗi khi tạo bản copy mới: " + (resData.message || resData.error || "Không thể lưu bản copy"));
+                updateStatsFromTable();
             }
         })
         .catch(() => {
             showLoading(false);
-            alert("Lỗi kết nối khi tạo bản copy mới!");
+            alert("Lỗi kết nối khi lưu dữ liệu!");
         });
     }
 
