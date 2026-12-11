@@ -988,18 +988,37 @@
         ],
         'BAO_CAO_SO': [
             { label: 'NPP', ncc: true, width: 95 },
-            { label: 'LOẠI HÀNG HÓA', code: true, width: 140 },{ label: 'TÊN HÀNG HÓA', desc: true, width: 210 },{ label: 'MÃ HÀNG HÓA', numeric: true, width: 95 },
-            { label: 'SỐ LƯỢNG TÔN THỰC TẾ', numeric: true, width: 140 },{ label: 'SỐ LƯỢNG TỒN BÁO HÃNG', numeric: true, width: 95 },
-            { label: 'T1', numeric: true, width: 50 },{ label: 'T2', numeric: true, width: 50 },{ label: 'T3', numeric: true, width: 50 },
-            { label: 'T4', numeric: true, width: 50 },{ label: 'T5', numeric: true, width: 50 },{ label: 'T6', numeric: true, width: 50 },
-            { label: 'T7', numeric: true, width: 50 },{ label: 'T8', numeric: true, width: 50 },{ label: 'T9', numeric: true, width: 50 },
-            { label: 'T10', numeric: true, width: 50 },{ label: 'T11', numeric: true, width: 50 },{ label: 'T12', numeric: true, width: 50 },
-            { label: 'GHI CHÚ SL BÁO', numeric: true, width: 95 },
-            { label: 'Fund T1', numeric: true, width: 50 },{ label: 'Fund T2', numeric: true, width: 50 },{ label: 'Fund T3', numeric: true, width: 50 },
-            { label: 'Fund T4', numeric: true, width: 50 },{ label: 'Fund T5', numeric: true, width: 50 },{ label: 'Fund T6', numeric: true, width: 50 },
-            { label: 'Fund T7', numeric: true, width: 50 },{ label: 'Fund T8', numeric: true, width: 50 },{ label: 'Fund T9', numeric: true, width: 50 },
-            { label: 'Fund T10', numeric: true, width: 50 },{ label: 'Fund T11', numeric: true, width: 50 },{ label: 'Fund T12', numeric: true, width: 50 },
-            { label: 'GHI CHÚ FUND', numeric: true, width: 140 },
+            { label: 'LOẠI HÀNG HÓA', code: true, width: 140 },
+            { label: 'TÊN HÀNG HÓA', desc: true, width: 230 },
+            { label: 'MÃ HÀNG HÓA', code: true, width: 110 },
+            { label: 'SỐ LƯỢNG TỒN THỰC TẾ', numeric: true, width: 120 },
+            { label: 'SỐ LƯỢNG TỒN BÁO HÃNG', numeric: true, width: 120 },
+
+            // SL BÁO HÃNG: THÁNG 1 -> THÁNG 12 (mỗi tháng 4 tuần T1, T2, T3, T4 = 48 cột)
+            ...Array.from({ length: 12 }, (_, mIdx) => {
+                const thang = `THÁNG ${mIdx + 1}`;
+                return ['T1', 'T2', 'T3', 'T4'].map(tuan => ({
+                    group: thang,
+                    label: tuan,
+                    numeric: true,
+                    width: 52
+                }));
+            }).flat(),
+
+            { label: 'GHI CHÚ SL BÁO', width: 140 },
+
+            // FUND: THÁNG 1 -> THÁNG 12 (mỗi tháng 4 tuần T1, T2, T3, T4 = 48 cột)
+            ...Array.from({ length: 12 }, (_, mIdx) => {
+                const fundThang = `FUND THÁNG ${mIdx + 1}`;
+                return ['T1', 'T2', 'T3', 'T4'].map(tuan => ({
+                    group: fundThang,
+                    label: tuan,
+                    numeric: true,
+                    width: 52
+                }));
+            }).flat(),
+
+            { label: 'GHI CHÚ FUND', width: 150 }
         ],
         'REBATE': [
             { label: 'Mã Khách Hàng', code: true, width: 140 },
@@ -2422,10 +2441,10 @@ function clearProfitDetailFilter() {
         });
 
         let rowsToProcess = [];
-        let startRowOffset = 2;
+        let startRowOffset = (currentMode === 'BAO_CAO_SO') ? 3 : 2;
 
         if (rawData && rawData.length > 0) {
-            rowsToProcess = rawData.slice(1);
+            rowsToProcess = (currentMode === 'BAO_CAO_SO') ? rawData.slice(2) : rawData.slice(1);
         }
 
         checkMissingTonKhoItems(rowsToProcess);
@@ -2461,7 +2480,29 @@ function clearProfitDetailFilter() {
         checkPriceMismatchInBangLenGia(rowsToProcess);
 
         if (table) table.destroy();
+        let finalColumnsConfig = [];
+        let groupHeaderMap = {};
 
+        columnsConfig.forEach((colDef, idx) => {
+            // 2 cột đầu là STT và Thao tác, các cột dữ liệu bắt đầu từ index 2 tương ứng activeCols[idx - 2]
+            let metaCol = idx >= 2 ? activeCols[idx - 2] : null;
+            if (metaCol && metaCol.group) {
+                if (!groupHeaderMap[metaCol.group]) {
+                    groupHeaderMap[metaCol.group] = {
+                        title: metaCol.group,
+                        headerHozAlign: "center",
+                        columns: []
+                    };
+                    finalColumnsConfig.push(groupHeaderMap[metaCol.group]);
+                }
+                groupHeaderMap[metaCol.group].columns.push(colDef);
+            } else {
+                finalColumnsConfig.push(colDef);
+            }
+        });
+
+        if (table) table.destroy();
+        
         table = new Tabulator("#example-table", {
             data: tableData,
             layout: "fitColumns",
