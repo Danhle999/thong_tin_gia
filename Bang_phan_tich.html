@@ -1007,6 +1007,12 @@
 
             // Cột BC: Ghi chú SL báo
             { label: 'GHI CHÚ SL BÁO', width: 130 },
+            // Cột BD -> BO: 12 cột đơn Fund T1 -> Fund T12
+            ...Array.from({ length: 12 }, (_, i) => ({
+                label: `Fund T${i + 1}`,
+                numeric: true,
+                width: 55
+            })),
             { label: 'GHI CHÚ FUND', width: 140 }
         ],
         'REBATE': [
