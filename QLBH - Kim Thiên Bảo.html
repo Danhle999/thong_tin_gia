@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Theo Dõi Test Hàng (NHAP_KHO - Cột AG & AH)</title>
+    <title>Theo Dõi Test Hàng - NHAP_KHO (Cột AG & AH)</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://unpkg.com/tabulator-tables@6.2.5/dist/css/tabulator.min.css" rel="stylesheet">
@@ -100,7 +100,7 @@
 <div id="loadingSpinner">
     <div class="text-center">
         <div class="spinner-border text-primary" style="width: 3.5rem; height: 3.5rem;" role="status"></div>
-        <div class="mt-2 fw-bold text-dark" id="spinnerText">Đang tải dữ liệu Test Hàng...</div>
+        <div class="mt-2 fw-bold text-dark" id="spinnerText">Đang tải dữ liệu NHAP_KHO...</div>
     </div>
 </div>
 
@@ -114,10 +114,10 @@
                 <small class="text-muted">Sheet NHAP_KHO • Dữ liệu Test tại cột AG & AH • Từ tháng 08/2026</small>
             </div>
             <div class="d-flex gap-2">
-                <button type="button" class="btn btn-success btn-sm" onclick="addTestHangRow()">
+                <button type="button" class="btn btn-success btn-sm" onclick="addNhapKhoRow()">
                     <i class="fa-solid fa-plus me-1"></i>Thêm dòng
                 </button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="loadTestHangData()">
+                <button type="button" class="btn btn-primary btn-sm" onclick="loadNhapKhoData()">
                     <i class="fa-solid fa-rotate me-1"></i>Tải lại
                 </button>
             </div>
@@ -140,16 +140,16 @@
 
         <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
             <div class="col-md-4">
-                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc cột AH..." onkeyup="applyTestHangFilter()">
+                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc cột AH..." onkeyup="applyNhapKhoFilter()">
             </div>
             <div class="col-md-2">
-                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" value="2026-08-01" onchange="applyTestHangFilter()">
+                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" value="2026-08-01" onchange="applyNhapKhoFilter()">
             </div>
             <div class="col-md-2">
-                <input type="date" id="filterDateTo" class="form-control form-control-sm" title="Đến ngày hạch toán" onchange="applyTestHangFilter()">
+                <input type="date" id="filterDateTo" class="form-control form-control-sm" title="Đến ngày hạch toán" onchange="applyNhapKhoFilter()">
             </div>
             <div class="col-md-2">
-                <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="resetTestHangFilter()">
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="resetNhapKhoFilter()">
                     <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
                 </button>
             </div>
@@ -158,18 +158,18 @@
             </div>
         </div>
 
-        <div id="table-test-hang" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+        <div id="table-nhap-kho" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
     </div>
 </div>
 
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwts-crkq1WC4XYtYdt4YkRybIZIuRTZ_Y3W-nFkfzHfqimLATJ3Ofw6PQWWbGRWqCJ/exec";
-    const TEST_HANG_SHEET_NAME = "NHAP_KHO";
+    const NHAP_KHO_SHEET_NAME = "NHAP_KHO";
     const MIN_DATA_DATE_ISO = "2026-08-01";
     const TOTAL_SHEET_COLS = 34; // A (0) -> AH (33)
 
-    // Định nghĩa các cột từ A (0) -> AH (33); cột AG = 32, cột AH = 33
-    const TEST_HANG_COLUMNS = [
+    // Định nghĩa các cột từ A (0) -> AH (33); cột AG = index 32, cột AH = index 33
+    const NHAP_KHO_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
         { field: "col_1",  label: "Ngày chứng từ",      width: 120, type: "date", hidden: true },
         { field: "col_2",  label: "Số chứng từ",        width: 140, type: "text" },
@@ -187,19 +187,19 @@
         { field: "col_14", label: "Sell Out Hãng",      width: 125, type: "money", hidden: true },
         { field: "col_15", label: "Chiết khấu",         width: 125, type: "money", hidden: true },
         { field: "col_16", label: "Tên nhóm VTHH",      width: 140, type: "text", hidden: true },
-        // Các cột trung gian R (17) -> AF (31) ẩn trên giao diện nhưng vẫn giữ nguyên giá trị khi lưu
+        // Giữ nguyên dữ liệu các cột R (17) -> AF (31) khi tải và lưu
         ...Array.from({ length: 15 }, (_, idx) => {
             const colIdx = 17 + idx;
             return { field: `col_${colIdx}`, label: `Cột ${colIdx + 1}`, width: 120, type: "text", hidden: true };
         }),
-        { field: "col_32", label: "Test AG (Ngày/Thông tin)", width: 150, type: "text" }, // Cột AG (index 32)
-        { field: "col_33", label: "Test AH (Trạng thái/Ghi chú)", width: 280, type: "text" } // Cột AH (index 33)
+        { field: "col_32", label: "Test AG", width: 150, type: "text" }, // Cột AG (index 32)
+        { field: "col_33", label: "Test AH", width: 280, type: "text" }  // Cột AH (index 33)
     ];
 
-    let tableTestHang = null;
+    let tableNhapKho = null;
     const editingRowIds = new Set();
 
-    function showLoading(show, text = "Đang tải dữ liệu...") {
+    function showLoading(show, text = "Đang tải dữ liệu NHAP_KHO...") {
         document.getElementById("loadingSpinner").style.display = show ? "flex" : "none";
         document.getElementById("spinnerText").innerText = text;
     }
@@ -299,18 +299,18 @@
     }
 
     function updateStatsFromTable() {
-        if (!tableTestHang) return;
-        const allData = tableTestHang.getData();
+        if (!tableNhapKho) return;
+        const allData = tableNhapKho.getData();
         const totalQty = allData.reduce((sum, item) => sum + parseVnNumber(item.col_9), 0);
         document.getElementById("statTotalRows").innerText = allData.length.toLocaleString("vi-VN");
         document.getElementById("statTotalQty").innerText = totalQty.toLocaleString("vi-VN");
     }
 
-    function loadTestHangData() {
-        showLoading(true, `Đang nạp dữ liệu từ sheet ${TEST_HANG_SHEET_NAME}...`);
+    function loadNhapKhoData() {
+        showLoading(true, `Đang nạp dữ liệu từ sheet ${NHAP_KHO_SHEET_NAME}...`);
         const ts = Date.now();
 
-        fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(TEST_HANG_SHEET_NAME)}&nocache=true&t=${ts}`)
+        fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(NHAP_KHO_SHEET_NAME)}&nocache=true&t=${ts}`)
             .then(res => {
                 if (!res.ok) throw new Error("HTTP " + res.status);
                 return res.json();
@@ -330,13 +330,13 @@
             .catch(err => {
                 showLoading(false);
                 console.error("Lỗi tải dữ liệu:", err);
-                alert(`Không tải được dữ liệu từ sheet ${TEST_HANG_SHEET_NAME}. Kiểm tra quyền truy cập Web App (Anyone) hoặc Console.`);
+                alert(`Không tải được dữ liệu từ sheet ${NHAP_KHO_SHEET_NAME}. Kiểm tra quyền truy cập Web App (Anyone) hoặc Console.`);
                 renderTable([]);
             });
     }
 
     function renderTable(rows) {
-        // Chỉ cho phép sửa cột AG (col_32) và AH (col_33)
+        // Chỉ cho phép chỉnh sửa cột AG (col_32) và AH (col_33) trên NHAP_KHO
         const EDITABLE_FIELDS = ["col_32", "col_33"];
         editingRowIds.clear();
 
@@ -358,7 +358,7 @@
         const tableData = filteredSourceRows.map(item => {
             const r = item.raw;
             const obj = { sheetRowIndex: item.sheetRowIndex };
-            TEST_HANG_COLUMNS.forEach((col, cIdx) => {
+            NHAP_KHO_COLUMNS.forEach((col, cIdx) => {
                 const rawVal = r[cIdx] ?? "";
                 if (col.type === "date") {
                     obj[col.field] = normalizeDateISO(rawVal);
@@ -416,7 +416,7 @@
 
                     recalculateRowAmounts(updated);
 
-                    const rowValues = TEST_HANG_COLUMNS.map(col => {
+                    const rowValues = NHAP_KHO_COLUMNS.map(col => {
                         const val = updated[col.field] ?? "";
                         if (col.type === "date") return normalizeDateISO(val);
                         if (col.type === "qty" || col.type === "money") return parseVnNumber(val);
@@ -427,12 +427,12 @@
                     syncRowEditVisuals(row, false);
                     row.update(updated);
 
-                    saveRowToSheet(rowId, rowValues);
+                    saveRowToNhapKho(rowId, rowValues);
                 }
             }
         ];
 
-        TEST_HANG_COLUMNS.forEach(col => {
+        NHAP_KHO_COLUMNS.forEach(col => {
             const isEditableCol = EDITABLE_FIELDS.includes(col.field);
             const def = {
                 title: col.label,
@@ -461,14 +461,14 @@
             columns.push(def);
         });
 
-        const container = document.getElementById("table-test-hang");
-        if (tableTestHang) {
-            tableTestHang.destroy();
-            tableTestHang = null;
+        const container = document.getElementById("table-nhap-kho");
+        if (tableNhapKho) {
+            tableNhapKho.destroy();
+            tableNhapKho = null;
         }
         container.innerHTML = "";
 
-        tableTestHang = new Tabulator("#table-test-hang", {
+        tableNhapKho = new Tabulator("#table-nhap-kho", {
             data: tableData,
             index: "sheetRowIndex",
             layout: "fitDataFill",
@@ -482,21 +482,21 @@
             }
         });
 
-        tableTestHang.on("dataFiltered", function (filters, rows) {
-            const total = tableTestHang ? tableTestHang.getData().length : tableData.length;
+        tableNhapKho.on("dataFiltered", function (filters, rows) {
+            const total = tableNhapKho ? tableNhapKho.getData().length : tableData.length;
             document.getElementById("badgeCount").innerText = `${rows.length} / ${total} dòng`;
         });
 
-        applyTestHangFilter();
+        applyNhapKhoFilter();
     }
 
-    function applyTestHangFilter() {
-        if (!tableTestHang) return;
+    function applyNhapKhoFilter() {
+        if (!tableNhapKho) return;
         const kw = document.getElementById("filterSearchInput").value.trim().toLowerCase();
         const dateFromIso = normalizeDateISO(document.getElementById("filterDateFrom").value) || MIN_DATA_DATE_ISO;
         const dateToIso = normalizeDateISO(document.getElementById("filterDateTo").value);
 
-        tableTestHang.setFilter(function (data) {
+        tableNhapKho.setFilter(function (data) {
             const matchKw = !kw || [
                 data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16, data.col_32, data.col_33
             ].some(v => String(v ?? "").toLowerCase().includes(kw));
@@ -509,14 +509,14 @@
         });
     }
 
-    function resetTestHangFilter() {
+    function resetNhapKhoFilter() {
         document.getElementById("filterSearchInput").value = "";
         document.getElementById("filterDateFrom").value = MIN_DATA_DATE_ISO;
         document.getElementById("filterDateTo").value = "";
-        applyTestHangFilter();
+        applyNhapKhoFilter();
     }
 
-    function addTestHangRow() {
+    function addNhapKhoRow() {
         const todayIso = normalizeDateISO(new Date());
         const emptyRow34Cols = new Array(TOTAL_SHEET_COLS).fill("");
         emptyRow34Cols[0] = todayIso;
@@ -525,10 +525,10 @@
         emptyRow34Cols[8] = "Cái";
         emptyRow34Cols[16] = "Máy tính xách tay";
 
-        showLoading(true, `Đang thêm dòng mới vào ${TEST_HANG_SHEET_NAME}...`);
+        showLoading(true, `Đang thêm dòng mới vào ${NHAP_KHO_SHEET_NAME}...`);
         const payload = {
             action: "appendRows",
-            sheetName: TEST_HANG_SHEET_NAME,
+            sheetName: NHAP_KHO_SHEET_NAME,
             rows: [emptyRow34Cols]
         };
 
@@ -541,7 +541,7 @@
         .then(resData => {
             showLoading(false);
             if (resData.status === "success" || resData.result === "success") {
-                loadTestHangData();
+                loadNhapKhoData();
             } else {
                 alert("Lỗi khi thêm dòng: " + (resData.message || resData.error || "Không thể thêm dòng"));
             }
@@ -552,11 +552,11 @@
         });
     }
 
-    function saveRowToSheet(sheetRowIndex, rowValues) {
-        showLoading(true, `Đang lưu dòng ${sheetRowIndex} vào ${TEST_HANG_SHEET_NAME}...`);
+    function saveRowToNhapKho(sheetRowIndex, rowValues) {
+        showLoading(true, `Đang lưu dòng ${sheetRowIndex} vào ${NHAP_KHO_SHEET_NAME}...`);
         const payload = {
             action: "updateRow",
-            sheetName: TEST_HANG_SHEET_NAME,
+            sheetName: NHAP_KHO_SHEET_NAME,
             rowIndex: sheetRowIndex,
             rowData: rowValues
         };
@@ -583,7 +583,7 @@
 
     window.addEventListener("DOMContentLoaded", function () {
         document.getElementById("filterDateFrom").value = MIN_DATA_DATE_ISO;
-        loadTestHangData();
+        loadNhapKhoData();
     });
 </script>
 
