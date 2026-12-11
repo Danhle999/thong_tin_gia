@@ -111,7 +111,7 @@
                 <h4 class="text-primary fw-bold m-0">
                     <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
                 </h4>
-                <small class="text-muted">Sheet TEST_HANG • Chỉ lọc Máy tính xách tay</small>
+                <small class="text-muted">Sheet TEST_HANG • Chỉ lọc Máy tính xách tay • Từ tháng 08/2026</small>
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-success btn-sm" onclick="addTestHangRow()">
@@ -143,7 +143,7 @@
                 <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc ghi chú..." onkeyup="applyTestHangFilter()">
             </div>
             <div class="col-md-2">
-                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" onchange="applyTestHangFilter()">
+                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" value="2026-08-01" onchange="applyTestHangFilter()">
             </div>
             <div class="col-md-2">
                 <input type="date" id="filterDateTo" class="form-control form-control-sm" title="Đến ngày hạch toán" onchange="applyTestHangFilter()">
@@ -165,6 +165,7 @@
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwts-crkq1WC4XYtYdt4YkRybIZIuRTZ_Y3W-nFkfzHfqimLATJ3Ofw6PQWWbGRWqCJ/exec";
     const TEST_HANG_SHEET_NAME = "TEST_HANG";
+    const MIN_DATA_DATE_ISO = "2026-08-01"; // Chỉ lấy dữ liệu từ tháng 08/2026 trở đi
 
     const TEST_HANG_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
@@ -224,7 +225,6 @@
         const s = String(val).trim();
         if (!s) return "";
 
-        // Nếu có phần giờ/múi giờ ISO (vd: 2026-12-19T17:00:00.000Z), quy đổi về giờ Việt Nam (+07:00)
         if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
             const parsedIso = new Date(s);
             if (!isNaN(parsedIso.getTime())) {
@@ -236,27 +236,17 @@
             }
         }
 
-        // Chuỗi YYYY-MM-DD hoặc YYYY/MM/DD: giữ nguyên ngày tháng, không qua new Date() UTC
         const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
         if (isoMatch) {
             return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
         }
 
-        // Chuỗi DD/MM/YYYY hoặc DD-MM-YYYY (chuẩn gõ tay tại Việt Nam)
         const vnMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
         if (vnMatch) {
             return `${vnMatch[3]}-${vnMatch[2].padStart(2, "0")}-${vnMatch[1].padStart(2, "0")}`;
         }
 
         return s;
-    }
-
-    // Hiển thị ra bảng theo dd/mm/yyyy cho quen mắt khi gõ/đọc (hoặc đổi thành return iso nếu muốn giữ yyyy-mm-dd)
-    function formatDateDisplay(val) {
-        const iso = normalizeDateISO(val);
-        const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        if (m) return `${m[3]}/${m[2]}/${m[1]}`;
-        return iso || (val ? String(val) : "");
     }
 
     function formatDateDisplay(val) {
@@ -339,13 +329,17 @@
             sheetRowIndex: originalIdx + 2
         })).filter(item => Array.isArray(item.raw) && item.raw.some(cell => String(cell ?? "").trim() !== ""));
 
-        const laptopRows = indexedRows.filter(item => {
+        const filteredSourceRows = indexedRows.filter(item => {
             const vthh = String(item.raw[16] ?? "").trim().toLowerCase();
-            return vthh.includes("máy tính xách tay") || vthh === "laptop";
+            const isLaptop = vthh.includes("máy tính xách tay") || vthh === "laptop";
+            if (!isLaptop) return false;
+
+            const rowDateIso = normalizeDateISO(item.raw[0]) || normalizeDateISO(item.raw[1]);
+            return Boolean(rowDateIso) && rowDateIso >= MIN_DATA_DATE_ISO;
         });
 
         let totalQty = 0;
-        const tableData = laptopRows.map(item => {
+        const tableData = filteredSourceRows.map(item => {
             const r = item.raw;
             const obj = { sheetRowIndex: item.sheetRowIndex };
             TEST_HANG_COLUMNS.forEach((col, cIdx) => {
@@ -488,7 +482,7 @@
     function applyTestHangFilter() {
         if (!tableTestHang) return;
         const kw = document.getElementById("filterSearchInput").value.trim().toLowerCase();
-        const dateFromIso = normalizeDateISO(document.getElementById("filterDateFrom").value);
+        const dateFromIso = normalizeDateISO(document.getElementById("filterDateFrom").value) || MIN_DATA_DATE_ISO;
         const dateToIso = normalizeDateISO(document.getElementById("filterDateTo").value);
 
         tableTestHang.setFilter(function (data) {
@@ -496,8 +490,9 @@
                 data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16, data.col_18
             ].some(v => String(v ?? "").toLowerCase().includes(kw));
 
-            const rowDateIso = normalizeDateISO(data.col_0);
-            const matchDateFrom = !dateFromIso || (Boolean(rowDateIso) && rowDateIso >= dateFromIso);
+            const rowDateIso = normalizeDateISO(data.col_0) || normalizeDateISO(data.col_1);
+            const effectiveFrom = dateFromIso < MIN_DATA_DATE_ISO ? MIN_DATA_DATE_ISO : dateFromIso;
+            const matchDateFrom = Boolean(rowDateIso) && rowDateIso >= effectiveFrom;
             const matchDateTo = !dateToIso || (Boolean(rowDateIso) && rowDateIso <= dateToIso);
             return matchKw && matchDateFrom && matchDateTo;
         });
@@ -505,9 +500,9 @@
 
     function resetTestHangFilter() {
         document.getElementById("filterSearchInput").value = "";
-        document.getElementById("filterDateFrom").value = "";
+        document.getElementById("filterDateFrom").value = MIN_DATA_DATE_ISO;
         document.getElementById("filterDateTo").value = "";
-        if (tableTestHang) tableTestHang.clearFilter();
+        applyTestHangFilter();
     }
 
     function addTestHangRow() {
@@ -572,6 +567,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", function () {
+        document.getElementById("filterDateFrom").value = MIN_DATA_DATE_ISO;
         loadTestHangData();
     });
 </script>
