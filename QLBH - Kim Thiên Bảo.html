@@ -111,7 +111,7 @@
                 <h4 class="text-primary fw-bold m-0">
                     <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
                 </h4>
-                <small class="text-muted">Sheet TEST_HANG • Chỉ lọc Máy tính xách tay • Lưu sẽ tạo bản copy mới</small>
+                <small class="text-muted">Sheet TEST_HANG • Chỉ lọc Máy tính xách tay • Từ tháng 08/2026 • Lưu tạo bản copy mới</small>
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-success btn-sm" onclick="addTestHangRow()">
@@ -143,7 +143,7 @@
                 <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc ghi chú..." onkeyup="applyTestHangFilter()">
             </div>
             <div class="col-md-2">
-                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" onchange="applyTestHangFilter()">
+                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" value="2026-08-01" onchange="applyTestHangFilter()">
             </div>
             <div class="col-md-2">
                 <input type="date" id="filterDateTo" class="form-control form-control-sm" title="Đến ngày hạch toán" onchange="applyTestHangFilter()">
@@ -165,6 +165,7 @@
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwts-crkq1WC4XYtYdt4YkRybIZIuRTZ_Y3W-nFkfzHfqimLATJ3Ofw6PQWWbGRWqCJ/exec";
     const TEST_HANG_SHEET_NAME = "TEST_HANG";
+    const MIN_DATA_DATE_ISO = "2026-08-01"; // Chỉ lấy dữ liệu từ tháng 08/2026 trở đi
 
     const TEST_HANG_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
@@ -190,7 +191,7 @@
 
     let tableTestHang = null;
     const editingRowIds = new Set();
-    const originalRowSnapshots = new Map(); // Lưu bản gốc trước khi sửa để khôi phục dòng cũ
+    const originalRowSnapshots = new Map();
 
     function showLoading(show, text = "Đang tải dữ liệu...") {
         document.getElementById("loadingSpinner").style.display = show ? "flex" : "none";
@@ -291,14 +292,6 @@
         }
     }
 
-    function updateStatsFromTable() {
-        if (!tableTestHang) return;
-        const allData = tableTestHang.getData();
-        const totalQty = allData.reduce((sum, item) => sum + parseVnNumber(item.col_9), 0);
-        document.getElementById("statTotalRows").innerText = allData.length.toLocaleString("vi-VN");
-        document.getElementById("statTotalQty").innerText = totalQty.toLocaleString("vi-VN");
-    }
-
     function loadTestHangData() {
         showLoading(true, `Đang nạp dữ liệu từ sheet ${TEST_HANG_SHEET_NAME}...`);
         const ts = Date.now();
@@ -338,13 +331,17 @@
             sheetRowIndex: originalIdx + 2
         })).filter(item => Array.isArray(item.raw) && item.raw.some(cell => String(cell ?? "").trim() !== ""));
 
-        const laptopRows = indexedRows.filter(item => {
+        const filteredSourceRows = indexedRows.filter(item => {
             const vthh = String(item.raw[16] ?? "").trim().toLowerCase();
-            return vthh.includes("máy tính xách tay") || vthh === "laptop";
+            const isLaptop = vthh.includes("máy tính xách tay") || vthh === "laptop";
+            if (!isLaptop) return false;
+
+            const rowDateIso = normalizeDateISO(item.raw[0]) || normalizeDateISO(item.raw[1]);
+            return Boolean(rowDateIso) && rowDateIso >= MIN_DATA_DATE_ISO;
         });
 
         let totalQty = 0;
-        const tableData = laptopRows.map(item => {
+        const tableData = filteredSourceRows.map(item => {
             const r = item.raw;
             const obj = { sheetRowIndex: item.sheetRowIndex };
             TEST_HANG_COLUMNS.forEach((col, cIdx) => {
@@ -386,14 +383,12 @@
                     const rowId = row.getData().sheetRowIndex;
 
                     if (!editingRowIds.has(rowId)) {
-                        // Lưu lại bản gốc trước khi người dùng chỉnh sửa trên ô
                         originalRowSnapshots.set(rowId, Object.assign({}, row.getData()));
                         editingRowIds.add(rowId);
                         syncRowEditVisuals(row, true);
                         return;
                     }
 
-                    // Lấy dữ liệu mới sau khi chỉnh sửa
                     const updated = Object.assign({}, row.getData());
                     const rowEl = row.getElement();
                     if (rowEl) {
@@ -416,7 +411,6 @@
                         return val;
                     });
 
-                    // Khôi phục lại dòng cũ trên bảng về đúng trạng thái ban đầu (không ghi đè dòng cũ)
                     const originalData = originalRowSnapshots.get(rowId);
                     editingRowIds.delete(rowId);
                     originalRowSnapshots.delete(rowId);
@@ -425,7 +419,6 @@
                         row.update(originalData);
                     }
 
-                    // Gửi lệnh tạo 1 dòng bản copy mới xuống Google Sheet
                     createCopyRowInSheet(rowValues);
                 }
             }
@@ -492,7 +485,7 @@
     function applyTestHangFilter() {
         if (!tableTestHang) return;
         const kw = document.getElementById("filterSearchInput").value.trim().toLowerCase();
-        const dateFromIso = normalizeDateISO(document.getElementById("filterDateFrom").value);
+        const dateFromIso = normalizeDateISO(document.getElementById("filterDateFrom").value) || MIN_DATA_DATE_ISO;
         const dateToIso = normalizeDateISO(document.getElementById("filterDateTo").value);
 
         tableTestHang.setFilter(function (data) {
@@ -500,8 +493,9 @@
                 data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16, data.col_18
             ].some(v => String(v ?? "").toLowerCase().includes(kw));
 
-            const rowDateIso = normalizeDateISO(data.col_0);
-            const matchDateFrom = !dateFromIso || (Boolean(rowDateIso) && rowDateIso >= dateFromIso);
+            const rowDateIso = normalizeDateISO(data.col_0) || normalizeDateISO(data.col_1);
+            const effectiveFrom = dateFromIso < MIN_DATA_DATE_ISO ? MIN_DATA_DATE_ISO : dateFromIso;
+            const matchDateFrom = Boolean(rowDateIso) && rowDateIso >= effectiveFrom;
             const matchDateTo = !dateToIso || (Boolean(rowDateIso) && rowDateIso <= dateToIso);
             return matchKw && matchDateFrom && matchDateTo;
         });
@@ -509,9 +503,9 @@
 
     function resetTestHangFilter() {
         document.getElementById("filterSearchInput").value = "";
-        document.getElementById("filterDateFrom").value = "";
+        document.getElementById("filterDateFrom").value = MIN_DATA_DATE_ISO;
         document.getElementById("filterDateTo").value = "";
-        if (tableTestHang) tableTestHang.clearFilter();
+        applyTestHangFilter();
     }
 
     function addTestHangRow() {
@@ -548,7 +542,6 @@
         });
     }
 
-    // Tạo một bản copy mới ở cuối sheet TEST_HANG thay vì sửa đè dòng cũ
     function createCopyRowInSheet(rowValues) {
         showLoading(true, `Đang tạo bản copy mới vào ${TEST_HANG_SHEET_NAME}...`);
         const payload = {
@@ -566,7 +559,6 @@
         .then(resData => {
             showLoading(false);
             if (resData.status === "success" || resData.result === "success") {
-                // Tải lại dữ liệu từ sheet để lấy đúng số thứ tự dòng mới (sheetRowIndex) cho bản copy
                 loadTestHangData();
             } else {
                 alert("Lỗi khi tạo bản copy mới: " + (resData.message || resData.error || "Không thể lưu bản copy"));
@@ -579,6 +571,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", function () {
+        document.getElementById("filterDateFrom").value = MIN_DATA_DATE_ISO;
         loadTestHangData();
     });
 </script>
