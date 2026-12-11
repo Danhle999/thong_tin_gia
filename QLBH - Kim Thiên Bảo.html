@@ -163,12 +163,12 @@
 </div>
 
 <script>
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby404C_qSn1vQsx5O_NUymym9wyKxfThByoqP9gmBRvr6r3hZhohRakvwLHiOHlZ9TY/exec";
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz_LIoS9WYASQgaaVtveeaufZJlsQDhO2lODhZ8jEUjh0nKfI_Vw566yuNh4-5TPewS/exec";
     const NHAP_KHO_SHEET_NAME = "NHAP_KHO";
     const MIN_DATA_DATE_ISO = "2026-08-01";
     const TOTAL_SHEET_COLS = 34; // A (0) -> AH (33)
 
-    // Định nghĩa các cột từ A (0) -> AH (33); cột AG = index 32, cột AH = index 33
+    // Định nghĩa các cột từ A (0) -> AH (33); cột AG = index 32 (cột 33), cột AH = index 33 (cột 34)
     const NHAP_KHO_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
         { field: "col_1",  label: "Ngày chứng từ",      width: 120, type: "date", hidden: true },
@@ -187,13 +187,12 @@
         { field: "col_14", label: "Sell Out Hãng",      width: 125, type: "money", hidden: true },
         { field: "col_15", label: "Chiết khấu",         width: 125, type: "money", hidden: true },
         { field: "col_16", label: "Tên nhóm VTHH",      width: 140, type: "text", hidden: true },
-        // Giữ nguyên dữ liệu các cột R (17) -> AF (31) khi tải và lưu
         ...Array.from({ length: 15 }, (_, idx) => {
             const colIdx = 17 + idx;
             return { field: `col_${colIdx}`, label: `Cột ${colIdx + 1}`, width: 120, type: "text", hidden: true };
         }),
-        { field: "col_32", label: "Test AG", width: 150, type: "text" }, // Cột AG (index 32)
-        { field: "col_33", label: "Test AH", width: 280, type: "text" }  // Cột AH (index 33)
+        { field: "col_32", label: "Test AG", width: 150, type: "text" }, // Cột AG (index 32 -> cột 33 trên Sheet)
+        { field: "col_33", label: "Test AH", width: 280, type: "text" }  // Cột AH (index 33 -> cột 34 trên Sheet)
     ];
 
     let tableNhapKho = null;
@@ -264,24 +263,6 @@
         return values.reduce((sum, val) => sum + parseVnNumber(val), 0);
     }
 
-    function recalculateRowAmounts(rowData) {
-        const qty = parseVnNumber(rowData.col_9);
-        const unitPrice = parseVnNumber(rowData.col_10);
-        const sellIn = parseVnNumber(rowData.col_13);
-        const sellOut = parseVnNumber(rowData.col_14);
-        const discount = parseVnNumber(rowData.col_15);
-
-        rowData.col_9 = qty;
-        rowData.col_10 = unitPrice;
-        rowData.col_11 = qty * unitPrice;
-
-        if (sellIn || sellOut || discount) {
-            rowData.col_12 = Math.max(0, unitPrice - sellIn - sellOut - discount);
-        } else if (!rowData.col_12 && unitPrice > 0) {
-            rowData.col_12 = unitPrice;
-        }
-    }
-
     function syncRowEditVisuals(row, isEditing) {
         const el = row.getElement();
         if (!el) return;
@@ -319,31 +300,46 @@
                 showLoading(false);
                 if (data && data.status === "error") {
                     alert("Lỗi từ Apps Script: " + (data.message || "Không xác định"));
-                    renderTable([]);
+                    renderTable([], true);
                     return;
                 }
-                const rawRows = Array.isArray(data)
-                    ? data
-                    : (data && Array.isArray(data.rows) ? data.rows : (data && Array.isArray(data.data) ? data.data : []));
-                renderTable(rawRows);
+
+                // action=getData trả về mảng 2 chiều kèm dòng tiêu đề ở index 0 -> hasHeaderRow = true
+                if (Array.isArray(data)) {
+                    renderTable(data, true);
+                } else if (data && Array.isArray(data.rows)) {
+                    renderTable(data.rows, false);
+                } else if (data && Array.isArray(data.data)) {
+                    renderTable(data.data, false);
+                } else {
+                    renderTable([], true);
+                }
             })
             .catch(err => {
                 showLoading(false);
                 console.error("Lỗi tải dữ liệu:", err);
                 alert(`Không tải được dữ liệu từ sheet ${NHAP_KHO_SHEET_NAME}. Kiểm tra quyền truy cập Web App (Anyone) hoặc Console.`);
-                renderTable([]);
+                renderTable([], true);
             });
     }
 
-    function renderTable(rows) {
+    function renderTable(rows, hasHeaderRow = true) {
         // Chỉ cho phép chỉnh sửa cột AG (col_32) và AH (col_33) trên NHAP_KHO
         const EDITABLE_FIELDS = ["col_32", "col_33"];
         editingRowIds.clear();
 
+        // Nếu mảng có dòng tiêu đề (index 0 = hàng 1 trên Sheet) -> số dòng thật = originalIdx + 1
+        // Nếu mảng đã cắt dòng tiêu đề (index 0 = hàng 2 trên Sheet) -> số dòng thật = originalIdx + 2
+        const rowOffset = hasHeaderRow ? 1 : 2;
+
         const indexedRows = (rows || []).map((r, originalIdx) => ({
             raw: r,
-            sheetRowIndex: originalIdx + 2
-        })).filter(item => Array.isArray(item.raw) && item.raw.some(cell => String(cell ?? "").trim() !== ""));
+            sheetRowIndex: originalIdx + rowOffset
+        })).filter(item =>
+            item.sheetRowIndex >= 2 &&
+            Array.isArray(item.raw) &&
+            item.raw.some(cell => String(cell ?? "").trim() !== "")
+        );
 
         const filteredSourceRows = indexedRows.filter(item => {
             const vthh = String(item.raw[16] ?? "").trim().toLowerCase();
@@ -414,20 +410,13 @@
                         }
                     }
 
-                    recalculateRowAmounts(updated);
+                    // Chỉ gửi đúng tọa độ 2 cột AG (cột 33) và AH (cột 34) để không bao giờ đụng vào các cột A -> AF
+                    const cellUpdates = [
+                        { colIndex: 33, value: updated.col_32 ?? "" },
+                        { colIndex: 34, value: updated.col_33 ?? "" }
+                    ];
 
-                    const rowValues = NHAP_KHO_COLUMNS.map(col => {
-                        const val = updated[col.field] ?? "";
-                        if (col.type === "date") return normalizeDateISO(val);
-                        if (col.type === "qty" || col.type === "money") return parseVnNumber(val);
-                        return val;
-                    });
-
-                    editingRowIds.delete(rowId);
-                    syncRowEditVisuals(row, false);
-                    row.update(updated);
-
-                    saveRowToNhapKho(rowId, rowValues);
+                    saveRowToNhapKho(row, rowId, updated, cellUpdates);
                 }
             }
         ];
@@ -552,13 +541,13 @@
         });
     }
 
-    function saveRowToNhapKho(sheetRowIndex, rowValues) {
+    function saveRowToNhapKho(row, sheetRowIndex, updatedRowData, cellUpdates) {
         showLoading(true, `Đang lưu dòng ${sheetRowIndex} vào ${NHAP_KHO_SHEET_NAME}...`);
         const payload = {
             action: "updateRow",
             sheetName: NHAP_KHO_SHEET_NAME,
             rowIndex: sheetRowIndex,
-            rowData: rowValues
+            rowData: cellUpdates
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
@@ -569,10 +558,13 @@
         .then(res => res.json())
         .then(resData => {
             showLoading(false);
-            if (resData.status !== "success" && resData.result !== "success") {
-                alert("Lỗi khi lưu dòng: " + (resData.message || resData.error || "Không thể cập nhật"));
-            } else {
+            if (resData.status === "success" || resData.result === "success") {
+                editingRowIds.delete(sheetRowIndex);
+                syncRowEditVisuals(row, false);
+                row.update(updatedRowData);
                 updateStatsFromTable();
+            } else {
+                alert("Lỗi khi lưu dòng: " + (resData.message || resData.error || "Không thể cập nhật"));
             }
         })
         .catch(() => {
