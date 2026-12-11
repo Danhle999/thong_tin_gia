@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Theo Dõi Test Hàng (Google Sheet)</title>
+    <title>Theo Dõi Test Hàng (NHAP_KHO - Cột AG & AH)</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://unpkg.com/tabulator-tables@6.2.5/dist/css/tabulator.min.css" rel="stylesheet">
@@ -111,7 +111,7 @@
                 <h4 class="text-primary fw-bold m-0">
                     <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
                 </h4>
-                <small class="text-muted">Sheet TEST_HANG • Chỉ lọc Máy tính xách tay • Từ tháng 08/2026</small>
+                <small class="text-muted">Sheet NHAP_KHO • Dữ liệu Test tại cột AG & AH • Từ tháng 08/2026</small>
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-success btn-sm" onclick="addTestHangRow()">
@@ -140,7 +140,7 @@
 
         <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
             <div class="col-md-4">
-                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc ghi chú..." onkeyup="applyTestHangFilter()">
+                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc cột AH..." onkeyup="applyTestHangFilter()">
             </div>
             <div class="col-md-2">
                 <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" value="2026-08-01" onchange="applyTestHangFilter()">
@@ -164,9 +164,11 @@
 
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwts-crkq1WC4XYtYdt4YkRybIZIuRTZ_Y3W-nFkfzHfqimLATJ3Ofw6PQWWbGRWqCJ/exec";
-    const TEST_HANG_SHEET_NAME = "TEST_HANG";
+    const TEST_HANG_SHEET_NAME = "NHAP_KHO";
     const MIN_DATA_DATE_ISO = "2026-08-01";
+    const TOTAL_SHEET_COLS = 34; // A (0) -> AH (33)
 
+    // Định nghĩa các cột từ A (0) -> AH (33); cột AG = 32, cột AH = 33
     const TEST_HANG_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
         { field: "col_1",  label: "Ngày chứng từ",      width: 120, type: "date", hidden: true },
@@ -185,8 +187,13 @@
         { field: "col_14", label: "Sell Out Hãng",      width: 125, type: "money", hidden: true },
         { field: "col_15", label: "Chiết khấu",         width: 125, type: "money", hidden: true },
         { field: "col_16", label: "Tên nhóm VTHH",      width: 140, type: "text", hidden: true },
-        { field: "col_17", label: "Ngày Deadline",      width: 130, type: "date" },
-        { field: "col_18", label: "Ghi Chú",            width: 280, type: "text" }
+        // Các cột trung gian R (17) -> AF (31) ẩn trên giao diện nhưng vẫn giữ nguyên giá trị khi lưu
+        ...Array.from({ length: 15 }, (_, idx) => {
+            const colIdx = 17 + idx;
+            return { field: `col_${colIdx}`, label: `Cột ${colIdx + 1}`, width: 120, type: "text", hidden: true };
+        }),
+        { field: "col_32", label: "Test AG (Ngày/Thông tin)", width: 150, type: "text" }, // Cột AG (index 32)
+        { field: "col_33", label: "Test AH (Trạng thái/Ghi chú)", width: 280, type: "text" } // Cột AH (index 33)
     ];
 
     let tableTestHang = null;
@@ -329,7 +336,8 @@
     }
 
     function renderTable(rows) {
-        const LOCKED_FIELDS = ["col_0", "col_1", "col_2", "col_3", "col_4", "col_5", "col_6", "col_7", "col_8", "col_9"];
+        // Chỉ cho phép sửa cột AG (col_32) và AH (col_33)
+        const EDITABLE_FIELDS = ["col_32", "col_33"];
         editingRowIds.clear();
 
         const indexedRows = (rows || []).map((r, originalIdx) => ({
@@ -407,7 +415,6 @@
                     }
 
                     recalculateRowAmounts(updated);
-                    updated.col_17 = normalizeDateISO(updated.col_17);
 
                     const rowValues = TEST_HANG_COLUMNS.map(col => {
                         const val = updated[col.field] ?? "";
@@ -426,15 +433,15 @@
         ];
 
         TEST_HANG_COLUMNS.forEach(col => {
-            const isLocked = LOCKED_FIELDS.includes(col.field);
+            const isEditableCol = EDITABLE_FIELDS.includes(col.field);
             const def = {
                 title: col.label,
                 field: col.field,
                 width: col.width,
                 visible: !col.hidden,
-                editor: isLocked ? false : "input",
-                editable: cell => !isLocked && editingRowIds.has(cell.getRow().getData().sheetRowIndex),
-                cssClass: isLocked ? "locked-col" : "unlocked-col"
+                editor: isEditableCol ? "input" : false,
+                editable: cell => isEditableCol && editingRowIds.has(cell.getRow().getData().sheetRowIndex),
+                cssClass: isEditableCol ? "unlocked-col" : "locked-col"
             };
 
             if (col.type === "date") {
@@ -491,7 +498,7 @@
 
         tableTestHang.setFilter(function (data) {
             const matchKw = !kw || [
-                data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16, data.col_18
+                data.col_2, data.col_4, data.col_5, data.col_6, data.col_7, data.col_16, data.col_32, data.col_33
             ].some(v => String(v ?? "").toLowerCase().includes(kw));
 
             const rowDateIso = normalizeDateISO(data.col_0) || normalizeDateISO(data.col_1);
@@ -511,16 +518,18 @@
 
     function addTestHangRow() {
         const todayIso = normalizeDateISO(new Date());
-        const emptyRow19Cols = [
-            todayIso, todayIso, "", todayIso, "", "", "", "", "Cái",
-            0, 0, 0, 0, 0, 0, 0, "Máy tính xách tay", "", ""
-        ];
+        const emptyRow34Cols = new Array(TOTAL_SHEET_COLS).fill("");
+        emptyRow34Cols[0] = todayIso;
+        emptyRow34Cols[1] = todayIso;
+        emptyRow34Cols[3] = todayIso;
+        emptyRow34Cols[8] = "Cái";
+        emptyRow34Cols[16] = "Máy tính xách tay";
 
         showLoading(true, `Đang thêm dòng mới vào ${TEST_HANG_SHEET_NAME}...`);
         const payload = {
             action: "appendRows",
             sheetName: TEST_HANG_SHEET_NAME,
-            rows: [emptyRow19Cols]
+            rows: [emptyRow34Cols]
         };
 
         fetch(GOOGLE_SCRIPT_URL, {
