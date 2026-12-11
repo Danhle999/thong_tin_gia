@@ -27,6 +27,16 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-size: 15px;
         }
+        .tabulator .tabulator-col-group > .tabulator-col-content {
+            background-color: #dbeafe !important;
+            color: #1e3a8a !important;
+            font-weight: 700 !important;
+            text-align: center !important;
+            border-bottom: 1px solid #93c5fd !important;
+        }
+        .tabulator .tabulator-col-group {
+            border-right: 2px solid #94a3b8 !important;
+        }
 
         #loginOverlay {
             position: fixed;
@@ -994,14 +1004,14 @@
             { label: 'SỐ LƯỢNG TỒN THỰC TẾ', width: 115 },
             { label: 'SỐ LƯỢNG TỒN BÁO HÃNG', numeric: true, width: 115 },
 
-            // THÁNG 1 -> THÁNG 12 (mỗi tháng 4 cột T1, T2, T3, T4 = 48 cột, từ cột G -> BB)
+            // Nhóm THÁNG 1 -> THÁNG 12 (mỗi tháng 4 tuần T1, T2, T3, T4 = 48 cột)
             ...Array.from({ length: 12 }, (_, mIdx) => {
                 const thang = `THÁNG ${mIdx + 1}`;
                 return ['T1', 'T2', 'T3', 'T4'].map(tuan => ({
                     group: thang,
                     label: tuan,
                     numeric: true,
-                    width: 50
+                    width: 52
                 }));
             }).flat(),
 
@@ -2436,11 +2446,10 @@ function clearProfitDetailFilter() {
         });
 
         let rowsToProcess = [];
-        let startRowOffset = (currentMode === 'BAO_CAO_SO') ? 3 : 2;
-
-        if (rawData && rawData.length > 0) {
-            rowsToProcess = (currentMode === 'BAO_CAO_SO') ? rawData.slice(2) : rawData.slice(1);
-        }
+         let startRowOffset = (currentMode === 'BAO_CAO_SO') ? 3 : 2;
+         if (rawData && rawData.length > 0) {
+             rowsToProcess = (currentMode === 'BAO_CAO_SO') ? rawData.slice(2) : rawData.slice(1);
+         }
 
         checkMissingTonKhoItems(rowsToProcess);
         checkNppConsignmentItems(rowsToProcess);
@@ -2473,7 +2482,26 @@ function clearProfitDetailFilter() {
         });
         // 👉 THÊM DÒNG NÀY VÀO ĐÂY ĐỂ HỆ THỐNG TỰ ĐỘNG QUÉT VÀ BÁO LỖI KHI NẠP BẢNG
         checkPriceMismatchInBangLenGia(rowsToProcess);
-
+        let finalColumnsConfig = [];
+         let groupHeaderMap = {};
+    
+         columnsConfig.forEach((colDef, idx) => {
+             let metaCol = idx >= 2 ? activeCols[idx - 2] : null;
+             if (metaCol && metaCol.group) {
+                 if (!groupHeaderMap[metaCol.group]) {
+                     groupHeaderMap[metaCol.group] = {
+                         title: metaCol.group,
+                         headerHozAlign: "center",
+                         columns: []
+                     };
+                     finalColumnsConfig.push(groupHeaderMap[metaCol.group]);
+                 }
+                 groupHeaderMap[metaCol.group].columns.push(colDef);
+             } else {
+                 finalColumnsConfig.push(colDef);
+             }
+         });
+        
         if (table) table.destroy();
         let finalColumnsConfig = [];
         let groupHeaderMap = {};
@@ -2503,7 +2531,7 @@ function clearProfitDetailFilter() {
             layout: "fitColumns",
             responsiveLayout: false,
             height: "100%",
-            columns: columnsConfig,
+            columns: finalColumnsConfig,
             pagination: "local",
             paginationSize: 50,
             paginationSizeSelector: [25, 50, 100, 200, 500],
