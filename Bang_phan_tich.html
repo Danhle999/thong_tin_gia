@@ -744,8 +744,47 @@
                     </div>
                 </div>
             </div>
-
+                //Chi Tiết Nhập Kho Theo Quý & Hãng
             <div>
+                    <div>
+                        <div class="table-section-header">
+                            <div class="table-section-title text-success">
+                                <i class="fa-solid fa-percent me-1"></i> 3. Thống Kê % SL Bán Ra (Máy Tính Để Bàn, Máy Tính Xách Tay, Màn Hình)
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-1 p-2 bg-light border rounded align-items-center">
+                            <div class="col-md-3">
+                                <select id="filter3Category" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                                    <option value="ALL">-- Tất cả 3 nhóm --</option>
+                                    <option value="MÁY TÍNH ĐỂ BÀN">Máy tính để bàn</option>
+                                    <option value="MÁY TÍNH XÁCH TAY">Máy tính xách tay</option>
+                                    <option value="MÀN HÌNH">Màn hình</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="filter3Quarter" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                                    <option value="">-- Tất cả Quý --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select id="filter3Metric" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                                    <option value="qty">% Theo Tổng SL Bán Ra</option>
+                                    <option value="count">% Theo Số Dòng Bán Ra</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetFilterTable3()">
+                                    <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
+                                </button>
+                            </div>
+                        </div>
+                        <div id="qtyBreakdownSummaryChips" class="mb-2 small"></div>
+                        <div id="table-qty-breakdown" style="height: 300px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+                    </div>
+                </div> <!-- <-- Đây là thẻ đóng của #dashboardView (tab THỐNG KÊ QUÝ) -->
+
+
+            
                 <div class="table-section-header">
                     <div class="table-section-title"><i class="fa-solid fa-table me-1"></i> 1. Chi Tiết Nhập Kho Theo Quý & Hãng</div>
                 </div>
