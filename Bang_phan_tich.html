@@ -3798,19 +3798,37 @@ function applyBaoCaoSoFilters() {
 
 
 
+    // xử lý % số lượng BAN_HANG
 
+    let tableQtyBreakdown = null;
 
-    function populateFilter3QuarterFromBanHang(banHangRows) {
+    function detectTargetCategory(text) {
+        const s = String(text || '').trim().toUpperCase();
+        if (!s) return null;
+
+        const isAio = s.includes('AIO') || s.includes('ALL-IN-ONE') || s.includes('ALL IN ONE');
+        if (s.includes('MÁY TÍNH XÁCH TAY') || s.includes('LAPTOP') || s.includes('NOTEBOOK')) {
+            return 'Máy tính xách tay';
+        }
+        if ((s.includes('MÁY TÍNH ĐỂ BÀN') || s.includes('DESKTOP') || /\bPC\b/.test(s)) && !isAio) {
+            return 'Máy tính để bàn';
+        }
+        if (s.includes('MÀN HÌNH') || s.includes('MONITOR') || s.includes('LCD')) {
+            return 'Màn hình';
+        }
+        return null;
+    }
+
+    function populateFilter3QuarterFromBanHang(rows) {
         const sel = document.getElementById('filter3Quarter');
         if (!sel) return;
-        const currentVal = sel.value;
+        const prev = sel.value;
         const qSet = new Set();
 
-        banHangRows.forEach(r => {
-            const d = new Date(r[3]); // Cột Ngày ghi sổ(2)
+        rows.forEach(r => {
+            const d = new Date(r[3]);
             if (!isNaN(d.getTime())) {
-                const qNum = Math.floor(d.getMonth() / 3) + 1;
-                qSet.add(`Q${qNum}/${d.getFullYear()}`);
+                qSet.add(`Q${Math.floor(d.getMonth() / 3) + 1}/${d.getFullYear()}`);
             }
         });
 
@@ -3821,7 +3839,14 @@ function applyBaoCaoSoFilters() {
             opt.text = q;
             sel.appendChild(opt);
         });
-        if (currentVal && qSet.has(currentVal)) sel.value = currentVal;
+        if (prev && qSet.has(prev)) sel.value = prev;
+    }
+
+    function resetFilterTable3() {
+        document.getElementById('filter3Category').value = 'ALL';
+        document.getElementById('filter3Quarter').value = '';
+        document.getElementById('filter3Metric').value = 'qty';
+        renderQtyBreakdownByCategory();
     }
 
     function renderQtyBreakdownByCategory() {
@@ -3830,11 +3855,9 @@ function applyBaoCaoSoFilters() {
         if (!tableEl) return;
 
         const banHangCache = tabDataCache['BAN_HANG'];
-
-        // Nếu chưa có dữ liệu BAN_HANG trong cache thì tải về rồi vẽ lại
         if (!Array.isArray(banHangCache) || banHangCache.length <= 1) {
             if (chipsEl) {
-                chipsEl.innerHTML = `<span class="text-primary"><i class="fa-solid fa-spinner fa-spin me-1"></i>Đang nạp dữ liệu từ sheet BAN_HANG...</span>`;
+                chipsEl.innerHTML = `<span class="text-primary"><i class="fa-solid fa-spinner fa-spin me-1"></i>Đang tải dữ liệu bán ra từ BAN_HANG...</span>`;
             }
             fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=BAN_HANG&nocache=false&t=${Date.now()}`)
                 .then(res => res.json())
@@ -3843,118 +3866,116 @@ function applyBaoCaoSoFilters() {
                         tabDataCache['BAN_HANG'] = data;
                         renderQtyBreakdownByCategory();
                     } else if (chipsEl) {
-                        chipsEl.innerHTML = `<span class="text-danger">Không có dữ liệu từ sheet BAN_HANG.</span>`;
+                        chipsEl.innerHTML = `<span class="text-danger">Không có dữ liệu trong sheet BAN_HANG.</span>`;
                     }
                 })
                 .catch(() => {
-                    if (chipsEl) chipsEl.innerHTML = `<span class="text-danger">Lỗi tải dữ liệu sheet BAN_HANG.</span>`;
+                    if (chipsEl) chipsEl.innerHTML = `<span class="text-danger">Lỗi tải dữ liệu BAN_HANG.</span>`;
                 });
             return;
         }
 
-        // Cấu trúc BAN_HANG:
-        // r[3]: Ngày ghi sổ(2) | r[6]: Mã hàng hóa(5) | r[7]: Diễn giải(6)
-        // r[8]: Số lượng bán(7) | r[10]: Thành tiền bán(8) | r[12]: Số lượng trả lại(10) | r[13]: Thành tiền trả lại(11)
-        const banHangRows = banHangCache.slice(1);
-        populateFilter3QuarterFromBanHang(banHangRows);
+        const rows = banHangCache.slice(1);
+        populateFilter3QuarterFromBanHang(rows);
 
         const selectedCat = document.getElementById('filter3Category')?.value || 'ALL';
         const selectedQuarter = (document.getElementById('filter3Quarter')?.value || '').trim();
         const metricMode = document.getElementById('filter3Metric')?.value || 'qty';
 
         const grouped = {};
-        const categoryTotals = {};
+        const totals = {};
 
-        banHangRows.forEach(r => {
+        rows.forEach(r => {
             const d = new Date(r[3]);
-            const quarterLabel = !isNaN(d.getTime())
+            const qLabel = !isNaN(d.getTime())
                 ? `Q${Math.floor(d.getMonth() / 3) + 1}/${d.getFullYear()}`
                 : '';
 
-            if (selectedQuarter && quarterLabel !== selectedQuarter) return;
+            if (selectedQuarter && qLabel !== selectedQuarter) return;
 
-            const descText = `${r[7] || ''} ${r[6] || ''}`;
-            const cat = detectTargetCategory(descText);
+            const cat = detectTargetCategory(`${r[7] || ''} ${r[6] || ''}`);
             if (!cat) return;
             if (selectedCat !== 'ALL' && cat.toUpperCase() !== selectedCat.toUpperCase()) return;
 
             const slBan = parseFloat(String(r[8] ?? '').replace(/[,.]/g, '')) || 0;
             const slTra = parseFloat(String(r[12] ?? '').replace(/[,.]/g, '')) || 0;
-            const netQty = slBan - slTra;
-            if (isNaN(netQty) || netQty <= 0) return;
+            const soldQty = slBan - slTra;
+            if (soldQty <= 0) return;
 
-            const qtyKey = Number.isInteger(netQty) ? netQty : Number(netQty.toFixed(2));
-
+            const qtyLevel = Number.isInteger(soldQty) ? soldQty : Number(soldQty.toFixed(2));
             const tienBan = parseFloat(String(r[10] ?? '').replace(/[,.]/g, '')) || 0;
             const tienTra = parseFloat(String(r[13] ?? '').replace(/[,.]/g, '')) || 0;
-            const netAmt = tienBan - tienTra;
+            const netRev = tienBan - tienTra;
 
             if (!grouped[cat]) grouped[cat] = {};
-            if (!grouped[cat][qtyKey]) {
-                grouped[cat][qtyKey] = {
+            if (!grouped[cat][qtyLevel]) {
+                grouped[cat][qtyLevel] = {
                     category: cat,
-                    qtyLevel: qtyKey,
+                    qtyLevel: qtyLevel,
                     lineCount: 0,
-                    totalQty: 0,
-                    totalAmount: 0
+                    totalSoldQty: 0,
+                    totalRevenue: 0
                 };
             }
 
-            grouped[cat][qtyKey].lineCount += 1;
-            grouped[cat][qtyKey].totalQty += netQty;
-            grouped[cat][qtyKey].totalAmount += netAmt;
+            grouped[cat][qtyLevel].lineCount += 1;
+            grouped[cat][qtyLevel].totalSoldQty += soldQty;
+            grouped[cat][qtyLevel].totalRevenue += netRev;
 
-            if (!categoryTotals[cat]) categoryTotals[cat] = { lineCount: 0, totalQty: 0 };
-            categoryTotals[cat].lineCount += 1;
-            categoryTotals[cat].totalQty += netQty;
+            if (!totals[cat]) totals[cat] = { lineCount: 0, totalSoldQty: 0 };
+            totals[cat].lineCount += 1;
+            totals[cat].totalSoldQty += soldQty;
         });
 
-        const rowsForTable = [];
-        const summaryBadges = [];
+        const tableRows = [];
+        const badges = [];
         let idCounter = 1;
 
         Object.keys(grouped).forEach(cat => {
-            const catTotalQty = categoryTotals[cat]?.totalQty || 0;
-            const catTotalLines = categoryTotals[cat]?.lineCount || 0;
-            const denom = metricMode === 'count' ? catTotalLines : catTotalQty;
+            const denom = metricMode === 'count'
+                ? (totals[cat]?.lineCount || 0)
+                : (totals[cat]?.totalSoldQty || 0);
 
             const levels = Object.values(grouped[cat]).sort((a, b) => a.qtyLevel - b.qtyLevel);
-            const topParts = [];
+            const summaryItems = [];
 
             levels.forEach(item => {
-                const numerator = metricMode === 'count' ? item.lineCount : item.totalQty;
-                const pct = denom > 0 ? (numerator / denom) * 100 : 0;
+                const numer = metricMode === 'count' ? item.lineCount : item.totalSoldQty;
+                const pct = denom > 0 ? (numer / denom) * 100 : 0;
 
-                rowsForTable.push({
+                tableRows.push({
                     id: idCounter++,
                     category: item.category,
-                    qtyLabel: `Số lượng ${item.qtyLevel}`,
+                    qtyText: `Số lượng ${item.qtyLevel}`,
                     qtyLevel: item.qtyLevel,
                     lineCount: item.lineCount,
-                    totalQty: item.totalQty,
-                    pctShare: pct,
-                    totalAmount: item.totalAmount
+                    totalSoldQty: item.totalSoldQty,
+                    pctSold: pct,
+                    totalRevenue: item.totalRevenue
                 });
 
                 if (item.qtyLevel <= 3) {
-                    topParts.push(`SL ${item.qtyLevel}: <b>${pct.toFixed(2)}%</b>`);
+                    summaryItems.push(`số lượng ${item.qtyLevel}: <b>${pct.toFixed(2)}%</b>`);
                 }
             });
 
-            if (topParts.length > 0) {
-                summaryBadges.push(`<span class="badge bg-light text-dark border me-2 mb-1"><b>${cat}:</b> ${topParts.join(' | ')}</span>`);
+            if (summaryItems.length > 0) {
+                badges.push(
+                    `<span class="badge bg-white text-dark border shadow-sm me-2 mb-1 p-2">` +
+                    `<span class="text-primary fw-bold">${cat}:</span> ${summaryItems.join(' • ')}</span>`
+                );
             }
         });
 
         if (chipsEl) {
-            chipsEl.innerHTML = summaryBadges.length > 0
-                ? `<span class="me-2 text-secondary"><i class="fa-solid fa-database me-1"></i>Nguồn: <b>BAN_HANG</b></span>` + summaryBadges.join('')
-                : '<span>Không có dữ liệu bán hàng phù hợp cho Máy tính để bàn, Máy tính xách tay hoặc Màn hình.</span>';
+            chipsEl.innerHTML = badges.length > 0
+                ? badges.join('')
+                : `<span class="text-muted">Chưa có dòng bán hàng khớp bộ lọc cho 3 nhóm trên.</span>`;
         }
 
         if (tableQtyBreakdown) tableQtyBreakdown.destroy();
         tableQtyBreakdown = new Tabulator("#table-qty-breakdown", {
-            data: rowsForTable,
+            data: tableRows,
             layout: "fitColumns",
             height: "300px",
             pagination: "local",
@@ -3962,9 +3983,9 @@ function applyBaoCaoSoFilters() {
             columns: [
                 { formatter: "rownum", hozAlign: "center", width: 55, title: "STT", bottomCalc: () => "TỔNG" },
                 { title: "Nhóm Sản Phẩm", field: "category", width: 200 },
-                { title: "Mức Số Lượng", field: "qtyLabel", width: 150, formatter: (cell) => `<b>${cell.getValue()}</b>` },
+                { title: "Mức Số Lượng", field: "qtyText", width: 150, formatter: (cell) => `<b>${cell.getValue()}</b>` },
                 {
-                    title: "Số Dòng / Đơn",
+                    title: "Số Dòng Bán",
                     field: "lineCount",
                     hozAlign: "right",
                     width: 130,
@@ -3975,8 +3996,8 @@ function applyBaoCaoSoFilters() {
                     bottomCalcFormatterParams: { precision: 0, thousand: "." }
                 },
                 {
-                    title: "Tổng SL Thực Bán",
-                    field: "totalQty",
+                    title: "Tổng SL Bán Ra",
+                    field: "totalSoldQty",
                     hozAlign: "right",
                     width: 150,
                     formatter: "money",
@@ -3986,13 +4007,13 @@ function applyBaoCaoSoFilters() {
                     bottomCalcFormatterParams: { precision: 0, thousand: "." }
                 },
                 {
-                    title: "Tỷ Trọng (%)",
-                    field: "pctShare",
+                    title: "% SL Bán Ra",
+                    field: "pctSold",
                     hozAlign: "right",
                     width: 140,
                     formatter: (cell) => {
                         const v = parseFloat(cell.getValue()) || 0;
-                        return `<span class="fw-bold text-primary">${v.toFixed(2)}%</span>`;
+                        return `<span class="fw-bold text-success">${v.toFixed(2)}%</span>`;
                     },
                     bottomCalc: customSumCalc,
                     bottomCalcFormatter: (cell) => {
@@ -4001,8 +4022,8 @@ function applyBaoCaoSoFilters() {
                     }
                 },
                 {
-                    title: "Doanh Thu Thuần (VNĐ)",
-                    field: "totalAmount",
+                    title: "Doanh Thu (VNĐ)",
+                    field: "totalRevenue",
                     hozAlign: "right",
                     formatter: "money",
                     formatterParams: { precision: 0, thousand: "." },
