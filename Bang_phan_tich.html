@@ -4039,10 +4039,17 @@ function applyBaoCaoSoFilters() {
                         const v = parseFloat(cell.getValue()) || 0;
                         return `<span class="fw-bold text-success">${v.toFixed(2)}%</span>`;
                     },
-                    bottomCalc: customSumCalc,
+                    bottomCalc: (values) => {
+                        let sum = 0;
+                        values.forEach(v => {
+                            const num = parseFloat(v);
+                            if (!isNaN(num)) sum += num;
+                        });
+                        return sum;
+                    },
                     bottomCalcFormatter: (cell) => {
                         const v = parseFloat(cell.getValue()) || 0;
-                        return v > 0 ? v.toFixed(2) + "%" : "0.00%";
+                        return v.toFixed(2) + "%";
                     }
                 },
                 {
