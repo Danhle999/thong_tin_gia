@@ -711,6 +711,42 @@
 
         <!-- DASHBOARD THỐNG KÊ QUÝ -->
         <div id="dashboardView" class="dashboard-container">
+            <div>
+                <div class="table-section-header">
+                    <div class="table-section-title text-success">
+                        <i class="fa-solid fa-percent me-1"></i> 3. Thống Kê % SL Bán Ra (Máy Tính Để Bàn, Máy Tính Xách Tay, Màn Hình)
+                    </div>
+                </div>
+                <div class="row g-2 mb-1 p-2 bg-light border rounded align-items-center">
+                    <div class="col-md-3">
+                        <select id="filter3Category" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                            <option value="ALL">-- Tất cả 3 nhóm --</option>
+                            <option value="MÁY TÍNH ĐỂ BÀN">Máy tính để bàn</option>
+                            <option value="MÁY TÍNH XÁCH TAY">Máy tính xách tay</option>
+                            <option value="MÀN HÌNH">Màn hình</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select id="filter3Quarter" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                            <option value="">-- Tất cả Quý --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select id="filter3Metric" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                            <option value="qty">% Theo Tổng SL Bán Ra</option>
+                            <option value="count">% Theo Số Dòng Bán Ra</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetFilterTable3()">
+                            <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
+                        </button>
+                    </div>
+                </div>
+                <div id="qtyBreakdownSummaryChips" class="mb-2 small"></div>
+                <div id="table-qty-breakdown" style="height: 300px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+            </div>
+            // dashboard
             <div class="row g-2">
                 <div class="col-md-4">
                     <div class="stat-card">
@@ -746,45 +782,6 @@
             </div>
                 // Chi Tiết Nhập Kho Theo Quý & Hãng
             <div>
-                    <div>
-                        <div class="table-section-header">
-                            <div class="table-section-title text-success">
-                                <i class="fa-solid fa-percent me-1"></i> 3. Thống Kê % SL Bán Ra (Máy Tính Để Bàn, Máy Tính Xách Tay, Màn Hình)
-                            </div>
-                        </div>
-                        <div class="row g-2 mb-1 p-2 bg-light border rounded align-items-center">
-                            <div class="col-md-3">
-                                <select id="filter3Category" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
-                                    <option value="ALL">-- Tất cả 3 nhóm --</option>
-                                    <option value="MÁY TÍNH ĐỂ BÀN">Máy tính để bàn</option>
-                                    <option value="MÁY TÍNH XÁCH TAY">Máy tính xách tay</option>
-                                    <option value="MÀN HÌNH">Màn hình</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <select id="filter3Quarter" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
-                                    <option value="">-- Tất cả Quý --</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <select id="filter3Metric" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
-                                    <option value="qty">% Theo Tổng SL Bán Ra</option>
-                                    <option value="count">% Theo Số Dòng Bán Ra</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3">
-                                <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetFilterTable3()">
-                                    <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
-                                </button>
-                            </div>
-                        </div>
-                        <div id="qtyBreakdownSummaryChips" class="mb-2 small"></div>
-                        <div id="table-qty-breakdown" style="height: 300px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
-                    </div>
-                </div> <!-- <-- Đây là thẻ đóng của #dashboardView (tab THỐNG KÊ QUÝ) -->
-
-
-            
                 <div class="table-section-header">
                     <div class="table-section-title"><i class="fa-solid fa-table me-1"></i> 1. Chi Tiết Nhập Kho Theo Quý & Hãng</div>
                 </div>
@@ -1750,6 +1747,9 @@ function clearProfitDetailFilter() {
 
     function renderThongKeQuyTab() {
         document.getElementById('missingFromTabAlert').classList.add('d-none');
+        const dashEl = document.getElementById('dashboardView');
+        if (dashEl) dashEl.scrollTop = 0;
+
         let actualRows = globalActualData.length > 1 ? globalActualData.slice(1) : [];
         let targetRows = globalTargetData.length > 1 ? globalTargetData.slice(1) : [];
 
@@ -1820,13 +1820,13 @@ function clearProfitDetailFilter() {
             options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'Tỷ Trọng Giá Trị Nhập Theo Loại' }, legend: { position: 'bottom' } } }
         });
 
-        let detailTableData = actualRows.map((r, idx) => ({ 
-            id: idx + 1, 
-            col_0: String(r[0] || '').trim(), 
-            col_1: String(r[1] || '').trim(), 
-            col_2: String(r[2] || '').trim(), 
-            col_3: parseFloat(r[3]) || 0, 
-            col_4: parseFloat(r[4]) || 0 
+        let detailTableData = actualRows.map((r, idx) => ({
+            id: idx + 1,
+            col_0: String(r[0] || '').trim(),
+            col_1: String(r[1] || '').trim(),
+            col_2: String(r[2] || '').trim(),
+            col_3: parseFloat(r[3]) || 0,
+            col_4: parseFloat(r[4]) || 0
         }));
 
         if (tableQuarterDetail) tableQuarterDetail.destroy();
@@ -1914,10 +1914,10 @@ function clearProfitDetailFilter() {
                     let data = cell.getRow().getData();
                     return `<b>${data.quarter}</b><br><small class="text-primary">${data.brand} - ${data.productType}</small>`;
                 }},
-                { 
-                    title: "Mục tiêu doanh số", 
-                    field: "targetAmount", 
-                    hozAlign: "right", 
+                {
+                    title: "Mục tiêu doanh số",
+                    field: "targetAmount",
+                    hozAlign: "right",
                     editor: "number",
                     cssClass: "bg-light text-primary fw-bold",
                     bottomCalc: customSumCalc,
@@ -1932,10 +1932,10 @@ function clearProfitDetailFilter() {
                         return isNaN(num) || num <= 0 ? "-" : num.toLocaleString('vi-VN');
                     }
                 },
-                { 
-                    title: "Đã thực hiện", 
-                    field: "actualAmount", 
-                    hozAlign: "right", 
+                {
+                    title: "Đã thực hiện",
+                    field: "actualAmount",
+                    hozAlign: "right",
                     bottomCalc: customSumCalc,
                     bottomCalcFormatter: function(cell) {
                         let v = parseFloat(cell.getValue()) || 0;
@@ -1946,19 +1946,19 @@ function clearProfitDetailFilter() {
                         return v > 0 ? v.toLocaleString('vi-VN') : "-";
                     }
                 },
-                { 
-                    title: "% Đã thực hiện", 
-                    field: "pctActual", 
-                    hozAlign: "right", 
+                {
+                    title: "% Đã thực hiện",
+                    field: "pctActual",
+                    hozAlign: "right",
                     formatter: function(cell) {
                         let v = parseFloat(cell.getValue()) || 0;
                         return v > 0 ? v.toFixed(2) + "%" : "-";
                     }
                 },
-                { 
-                    title: "Còn thực hiện", 
-                    field: "remainingAmount", 
-                    hozAlign: "right", 
+                {
+                    title: "Còn thực hiện",
+                    field: "remainingAmount",
+                    hozAlign: "right",
                     bottomCalc: customSumCalc,
                     bottomCalcFormatter: function(cell) {
                         let v = parseFloat(cell.getValue()) || 0;
@@ -1969,10 +1969,10 @@ function clearProfitDetailFilter() {
                         return v === 0 && cell.getRow().getData().targetAmount === 0 ? "-" : v.toLocaleString('vi-VN');
                     }
                 },
-                { 
-                    title: "% Còn thực hiện", 
-                    field: "pctRemaining", 
-                    hozAlign: "right", 
+                {
+                    title: "% Còn thực hiện",
+                    field: "pctRemaining",
+                    hozAlign: "right",
                     formatter: function(cell) {
                         let v = parseFloat(cell.getValue()) || 0;
                         return v === 0 && cell.getRow().getData().targetAmount === 0 ? "-" : v.toFixed(2) + "%";
@@ -1983,6 +1983,10 @@ function clearProfitDetailFilter() {
 
         resetFilterTable1(true);
         resetFilterTable2(true);
+
+        if (typeof renderQtyBreakdownByCategory === 'function') {
+            renderQtyBreakdownByCategory();
+        }
     }
 
     function saveTargetToGoogleSheet(quarter, brand, productType, targetAmount) {
@@ -3850,7 +3854,7 @@ function applyBaoCaoSoFilters() {
         const qSet = new Set();
 
         rows.forEach(r => {
-            const d = new Date(r[3]);
+            const d = new Date(r[3]); // Cột Ngày ghi sổ(2) trong BAN_HANG
             if (!isNaN(d.getTime())) {
                 qSet.add(`Q${Math.floor(d.getMonth() / 3) + 1}/${d.getFullYear()}`);
             }
@@ -3867,9 +3871,12 @@ function applyBaoCaoSoFilters() {
     }
 
     function resetFilterTable3() {
-        document.getElementById('filter3Category').value = 'ALL';
-        document.getElementById('filter3Quarter').value = '';
-        document.getElementById('filter3Metric').value = 'qty';
+        const catEl = document.getElementById('filter3Category');
+        const qEl = document.getElementById('filter3Quarter');
+        const mEl = document.getElementById('filter3Metric');
+        if (catEl) catEl.value = 'ALL';
+        if (qEl) qEl.value = '';
+        if (mEl) mEl.value = 'qty';
         renderQtyBreakdownByCategory();
     }
 
