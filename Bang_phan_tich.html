@@ -655,38 +655,27 @@
             <!-- BẢNG 1: NHẬP HÀNG -->
             <div>
                 <div class="table-section-header">
-                    <div class="table-section-title">
-                        <i class="fa-solid fa-percent me-1"></i> 3. Phân Bổ Tỷ Trọng Số Lượng (Máy Tính Để Bàn, Máy Tính Xách Tay, Màn Hình)
+                    <div class="table-section-title text-success"><i class="fa-solid fa-boxes-packing me-1"></i> 1. Báo Cáo Nhập Hàng</div>
+                </div>
+                <!-- BỘ LỌC CHO NHẬP HÀNG -->
+                <div class="row g-2 mb-2 p-2 bg-light border rounded align-items-center">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold mb-0 small"><i class="fa-solid fa-magnifying-glass me-1"></i>Mã / Tên Hàng:</label>
+                        <input type="text" id="filterImportCodeInput" class="form-control form-control-sm fs-6" placeholder="Nhập mã hoặc tên hàng..." onkeyup="filterImportTable()">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold mb-0 small"><i class="fa-solid fa-calendar-day me-1"></i>Từ ngày:</label>
+                        <input type="date" id="filterImportDateFrom" class="form-control form-control-sm fs-6" onchange="filterImportTable()">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold mb-0 small"><i class="fa-solid fa-calendar-check me-1"></i>Đến ngày:</label>
+                        <input type="date" id="filterImportDateTo" class="form-control form-control-sm fs-6" onchange="filterImportTable()">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-sm btn-outline-secondary w-100 mt-3" onclick="clearImportFilter()"><i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc</button>
                     </div>
                 </div>
-                <div class="row g-2 mb-1 p-2 bg-light border rounded align-items-center">
-                    <div class="col-md-3">
-                        <select id="filter3Category" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
-                            <option value="ALL">-- Tất cả 3 nhóm (Để bàn / Xách tay / Màn hình) --</option>
-                            <option value="MÁY TÍNH ĐỂ BÀN">Máy tính để bàn</option>
-                            <option value="MÁY TÍNH XÁCH TAY">Máy tính xách tay</option>
-                            <option value="MÀN HÌNH">Màn hình</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select id="filter3Quarter" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
-                            <option value="">-- Tất cả Quý --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <select id="filter3Metric" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
-                            <option value="qty">% Tính theo Tổng Số Lượng (SL)</option>
-                            <option value="count">% Tính theo Số Lần / Dòng xuất hiện</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetFilterTable3()">
-                            <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
-                        </button>
-                    </div>
-                </div>
-                <div id="qtyBreakdownSummaryChips" class="mb-2 small text-muted"></div>
-                <div id="table-qty-breakdown" style="height: 300px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+                <div id="table-profit-import" style="height: 300px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
             </div>
         
             <!-- BẢNG 2: BÁN HÀNG -->
@@ -755,6 +744,47 @@
                     </div>
                 </div>
             </div>
+
+
+
+
+
+            <div>
+                <div class="table-section-header">
+                    <div class="table-section-title text-success">
+                        <i class="fa-solid fa-percent me-1"></i> 3. Thống Kê % SL Bán Ra (Máy Tính Để Bàn, Máy Tính Xách Tay, Màn Hình)
+                    </div>
+                </div>
+                <div class="row g-2 mb-1 p-2 bg-light border rounded align-items-center">
+                    <div class="col-md-3">
+                        <select id="filter3Category" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                            <option value="ALL">-- Tất cả 3 nhóm --</option>
+                            <option value="MÁY TÍNH ĐỂ BÀN">Máy tính để bàn</option>
+                            <option value="MÁY TÍNH XÁCH TAY">Máy tính xách tay</option>
+                            <option value="MÀN HÌNH">Màn hình</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select id="filter3Quarter" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                            <option value="">-- Tất cả Quý --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select id="filter3Metric" class="form-select form-select-sm" onchange="renderQtyBreakdownByCategory()">
+                            <option value="qty">% Theo Tổng SL Bán Ra</option>
+                            <option value="count">% Theo Số Dòng Bán Ra</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-sm btn-outline-secondary w-100" onclick="resetFilterTable3()">
+                            <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
+                        </button>
+                    </div>
+                </div>
+                <div id="qtyBreakdownSummaryChips" class="mb-2 small"></div>
+                <div id="table-qty-breakdown" style="height: 300px; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+            </div>
+        </div> <!-- <-- Đây là thẻ đóng của #dashboardView (tab THỐNG KÊ QUÝ) -->
 
             <div>
                 <div class="table-section-header">
