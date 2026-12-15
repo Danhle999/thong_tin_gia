@@ -2104,6 +2104,35 @@ function clearProfitDetailFilter() {
         document.getElementById('filter2Type').value = "";
         if (tableBrandSummary && reapply) tableBrandSummary.clearFilter();
     }
+    // hàm hỗ trợ tách/hiển thị 2 dòng (Năm nay / Năm sau)
+    function formatBaoCaoSoDualYearCell(rawVal) {
+    const str = String(rawVal ?? '').trim();
+    if (!str) {
+        return `<div style="line-height:1.25;">
+            <div class="text-dark fw-semibold">-</div>
+            <div class="text-muted small">-</div>
+        </div>`;
+    }
+
+    // Hỗ trợ định dạng phân tách 2 năm bằng "|" hoặc xuống dòng "\n" (ví dụ: "120|50" hoặc "120\n50")
+    if (str.includes('|') || str.includes('\n')) {
+        const parts = str.split(/\||\n/).map(s => s.trim());
+        const currentYearVal = parts[0] || '-';
+        const nextYearVal = parts[1] || '-';
+        return `<div style="line-height:1.25;">
+            <div class="text-primary fw-bold">${currentYearVal}</div>
+            <div class="text-success small fw-semibold">${nextYearVal}</div>
+        </div>`;
+    }
+
+    // Nếu chỉ nhập 1 giá trị số: hiển thị ở dòng trên (Năm nay), dòng dưới để "-"
+    const num = parseFloat(str.replace(/[,.]/g, ''));
+    const displayNum = !isNaN(num) ? num.toLocaleString('vi-VN') : str;
+    return `<div style="line-height:1.25;">
+        <div class="text-dark fw-bold">${displayNum}</div>
+        <div class="text-muted small">-</div>
+    </div>`;
+}
 
     function buildTabulatorTable(rawData) {
         if (!rawData || rawData.length === 0) {
@@ -2426,11 +2455,17 @@ function clearProfitDetailFilter() {
                     </div>`;
                 };
             }
-            else if (col.numeric) {
-                colDef.hozAlign = "right";
+                        else if (col.numeric) {
+                colDef.hozAlign = (currentMode === 'BAO_CAO_SO') ? "center" : "right";
                 colDef.formatter = function(cell) {
                     let val = cell.getValue();
+
+                    if (currentMode === 'BAO_CAO_SO') {
+                        return formatBaoCaoSoDualYearCell(val);
+                    }
+
                     if (val === null || val === undefined || val === '') return '';
+
 
                     if (col.percent) {
                         let cleanVal = String(val).replace('%', '').trim();
