@@ -416,6 +416,7 @@
             <button type="button" id="btnModeBaoGia2" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_HP')">BÁO GIÁ HP</button>
             <button type="button" id="btnModeBaoGia3" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_LENOVO')">BÁO GIÁ LENOVO</button>
             <button type="button" id="btnModeBaoGia4" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_ASUS')">BÁO GIÁ ASUS</button>
+            <button type="button" id="btnModeFileTongHop" class="btn btn-outline-secondary" onclick="switchTableMode('FILE_TONG_HOP')">FILE TỔNG HỢP</button>
             <button type="button" id="btnModeBaoCaoSo" class="btn btn-outline-secondary" onclick="switchTableMode('BAO_CAO_SO')"><i class="fa-solid fa-file-invoice-dollar me-1"></i>BÁO CÁO SỐ</button>
             <button type="button" id="btnModeRebate" class="btn btn-outline-secondary" onclick="switchTableMode('REBATE')"><i class="fa-solid fa-hand-holding-dollar me-1"></i>QUẢN LÝ REBATE</button>
         </div>
@@ -853,7 +854,7 @@
 </div>
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzyMjB_2wdPL_NWEn1NPAYfXc3fwP4nuyLoNy3JcWG-5E5mU4WppA0pUWnNTxtinDVR/exec";
-    
+    const SPREADSHEET_ID = "THAY_ID_FILE_GOOGLE_SHEET_CUA_BAN_VAO_DAY"; // <-- DÁN VÀO ĐÂY
     const SHEET_CONFIGS = {
         'LAPTOP': [
             { label: 'NCC' }, { label: 'Mã SKU NPP, Hãng' }, { label: 'Mã Hàng Hóa' },
@@ -1045,6 +1046,15 @@
             { label: 'TÊN SẢN PHẨM', desc: true, width: 920 }, { label: 'GIÁ TIỀN MẶT', numeric: true },
             { label: 'GIÁ CÔNG NỢ', numeric: true }, { label: 'Tồn kho', numeric: true }
         ],
+        'FILE_TONG_HOP': [
+            { label: 'STT', numeric: true, width: 50 },
+            { label: 'NCC' },
+            { label: 'Mã part', code: true, width: 300 },
+            { label: 'TÊN SẢN PHẨM', desc: true, width: 920 },
+            { label: 'GIÁ TIỀN MẶT', numeric: true },
+            { label: 'GIÁ CÔNG NỢ', numeric: true },
+            { label: 'Tồn kho', numeric: true }
+        ],
         'BAO_CAO_SO': [
             { label: 'NPP', ncc: true, width: 95 },
             { label: 'LOẠI HÀNG HÓA', code: true, width: 140 },
@@ -1169,7 +1179,7 @@
     let isThongKe = (mode === 'THONG_KE_QUY');
     let isLoiNhuan = (mode === 'BAO_CAO_LOI_NHUAN');
     let isKichBan = (mode === 'KICH_BAN_BAN_HANG');
-    let isBaoGia = ['WEBSITE', 'BANG_LEN_GIA', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS'].includes(mode);
+    let isBaoGia = ['WEBSITE', 'BANG_LEN_GIA', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS', 'FILE_TONG_HOP'].includes(mode);
     let canCopyZalo = isBaoGia || mode === 'CHAO_HANG';
 
     // Chỉ hiện cụm nút lọc hãng khi đang ở tab BAO_CAO_SO
@@ -1466,6 +1476,42 @@ function loadDataFromSheet(bypassCache = true) {
                 .catch(err => { showLoading(false); alert("Lỗi tải Báo cáo lợi nhuận!"); });
         } else if (currentMode === 'KICH_BAN_BAN_HANG') {
             autoBalanceScenario();
+        // ===> DÁN ĐOẠN CODE MỚI VÀO NGAY ĐÂY <===
+        } else if (currentMode === 'FILE_TONG_HOP') {
+            showLoading(true, "Đang tải trực tiếp Sheet FILE_TONG_HOP (không qua Apps Script)...");
+            const cacheBuster = bypassCache ? `&t=${timeStamp}` : "";
+            const directUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=FILE_TONG_HOP${cacheBuster}`;
+
+            fetch(directUrl)
+                .then(res => res.text())
+                .then(text => {
+                    showLoading(false);
+                    const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
+                    if (!match) {
+                        alert("Không đọc được sheet FILE_TONG_HOP. Hãy kiểm tra quyền chia sẻ 'Bất kỳ ai có đường liên kết -> Người xem' của Google Sheet!");
+                        return;
+                    }
+                    const parsed = JSON.parse(match[1]);
+                    if (parsed.status === "error") {
+                        alert("Lỗi từ Google Sheets: " + (parsed.errors?.[0]?.detailed_message || "Không tìm thấy sheet FILE_TONG_HOP"));
+                        return;
+                    }
+
+                    // Chuyển đổi dữ liệu gviz về đúng mảng 2 chiều [header, ...rows] giống cấu trúc tabDataCache của Bang_phan_tich.html
+                    const headers = parsed.table.cols.map(c => c.label || "");
+                    const rows = parsed.table.rows.map(r =>
+                        r.c.map(cell => (cell ? (cell.v !== null ? cell.v : (cell.f || "")) : ""))
+                    );
+                    const formattedData = [headers, ...rows];
+
+                    tabDataCache['FILE_TONG_HOP'] = formattedData;
+                    buildTabulatorTable(formattedData);
+                })
+                .catch(err => {
+                    showLoading(false);
+                    alert("Lỗi kết nối trực tiếp đến Google Sheets!");
+                });
+        // ===> HẾT ĐOẠN CODE MỚI <===
         } else {
             showLoading(true, `Đang tải dữ liệu Sheet ${currentMode}...`);
             fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(currentMode)}&nocache=${bypassCache}&t=${timeStamp}`)
