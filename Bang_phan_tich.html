@@ -2099,12 +2099,13 @@ function clearProfitDetailFilter() {
     }
 
     function resetFilterTable2(reapply = true) {
-        document.getElementById('filter2Quarter').value = "";
-        document.getElementById('filter2Brand').value = "";
-        document.getElementById('filter2Type').value = "";
-        if (tableBrandSummary && reapply) tableBrandSummary.clearFilter();
-    }
-// hàm hỗ trợ tách/hiển thị 2 dòng (Năm nay / Năm sau)
+    document.getElementById('filter2Quarter').value = "";
+    document.getElementById('filter2Brand').value = "";
+    document.getElementById('filter2Type').value = "";
+    if (tableBrandSummary && reapply) tableBrandSummary.clearFilter();
+}
+
+// Hàm hỗ trợ tách/hiển thị 2 dòng (Năm nay / Năm sau) cho tab BAO_CAO_SO
 function formatBaoCaoSoDualYearCell(rawVal) {
     if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') {
         return `<div style="line-height:1.25;">
@@ -2129,6 +2130,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
         <div class="text-muted small">-</div>
     </div>`;
 }
+
 
 
 
