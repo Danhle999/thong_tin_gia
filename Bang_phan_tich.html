@@ -2135,13 +2135,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
 
 
     // Nếu chỉ nhập 1 giá trị số: hiển thị ở dòng trên (Năm nay), dòng dưới để "-"
-    const num = parseFloat(str.replace(/[,.]/g, ''));
-    const displayNum = !isNaN(num) ? num.toLocaleString('vi-VN') : str;
-    return `<div style="line-height:1.25;">
-        <div class="text-dark fw-bold">${displayNum}</div>
-        <div class="text-muted small">-</div>
-    </div>`;
-}
 
     function buildTabulatorTable(rawData) {
         if (!rawData || rawData.length === 0) {
