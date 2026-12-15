@@ -37,6 +37,13 @@
         .tabulator .tabulator-col-group {
             border-right: 2px solid #94a3b8 !important;
         }
+        .tabulator .tabulator-col-group .tabulator-col-group > .tabulator-col-content {
+            background-color: #eff6ff !important;
+            color: #0f172a !important;
+            font-size: 0.85rem;
+            padding: 3px 4px !important;
+        }
+
 
         #loginOverlay {
             position: fixed;
@@ -2523,15 +2530,35 @@ function clearProfitDetailFilter() {
             }
             return obj;
         });
-        // 👉 THÊM DÒNG NÀY VÀO ĐÂY ĐỂ HỆ THỐNG TỰ ĐỘNG QUÉT VÀ BÁO LỖI KHI NẠP BẢNG
+                // 👉 THÊM DÒNG NÀY VÀO ĐÂY ĐỂ HỆ THỐNG TỰ ĐỘNG QUÉT VÀ BÁO LỖI KHI NẠP BẢNG
         checkPriceMismatchInBangLenGia(rowsToProcess);
         let finalColumnsConfig = [];
         let groupHeaderMap = {};
         let fixedCols = isReadOnlyUser() ? 1 : 2;
 
+        const currentYear = new Date().getFullYear();
+        const nextYear = currentYear + 1;
+
         columnsConfig.forEach((colDef, idx) => {
             let metaCol = idx >= fixedCols ? activeCols[idx - fixedCols] : null;
-            if (metaCol && metaCol.group) {
+            if (currentMode === 'BAO_CAO_SO' && metaCol && metaCol.group) {
+                const groupKey = metaCol.group;
+                if (!groupHeaderMap[groupKey]) {
+                    const subGroup = {
+                        title: `Năm sau (${nextYear})`,
+                        headerHozAlign: "center",
+                        columns: []
+                    };
+                    groupHeaderMap[groupKey] = {
+                        title: `Năm nay (${currentYear}) — ${groupKey}`,
+                        headerHozAlign: "center",
+                        columns: [subGroup],
+                        _subGroup: subGroup
+                    };
+                    finalColumnsConfig.push(groupHeaderMap[groupKey]);
+                }
+                groupHeaderMap[groupKey]._subGroup.columns.push(colDef);
+            } else if (metaCol && metaCol.group) {
                 if (!groupHeaderMap[metaCol.group]) {
                     groupHeaderMap[metaCol.group] = {
                         title: metaCol.group,
