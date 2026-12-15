@@ -2302,6 +2302,12 @@ function formatBaoCaoSoDualYearCell(rawVal) {
         let idxCashCol = activeCols.findIndex(c => c.cashPrice);
         let idxCreditCol = activeCols.findIndex(c => c.creditPrice);
         let idxIconCol = activeCols.findIndex(c => c.statusIcon);
+        // Hàm kiểm tra dòng có phải là Màn hình / LCD không
+        const isMonitorRow = (rowData) => {
+            if (idxCatCol === -1) return false;
+            const catVal = String(rowData["col_" + idxCatCol] || '').trim().toUpperCase();
+            return catVal.includes('MÀN HÌNH') || catVal.includes('LCD') || catVal.includes('MONITOR');
+        };
 
         activeCols.forEach((col, index) => {
             let colNameUpper = col.label.trim().toUpperCase();
@@ -2387,7 +2393,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                 colDef.cssClass = "highlight-editable";
             }
             // Khúc dưới của bạn giữ nguyên
-            if (col.cashPrice) {
+                        if (col.cashPrice) {
                 colDef.hozAlign = "left";
                 colDef.formatter = function(cell) {
                     let val = cell.getValue();
@@ -2395,7 +2401,10 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     let cleanStr = String(val).replace(/[^\d]/g, '');
                     let num = parseFloat(cleanStr);
                     if (isNaN(num)) return val;
-                    return `Giá tiền mặt: ${num.toLocaleString('vi-VN')}`;
+
+                    let rowData = cell.getRow().getData();
+                    let label = isMonitorRow(rowData) ? 'Giá:' : 'Giá tiền mặt:';
+                    return `${label} ${num.toLocaleString('vi-VN')}`;
                 };
             }
             else if (col.creditPrice) {
@@ -2406,7 +2415,10 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     let cleanStr = String(val).replace(/[^\d]/g, '');
                     let num = parseFloat(cleanStr);
                     if (isNaN(num)) return val;
-                    return `Giá công nợ: ${num.toLocaleString('vi-VN')}`;
+
+                    let rowData = cell.getRow().getData();
+                    let label = isMonitorRow(rowData) ? 'Giá SL>5:' : 'Giá công nợ:';
+                    return `${label} ${num.toLocaleString('vi-VN')}`;
                 };
             }
             else if (colNameUpper === 'TÌNH TRẠNG') {
@@ -2429,14 +2441,12 @@ function formatBaoCaoSoDualYearCell(rawVal) {
             else if (col.zaloFormat) {
                 colDef.formatter = function(cell) {
                     let rowData = cell.getRow().getData();
+                    let isMonitor = isMonitorRow(rowData);
+                    let cashLabel = isMonitor ? 'Giá' : 'Giá tiền mặt';
+                    let creditLabel = isMonitor ? 'Giá SL>5' : 'Giá công nợ';
 
                     let codeVal = idxCodeCol !== -1 ? String(rowData["col_" + idxCodeCol] || '').trim() : '';
                     let descVal = idxDescCol !== -1 ? String(rowData["col_" + idxDescCol] || '').trim() : '';
-
-                    // Bỏ mã lặp ở cuối dạng (...) hoặc _MÃ_SKU
-                    // descVal = descVal
-                    //     .replace(/_[A-Za-z0-9-]+\s*$/, '')
-                    //     .trim();
 
                     let rawCash = idxCashCol !== -1 ? String(rowData["col_" + idxCashCol] || '').trim() : '';
                     let rawCredit = idxCreditCol !== -1 ? String(rowData["col_" + idxCreditCol] || '').trim() : '';
@@ -2448,8 +2458,8 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     let cashNum = parseFloat(rawCash.replace(/[^\d]/g, ''));
                     let creditNum = parseFloat(rawCredit.replace(/[^\d]/g, ''));
 
-                    let cashStr = !isNaN(cashNum) ? `Giá tiền mặt: ${cashNum.toLocaleString('vi-VN')} Full VAT` : '';
-                    let creditStr = !isNaN(creditNum) ? `Giá công nợ: ${creditNum.toLocaleString('vi-VN')} Full VAT` : '';
+                    let cashStr = !isNaN(cashNum) ? `${cashLabel}: ${cashNum.toLocaleString('vi-VN')} Full VAT` : '';
+                    let creditStr = !isNaN(creditNum) ? `${creditLabel}: ${creditNum.toLocaleString('vi-VN')} Full VAT` : '';
 
                     let iconSymbol = '';
                     let programLine = '';
@@ -2478,7 +2488,8 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     </div>`;
                 };
             }
-                        else if (col.numeric) {
+
+            else if (col.numeric) {
                 colDef.hozAlign = (currentMode === 'BAO_CAO_SO') ? "center" : "right";
                 colDef.formatter = function(cell) {
                     let val = cell.getValue();
@@ -3007,6 +3018,11 @@ function toggleHideHetHang() {
         let finalCopiedText = "BÁO GIÁ THIẾT BỊ\n\n";
 
         activeRows.forEach(rowData => {
+            let catVal = idxCatCol !== -1 ? String(rowData["col_" + idxCatCol] || '').trim().toUpperCase() : '';
+            let isMonitor = catVal.includes('MÀN HÌNH') || catVal.includes('LCD') || catVal.includes('MONITOR');
+            let cashLabel = isMonitor ? 'Giá' : 'Giá tiền mặt';
+            let creditLabel = isMonitor ? 'Giá SL>5' : 'Giá công nợ';
+
             let codeVal = idxCodeCol !== -1 ? String(rowData["col_" + idxCodeCol] || '').trim() : '';
             let descVal = idxDescCol !== -1 ? String(rowData["col_" + idxDescCol] || '').trim() : '';
             
@@ -3017,8 +3033,8 @@ function toggleHideHetHang() {
             let cashNum = parseFloat(rawCash.replace(/[^\d]/g, ''));
             let creditNum = parseFloat(rawCredit.replace(/[^\d]/g, ''));
 
-            let cashStr = !isNaN(cashNum) ? `💰 Giá tiền mặt: ${cashNum.toLocaleString('vi-VN')} đ (Full VAT)` : '';
-            let creditStr = !isNaN(creditNum) ? `💳 Giá công nợ: ${creditNum.toLocaleString('vi-VN')} đ (Full VAT)` : '';
+            let cashStr = !isNaN(cashNum) ? `💰 ${cashLabel}: ${cashNum.toLocaleString('vi-VN')} đ (Full VAT)` : '';
+            let creditStr = !isNaN(creditNum) ? `💳 ${creditLabel}: ${creditNum.toLocaleString('vi-VN')} đ (Full VAT)` : '';
 
             let iconSymbol = '';
             if (rawIcon === 'GIẢM') iconSymbol = ' ⬇️ (GIẢM)';
@@ -3703,18 +3719,18 @@ function applyReadOnlyMode() {
 
         const normCode = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, '');
         blgCache.slice(1).forEach(r => {
-            const rawCode = String(r[0] || '').trim();
+            const rawCode = String(r[1] || '').trim();
             const codeKey = normCode(rawCode);
             if (!codeKey) return;
 
-            const name = String(r[1] || '').trim();
-            const cash = parseFloat(String(r[2] || '').replace(/[^\d]/g, '')) || 0;
-            const credit = parseFloat(String(r[3] || '').replace(/[^\d]/g, '')) || 0;
-            const status = String(r[4] || '').trim().toUpperCase();
-            const priceDate = r[5] || '';
-            const note = String(r[7] || '').trim();
-            const stock = parseFloat(String(r[8] || '').replace(/[^\d.-]/g, '')) || 0;
-            const sold = parseFloat(String(r[9] || '').replace(/[^\d.-]/g, '')) || 0;
+            const name = String(r[2] || '').trim();
+            const cash = parseFloat(String(r[3] || '').replace(/[^\d]/g, '')) || 0;
+            const credit = parseFloat(String(r[4] || '').replace(/[^\d]/g, '')) || 0;
+            const status = String(r[5] || '').trim().toUpperCase();
+            const priceDate = r[6] || '';
+            const note = String(r[8] || '').trim();
+            const stock = parseFloat(String(r[9] || '').replace(/[^\d.-]/g, '')) || 0;
+            const sold = parseFloat(String(r[10] || '').replace(/[^\d.-]/g, '')) || 0;
 
             const item = { rawCode, codeKey, name, cash, credit, status, priceDate, note, stock, sold };
             map.byCode[codeKey] = item;
