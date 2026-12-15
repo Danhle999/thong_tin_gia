@@ -854,7 +854,6 @@
 </div>
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxdh35oQoXch776epn846zxF_xtcj8ylfR3W1hSYhT1YVw928OflU77oWeoNYXFpy0l/exec";
-    const SPREADSHEET_ID = "FILE_TONG_HOP"; // <-- DÁN VÀO ĐÂY
     const SHEET_CONFIGS = {
         'LAPTOP': [
             { label: 'NCC' }, { label: 'Mã SKU NPP, Hãng' }, { label: 'Mã Hàng Hóa' },
@@ -1476,42 +1475,6 @@ function loadDataFromSheet(bypassCache = true) {
                 .catch(err => { showLoading(false); alert("Lỗi tải Báo cáo lợi nhuận!"); });
         } else if (currentMode === 'KICH_BAN_BAN_HANG') {
             autoBalanceScenario();
-        // ===> DÁN ĐOẠN CODE MỚI VÀO NGAY ĐÂY <===
-        } else if (currentMode === 'FILE_TONG_HOP') {
-            showLoading(true, "Đang tải trực tiếp Sheet FILE_TONG_HOP (không qua Apps Script)...");
-            const cacheBuster = bypassCache ? `&t=${timeStamp}` : "";
-            const directUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=FILE_TONG_HOP${cacheBuster}`;
-
-            fetch(directUrl)
-                .then(res => res.text())
-                .then(text => {
-                    showLoading(false);
-                    const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
-                    if (!match) {
-                        alert("Không đọc được sheet FILE_TONG_HOP. Hãy kiểm tra quyền chia sẻ 'Bất kỳ ai có đường liên kết -> Người xem' của Google Sheet!");
-                        return;
-                    }
-                    const parsed = JSON.parse(match[1]);
-                    if (parsed.status === "error") {
-                        alert("Lỗi từ Google Sheets: " + (parsed.errors?.[0]?.detailed_message || "Không tìm thấy sheet FILE_TONG_HOP"));
-                        return;
-                    }
-
-                    // Chuyển đổi dữ liệu gviz về đúng mảng 2 chiều [header, ...rows] giống cấu trúc tabDataCache của Bang_phan_tich.html
-                    const headers = parsed.table.cols.map(c => c.label || "");
-                    const rows = parsed.table.rows.map(r =>
-                        r.c.map(cell => (cell ? (cell.v !== null ? cell.v : (cell.f || "")) : ""))
-                    );
-                    const formattedData = [headers, ...rows];
-
-                    tabDataCache['FILE_TONG_HOP'] = formattedData;
-                    buildTabulatorTable(formattedData);
-                })
-                .catch(err => {
-                    showLoading(false);
-                    alert("Lỗi kết nối trực tiếp đến Google Sheets!");
-                });
-        // ===> HẾT ĐOẠN CODE MỚI <===
         } else {
             showLoading(true, `Đang tải dữ liệu Sheet ${currentMode}...`);
             fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(currentMode)}&nocache=${bypassCache}&t=${timeStamp}`)
