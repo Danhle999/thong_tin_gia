@@ -2257,9 +2257,13 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                                     val = `${yyyy}-${mm}-${dd}`;
                                 }
                             } else if (col.numeric && val !== '') {
-                                // Loại bỏ dấu chấm/phẩy định dạng hiển thị để gửi số chuẩn lên Google Sheet
-                                let numClean = parseFloat(String(val).replace(/[^\d.-]/g, ''));
-                                if (!isNaN(numClean)) val = numClean;
+                                if (currentMode === 'BAO_CAO_SO' && String(val).includes('|')) {
+                                    // Giữ nguyên dạng "15|15" (Năm nay | Năm sau) để không bị gộp thành 1515
+                                    val = String(val).trim();
+                                } else {
+                                    let numClean = parseFloat(String(val).replace(/[^\d.-]/g, ''));
+                                    if (!isNaN(numClean)) val = numClean;
+                                }
                             }
                             updates.push({ colIndex: i + 1, value: val });
                         }
