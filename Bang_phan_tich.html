@@ -2106,13 +2106,30 @@ function clearProfitDetailFilter() {
     }
     // hàm hỗ trợ tách/hiển thị 2 dòng (Năm nay / Năm sau)
     function formatBaoCaoSoDualYearCell(rawVal) {
-    const str = String(rawVal ?? '').trim();
-    if (!str) {
+    if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') {
         return `<div style="line-height:1.25;">
             <div class="text-dark fw-semibold">-</div>
             <div class="text-muted small">-</div>
         </div>`;
     }
+
+    const str = String(rawVal).trim();
+    if (str.includes('|') || str.includes('\n')) {
+        const parts = str.split(/\||\n/).map(s => s.trim());
+        return `<div style="line-height:1.25;">
+            <div class="text-primary fw-bold">${parts[0] || '-'}</div>
+            <div class="text-success small fw-semibold">${parts[1] || '-'}</div>
+        </div>`;
+    }
+
+    const num = parseFloat(str.replace(/[^\d.-]/g, ''));
+    const displayNum = !isNaN(num) ? num.toLocaleString('vi-VN') : str;
+    return `<div style="line-height:1.25;">
+        <div class="text-dark fw-bold">${displayNum}</div>
+        <div class="text-muted small">-</div>
+    </div>`;
+}
+
 
     // Hỗ trợ định dạng phân tách 2 năm bằng "|" hoặc xuống dòng "\n" (ví dụ: "120|50" hoặc "120\n50")
     if (str.includes('|') || str.includes('\n')) {
