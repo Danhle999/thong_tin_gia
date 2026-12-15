@@ -2297,6 +2297,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
         });
     }
     
+        let idxCatCol = activeCols.findIndex(c => c.category || c.label.trim().toUpperCase() === 'LOẠI HÀNG HÓA');
         let idxCodeCol = activeCols.findIndex(c => c.code);
         let idxDescCol = activeCols.findIndex(c => c.desc);
         let idxCashCol = activeCols.findIndex(c => c.cashPrice);
