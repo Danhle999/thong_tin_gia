@@ -2104,8 +2104,8 @@ function clearProfitDetailFilter() {
         document.getElementById('filter2Type').value = "";
         if (tableBrandSummary && reapply) tableBrandSummary.clearFilter();
     }
-    // hàm hỗ trợ tách/hiển thị 2 dòng (Năm nay / Năm sau)
-    function formatBaoCaoSoDualYearCell(rawVal) {
+// hàm hỗ trợ tách/hiển thị 2 dòng (Năm nay / Năm sau)
+function formatBaoCaoSoDualYearCell(rawVal) {
     if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') {
         return `<div style="line-height:1.25;">
             <div class="text-dark fw-semibold">-</div>
@@ -2131,16 +2131,6 @@ function clearProfitDetailFilter() {
 }
 
 
-    // Hỗ trợ định dạng phân tách 2 năm bằng "|" hoặc xuống dòng "\n" (ví dụ: "120|50" hoặc "120\n50")
-    if (str.includes('|') || str.includes('\n')) {
-        const parts = str.split(/\||\n/).map(s => s.trim());
-        const currentYearVal = parts[0] || '-';
-        const nextYearVal = parts[1] || '-';
-        return `<div style="line-height:1.25;">
-            <div class="text-primary fw-bold">${currentYearVal}</div>
-            <div class="text-success small fw-semibold">${nextYearVal}</div>
-        </div>`;
-    }
 
     // Nếu chỉ nhập 1 giá trị số: hiển thị ở dòng trên (Năm nay), dòng dưới để "-"
     const num = parseFloat(str.replace(/[,.]/g, ''));
