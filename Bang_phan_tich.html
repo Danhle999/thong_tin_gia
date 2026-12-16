@@ -2444,7 +2444,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     let rowData = cell.getRow().getData();
                     let isMonitor = isMonitorRow(rowData);
                     let cashLabel = isMonitor ? 'Giá' : 'Giá tiền mặt';
-                    let creditLabel = isMonitor ? 'Giá SL>5' : 'Giá công nợ';
+                    let creditLabel = isMonitor ? 'Giá SL>5' : 'Giá';
 
                     let codeVal = idxCodeCol !== -1 ? String(rowData["col_" + idxCodeCol] || '').trim() : '';
                     let descVal = idxDescCol !== -1 ? String(rowData["col_" + idxDescCol] || '').trim() : '';
@@ -3022,7 +3022,7 @@ function toggleHideHetHang() {
             let catVal = idxCatCol !== -1 ? String(rowData["col_" + idxCatCol] || '').trim().toUpperCase() : '';
             let isMonitor = catVal.includes('MÀN HÌNH') || catVal.includes('LCD') || catVal.includes('MONITOR');
             let cashLabel = isMonitor ? 'Giá' : 'Giá tiền mặt';
-            let creditLabel = isMonitor ? 'Giá SL>5' : 'Giá công nợ';
+            let creditLabel = isMonitor ? 'Giá SL>5' : 'Giá';
 
             let codeVal = idxCodeCol !== -1 ? String(rowData["col_" + idxCodeCol] || '').trim() : '';
             let descVal = idxDescCol !== -1 ? String(rowData["col_" + idxDescCol] || '').trim() : '';
