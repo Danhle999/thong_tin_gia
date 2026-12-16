@@ -2297,12 +2297,14 @@ function formatBaoCaoSoDualYearCell(rawVal) {
         });
     }
     
+        let activeCols = getActiveColumns();
         let idxCatCol = activeCols.findIndex(c => c.category || c.label.trim().toUpperCase() === 'LOẠI HÀNG HÓA');
         let idxCodeCol = activeCols.findIndex(c => c.code);
         let idxDescCol = activeCols.findIndex(c => c.desc);
         let idxCashCol = activeCols.findIndex(c => c.cashPrice);
         let idxCreditCol = activeCols.findIndex(c => c.creditPrice);
-        let idxIconCol = activeCols.findIndex(c => c.statusIcon);
+        let idxIconCol = activeCols.findIndex(c => c.statusIcon || c.label.trim().toUpperCase() === 'TÌNH TRẠNG');
+
         // Hàm kiểm tra dòng có phải là Màn hình / LCD không
         const isMonitorRow = (rowData) => {
             if (idxCatCol === -1) return false;
@@ -3009,12 +3011,12 @@ function toggleHideHetHang() {
             return;
         }
 
-        let activeCols = getActiveColumns();
-        let idxCodeCol = activeCols.findIndex(c => c.code);
-        let idxDescCol = activeCols.findIndex(c => c.desc);
-        let idxCashCol = activeCols.findIndex(c => c.cashPrice);
-        let idxCreditCol = activeCols.findIndex(c => c.creditPrice);
-        let idxIconCol = activeCols.findIndex(c => c.statusIcon);
+        // let activeCols = getActiveColumns();
+        // let idxCodeCol = activeCols.findIndex(c => c.code);
+        // let idxDescCol = activeCols.findIndex(c => c.desc);
+        // let idxCashCol = activeCols.findIndex(c => c.cashPrice);
+        // let idxCreditCol = activeCols.findIndex(c => c.creditPrice);
+        // let idxIconCol = activeCols.findIndex(c => c.statusIcon);
 
         let finalCopiedText = "BÁO GIÁ THIẾT BỊ\n\n";
 
