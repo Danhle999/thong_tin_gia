@@ -2418,7 +2418,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     if (isNaN(num)) return val;
 
                     let rowData = cell.getRow().getData();
-                    let label = isMonitorRow(rowData) ? 'Giá SL>5:' : 'Giá công nợ:';
+                    let label = isMonitorRow(rowData) ? 'Giá SL>5:' : 'Giá:';
                     return `${label} ${num.toLocaleString('vi-VN')}`;
                 };
             }
