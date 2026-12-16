@@ -475,6 +475,27 @@
                     <button type="button" class="btn btn-outline-primary" id="btnFilterBrandLenovo" onclick="filterBaoCaoSoBrand('LENOVO')">Lenovo</button>
                     <button type="button" class="btn btn-outline-primary" id="btnFilterBrandAsus" onclick="filterBaoCaoSoBrand('ASUS')">Asus</button>
                 </div>
+                <!-- BỘ LỌC NHANH CHO TAB CHÀO HÀNG (DÁN VÀO ĐÂY) -->
+                <div id="chaoHangFilterBar" class="d-none d-flex flex-wrap align-items-center gap-1">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-dark active" id="btnChCatAll" onclick="setChaoHangFilter('cat', '')">Tất cả nhóm</button>
+                        <button type="button" class="btn btn-outline-primary" id="btnChCatLaptop" onclick="setChaoHangFilter('cat', 'LAPTOP')">Laptop</button>
+                        <button type="button" class="btn btn-outline-primary" id="btnChCatPc" onclick="setChaoHangFilter('cat', 'PC')">PC</button>
+                        <button type="button" class="btn btn-outline-primary" id="btnChCatLcd" onclick="setChaoHangFilter('cat', 'LCD')">LCD</button>
+                    </div>
+                    <select id="chaoHangFreqSelect" class="form-select form-select-sm" style="width: 155px;" onchange="applyChaoHangFilters()">
+                        <option value="">-- Tần suất chào --</option>
+                        <option value="Tuần hiện 2 lần">Tuần hiện 2 lần</option>
+                        <option value="1 tuần 1 lần">1 tuần 1 lần</option>
+                        <option value="2 tuần 1 lần">2 tuần 1 lần</option>
+                        <option value="1 tháng 1 lần">1 tháng 1 lần</option>
+                    </select>
+                    <select id="chaoHangStatusSelect" class="form-select form-select-sm" style="width: 145px;" onchange="applyChaoHangFilters()">
+                        <option value="">-- Trạng thái --</option>
+                        <option value="CHUA_CHAO">Chưa chào</option>
+                        <option value="DA_CHAO">Đã có trạng thái</option>
+                    </select>
+                </div>
                 <!-- NÚT COPY ZALO MỚI ĐƯỢC THÊM VÀO ĐÂY -->
                 <button class="btn btn-sm btn-info text-dark fw-bold d-none" id="btnCopyZalo" onclick="copyFilteredZaloPrices()">
                     <i class="fa-solid fa-copy me-1"></i>Copy D/S Zalo
@@ -1195,6 +1216,16 @@
             }
         }
     }
+    const chaoHangBar = document.getElementById('chaoHangFilterBar');
+    if (chaoHangBar) {
+        if (mode === 'CHAO_HANG') {
+            chaoHangBar.classList.remove('d-none');
+        } else {
+            chaoHangBar.classList.add('d-none');
+            if (typeof resetChaoHangFilters === 'function') resetChaoHangFilters(false);
+        }
+    }
+
 
     let btnPDF = document.getElementById('btnExportPDF');
     let btnExcel = document.getElementById('btnExportExcel');
@@ -1477,6 +1508,8 @@ function loadDataFromSheet(bypassCache = true) {
                 .catch(err => { showLoading(false); alert("Lỗi tải Báo cáo lợi nhuận!"); });
         } else if (currentMode === 'KICH_BAN_BAN_HANG') {
             autoBalanceScenario();
+        } else if (currentMode === 'CHAO_HANG') {
+            loadChaoHangMergedData(bypassCache);
         } else {
             showLoading(true, `Đang tải dữ liệu Sheet ${currentMode}...`);
             fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(currentMode)}&nocache=${bypassCache}&t=${timeStamp}`)
@@ -2162,9 +2195,78 @@ function formatBaoCaoSoDualYearCell(rawVal) {
 
         let activeCols = getActiveColumns();
         
-        let columnsConfig = [
+                let columnsConfig = [
             { formatter: "rownum", hozAlign: "center", width: 60, headerSort: false, frozen: true, title: "STT", bottomCalc: function() { return "TỔNG"; } }
         ];
+
+        const canEditColumn = (col, forSave = false) => {
+            if (!col) return false;
+            let colNameUpper = col.label.trim().toUpperCase();
+
+            // Tab CHAO_HANG: cho sửa 3 cột theo dõi
+            if (currentMode === 'CHAO_HANG') {
+                return ['TRẠNG THÁI CHÀO', 'GHI CHÚ', 'NGƯỜI THỰC HIỆN'].includes(colNameUpper);
+            }
+
+            let isPriceOrCostColumn = (
+                colNameUpper.includes('GIÁ BÁN') || 
+                colNameUpper.includes('GIÁ COST') || 
+                colNameUpper.includes('COST_KTB') || 
+                colNameUpper.includes('SELL IN HÃNG') ||
+                colNameUpper.includes('SELL OUT HÃNG') ||
+                colNameUpper.includes('CHIẾT KHẤU') ||
+                colNameUpper.includes('SELL IN NPP') ||
+                colNameUpper.includes('SELL OUT NPP') ||
+                colNameUpper.includes('SELL MAN') ||
+                colNameUpper.includes('CHƯƠNG TRÌNH HỖ TRỢ') ||
+                colNameUpper.includes('HÀNG GỬI NPP') ||
+                colNameUpper.includes('SL CÒN LẠI CHƯA BÁO') ||
+                colNameUpper.includes('SL SELL OUT HÃNG SUPPORT') ||
+                colNameUpper.includes('SL TON LUC DO') ||
+                colNameUpper.includes('GIÁ BÁN TIỀN MẶT') ||
+                colNameUpper.includes('SL TON KHO') ||
+                colNameUpper.includes('SL TON BÁO HÃNG') ||
+                colNameUpper.includes('TÌNH TRẠNG') ||
+                colNameUpper.includes('GHI CHÚ') ||
+                colNameUpper.includes('NGÀY LÊN GIÁ') ||
+                colNameUpper.includes('T1') ||
+                colNameUpper.includes('T2') ||
+                colNameUpper.includes('T3') ||
+                colNameUpper.includes('T4') ||
+                colNameUpper.includes('T5') ||
+                colNameUpper.includes('T6') ||
+                colNameUpper.includes('T7') ||
+                colNameUpper.includes('T8') ||
+                colNameUpper.includes('T9') ||
+                colNameUpper.includes('T10') ||
+                colNameUpper.includes('T11') ||
+                colNameUpper.includes('T12') ||
+                colNameUpper.includes('FUND T1') ||
+                colNameUpper.includes('FUND T2') ||
+                colNameUpper.includes('FUND T3') ||
+                colNameUpper.includes('FUND T4') ||
+                colNameUpper.includes('FUND T5') ||
+                colNameUpper.includes('FUND T6') ||
+                colNameUpper.includes('FUND T7') ||
+                colNameUpper.includes('FUND T8') ||
+                colNameUpper.includes('FUND T9') ||
+                colNameUpper.includes('FUND T10') ||
+                colNameUpper.includes('FUND T11') ||
+                colNameUpper.includes('FUND T12') ||
+                colNameUpper.includes('SỐ LƯỢNG TỒN BÁO HÃNG') ||
+                colNameUpper.includes('TEN CHUONG TRINH')
+            );
+
+            if (!forSave) return isPriceOrCostColumn;
+
+            return isPriceOrCostColumn
+                && !colNameUpper.includes('GIÁ COST')
+                && !colNameUpper.includes('CHECK') 
+                && !colNameUpper.includes('% LOI NHUAN')
+                && !colNameUpper.includes('% LỢI NHUẬN')
+                && !colNameUpper.includes('% LỢI NHUẬN GIÁ COST')
+                && !colNameUpper.includes('CHÊNH LỆCH');
+        };
         
     if (!isReadOnlyUser()) {
         columnsConfig.push({
@@ -2182,7 +2284,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                 let btn = cellEl.querySelector('button');
 
                 if (!rowData._isEditing) {
-                    // Chuyển sang chế độ Sửa
                     rowData._isEditing = true;
                     btn.className = "btn btn-sm btn-danger fw-bold px-3 py-1 rounded-pill shadow btn-edit-action";
                     btn.innerHTML = `<i class="fa-solid fa-floppy-disk me-1"></i>Lưu`;
@@ -2192,78 +2293,37 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     for (let c of cells) {
                         let fieldName = c.getColumn().getField();
                         if (fieldName && fieldName.startsWith('col_')) {
-                            let colIdx = parseInt(fieldName.replace('col_', ''));
+                            let colIdx = parseInt(fieldName.replace('col_', ''), 10);
                             let colMeta = activeCols[colIdx];
-                            let lbl = colMeta ? colMeta.label.trim().toUpperCase() : '';
-                            if (lbl.includes('GIÁ BÁN') || lbl.includes('GIÁ COST') || lbl.includes('COST_KTB') || lbl.includes('GIÁ NHẬP MỚI')) {
-                                c.edit();
-                                break;
+                            if (currentMode === 'CHAO_HANG') {
+                                if (canEditColumn(colMeta, false)) {
+                                    c.edit();
+                                    break;
+                                }
+                            } else {
+                                let lbl = colMeta ? colMeta.label.trim().toUpperCase() : '';
+                                if (lbl.includes('GIÁ BÁN') || lbl.includes('GIÁ COST') || lbl.includes('COST_KTB') || lbl.includes('GIÁ NHẬP MỚI')) {
+                                    c.edit();
+                                    break;
+                                }
                             }
                         }
                     }
                 } else {
-                    // KHI BẤM LƯU: Xây dựng mảng tọa độ (Targeted Updates) thay vì gửi cả dòng
-                    let updates = [];
-                    
-                    activeCols.forEach((col, i) => {
-                        let colNameUpper = col.label.trim().toUpperCase();
-                        let isChaoHangEditable = (currentMode === 'CHAO_HANG') && ['TRẠNG THÁI CHÀO', 'GHI CHÚ', 'NGƯỜI THỰC HIỆN'].includes(colNameUpper);
-                        // Điều kiện giống hệt lúc bạn khóa ô, có chặn thêm chữ CHECK và %
-                        let isEditable = (
-                            colNameUpper.includes('GIÁ BÁN') || 
-                            colNameUpper.includes('GIÁ COST') || 
-                            colNameUpper.includes('COST_KTB') || 
-                            colNameUpper.includes('SELL IN HÃNG') ||
-                            colNameUpper.includes('SELL OUT HÃNG') ||
-                            colNameUpper.includes('CHIẾT KHẤU') ||
-                            colNameUpper.includes('SELL IN NPP') ||
-                            colNameUpper.includes('SELL MAN') ||
-                            colNameUpper.includes('CHƯƠNG TRÌNH HỖ TRỢ') ||
-                            colNameUpper.includes('HÀNG GỬI NPP') ||
-                            colNameUpper.includes('SELL OUT NPP') ||
-                            colNameUpper.includes('SL CÒN LẠI CHƯA BÁO') ||
-                            colNameUpper.includes('SL SELL OUT HÃNG SUPPORT') ||
-                            colNameUpper.includes('SL TON KHO') ||
-                            colNameUpper.includes('GIÁ BÁN TIỀN MẶT') ||
-                            colNameUpper.includes('SL TON BÁO HÃNG') ||
-                            colNameUpper.includes('TÌNH TRẠNG') ||
-                            colNameUpper.includes('GHI CHÚ') ||
-                            colNameUpper.includes('NGÀY LÊN GIÁ') ||
-                            colNameUpper.includes('T1')||
-                            colNameUpper.includes('T2')||
-                            colNameUpper.includes('T3')||
-                            colNameUpper.includes('T4')||
-                            colNameUpper.includes('T5')||
-                            colNameUpper.includes('T6')||
-                            colNameUpper.includes('T7')||
-                            colNameUpper.includes('T8')||
-                            colNameUpper.includes('T9')||
-                            colNameUpper.includes('T10')||
-                            colNameUpper.includes('T11')||
-                            colNameUpper.includes('T12')||
-                            colNameUpper.includes('FUND T1')||
-                            colNameUpper.includes('FUND T2')||
-                            colNameUpper.includes('FUND T3')||
-                            colNameUpper.includes('FUND T4')||
-                            colNameUpper.includes('FUND T5')||
-                            colNameUpper.includes('FUND T6')||
-                            colNameUpper.includes('FUND T7')||
-                            colNameUpper.includes('FUND T8')||
-                            colNameUpper.includes('FUND T9')||
-                            colNameUpper.includes('FUND T10')||
-                            colNameUpper.includes('FUND T11')||
-                            colNameUpper.includes('FUND T12')||
-                            colNameUpper.includes('SỐ LƯỢNG TỒN BÁO HÃNG')||
-                            colNameUpper.includes('TEN CHUONG TRINH')
-                        ) 
-                        && !colNameUpper.includes('GIÁ COST')
-                        && !colNameUpper.includes('CHECK') 
-                        && !colNameUpper.includes('% LOI NHUAN')
-                        && !colNameUpper.includes('% LỢI NHUẬN')
-                        && !colNameUpper.includes('% LỢI NHUẬN GIÁ COST')
-                        && !colNameUpper.includes('CHÊNH LỆCH');
+                    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                        document.activeElement.blur();
+                    }
+                    rowData = row.getData();
 
-                        if (isEditable) {
+                    // Nếu là tab CHAO_HANG và dòng này được tổng hợp mới từ BAN_HANG (chưa có trên sheet CHAO_HANG)
+                    if (currentMode === 'CHAO_HANG' && !rowData.sheetRowIndex) {
+                        saveChaoHangRowToSheet(row, rowData, activeCols);
+                        return;
+                    }
+
+                    let updates = [];
+                    activeCols.forEach((col, i) => {
+                        if (canEditColumn(col, true)) {
                             let val = rowData["col_" + i] !== undefined ? rowData["col_" + i] : '';
                             if (col.date && val) {
                                 let d = new Date(val);
@@ -2275,7 +2335,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                                 }
                             } else if (col.numeric && val !== '') {
                                 if (currentMode === 'BAO_CAO_SO' && String(val).includes('|')) {
-                                    // Giữ nguyên dạng "15|15" (Năm nay | Năm sau) để không bị gộp thành 1515
                                     val = String(val).trim();
                                 } else {
                                     let numClean = parseFloat(String(val).replace(/[^\d.-]/g, ''));
@@ -2286,7 +2345,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                         }
                     });
 
-                    // Gửi mảng tọa độ updates lên Google Apps Script
                     saveRowToSheet(rowData.sheetRowIndex, updates);
                     
                     rowData._isEditing = false;
@@ -2304,7 +2362,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
         let idxCreditCol = activeCols.findIndex(c => c.creditPrice);
         let idxIconCol = activeCols.findIndex(c => c.statusIcon || c.label.trim().toUpperCase() === 'TÌNH TRẠNG');
 
-        // Hàm kiểm tra dòng có phải là Màn hình / LCD không
         const isMonitorRow = (rowData) => {
             if (idxCatCol === -1) return false;
             const catVal = String(rowData["col_" + idxCatCol] || '').trim().toUpperCase();
@@ -2313,54 +2370,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
 
         activeCols.forEach((col, index) => {
             let colNameUpper = col.label.trim().toUpperCase();
-            let isChaoHangEditable = (currentMode === 'CHAO_HANG') && ['TRẠNG THÁI CHÀO', 'GHI CHÚ', 'NGƯỜI THỰC HIỆN'].includes(colNameUpper);
-            // CHỈ CHO PHÉP CHỈNH SỬA CÁC CỘT GIÁ VÀ CHI PHÍ (GIÁ BÁN, GIÁ COST, COST_KTB)
-            let isPriceOrCostColumn = colNameUpper.includes('GIÁ BÁN') || 
-                                       colNameUpper.includes('GIÁ COST') || 
-                                       colNameUpper.includes('COST_KTB') || 
-                                       colNameUpper.includes('SELL IN HÃNG') ||
-                                       colNameUpper.includes('SELL OUT HÃNG') ||
-                                       colNameUpper.includes('CHIẾT KHẤU') ||
-                                       colNameUpper.includes('SELL IN NPP') ||
-                                       colNameUpper.includes('SELL OUT NPP') ||
-                                        colNameUpper.includes('SELL MAN') ||
-                                        colNameUpper.includes('CHƯƠNG TRÌNH HỖ TRỢ') ||
-                                        colNameUpper.includes('HÀNG GỬI NPP') ||
-                                        colNameUpper.includes('SL CÒN LẠI CHƯA BÁO') ||
-                                       colNameUpper.includes('SL SELL OUT HÃNG SUPPORT') ||
-                                       colNameUpper.includes('SL TON LUC DO') ||
-                                        colNameUpper.includes('GIÁ BÁN TIỀN MẶT') ||
-                                        colNameUpper.includes('SL TON KHO') ||
-                                        colNameUpper.includes('SL TON BÁO HÃNG') ||
-                                        colNameUpper.includes('TÌNH TRẠNG') ||
-                                        colNameUpper.includes('GHI CHÚ') ||
-                                        colNameUpper.includes('NGÀY LÊN GIÁ') ||
-                                        colNameUpper.includes('T1')||
-                                        colNameUpper.includes('T2')||
-                                        colNameUpper.includes('T3')||
-                                        colNameUpper.includes('T4')||
-                                        colNameUpper.includes('T5')||
-                                        colNameUpper.includes('T6')||
-                                        colNameUpper.includes('T7')||
-                                        colNameUpper.includes('T8')||
-                                        colNameUpper.includes('T9')||
-                                        colNameUpper.includes('T10')||
-                                        colNameUpper.includes('T11')||
-                                        colNameUpper.includes('T12')||
-                                        colNameUpper.includes('FUND T1')||
-                                        colNameUpper.includes('FUND T2')||
-                                        colNameUpper.includes('FUND T3')||
-                                        colNameUpper.includes('FUND T4')||
-                                        colNameUpper.includes('FUND T5')||
-                                        colNameUpper.includes('FUND T6')||
-                                        colNameUpper.includes('FUND T7')||
-                                        colNameUpper.includes('FUND T8')||
-                                        colNameUpper.includes('FUND T9')||
-                                        colNameUpper.includes('FUND T10')||
-                                        colNameUpper.includes('FUND T11')||
-                                        colNameUpper.includes('FUND T12')||
-                                        colNameUpper.includes('SỐ LƯỢNG TỒN BÁO HÃNG')||
-                                       colNameUpper.includes('TEN CHUONG TRINH');
+            let isColumnEditable = canEditColumn(col, false);
 
             let colDef = {
                 title: col.label,
@@ -2372,8 +2382,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                 editable: function(cell) {
                     if (isReadOnlyUser()) return false;
                     let rowData = cell.getRow().getData();
-                    // Phải đang bấm Sửa (_isEditing = true) VÀ đúng là cột giá/chi phí mới cho phép edit
-                    return (rowData._isEditing && isPriceOrCostColumn);
+                    return (rowData._isEditing && isColumnEditable);
                 },
                 editorParams: { selectContents: true },
                 headerFilter: "input", 
@@ -2381,21 +2390,19 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     if (!headerValue) return true;
                     if (rowValue === null || rowValue === undefined) return false;
                     
-                    // Tách từ khóa theo khoảng trắng (ví: "DELL I3" thành ["dell", "i3"])
                     let keywords = String(headerValue).toLowerCase().split(' ').filter(k => k.trim() !== '');
                     let cellStr = String(rowValue).toLowerCase();
                     
-                    // Kiểm tra xem TẤT CẢ các từ khóa có xuất hiện trong ô hay không
                     return keywords.every(k => cellStr.includes(k));
                 },
                 headerFilterPlaceholder: "Lọc..."
             };
-            // LỆNH TÔ MÀU NỀN XANH CHO CỘT ĐƯỢC PHÉP SỬA
-            if (isPriceOrCostColumn) {
+
+            if (isColumnEditable) {
                 colDef.cssClass = "highlight-editable";
             }
-            // Khúc dưới của bạn giữ nguyên
-                        if (col.cashPrice) {
+
+            if (col.cashPrice) {
                 colDef.hozAlign = "left";
                 colDef.formatter = function(cell) {
                     let val = cell.getValue();
@@ -2490,7 +2497,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     </div>`;
                 };
             }
-
             else if (col.numeric) {
                 colDef.hozAlign = (currentMode === 'BAO_CAO_SO') ? "center" : "right";
                 colDef.formatter = function(cell) {
@@ -2501,7 +2507,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     }
 
                     if (val === null || val === undefined || val === '') return '';
-
 
                     if (col.percent) {
                         let cleanVal = String(val).replace('%', '').trim();
@@ -2548,7 +2553,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                 };
             }
 
-            
             if (colNameUpper === 'HÀNG GỬI NPP') {
                 let prevFormatter = colDef.formatter;
                 colDef.formatter = function(cell) {
@@ -2566,6 +2570,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
             columnsConfig.push(colDef);
         });
 
+
         let rowsToProcess = [];
          let startRowOffset = (currentMode === 'BAO_CAO_SO') ? 3 : 2;
          if (rawData && rawData.length > 0) {
@@ -2575,32 +2580,23 @@ function formatBaoCaoSoDualYearCell(rawVal) {
         checkMissingTonKhoItems(rowsToProcess);
         checkNppConsignmentItems(rowsToProcess);
 
-        if (currentMode === 'CHAO_HANG' && !tabDataCache['BANG_LEN_GIA']) {
-            fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=BANG_LEN_GIA&nocache=false&t=${Date.now()}`)
-                .then(res => res.json())
-                .then(blgData => {
-                    if (Array.isArray(blgData) && blgData.length > 0) {
-                        tabDataCache['BANG_LEN_GIA'] = blgData;
-                        if (currentMode === 'CHAO_HANG') buildTabulatorTable(rawData);
-                    }
-                })
-                .catch(err => console.warn("Không nạp được BANG_LEN_GIA:", err));
-        }
+            let tableData = rowsToProcess.map((row, rowIndex) => {
+            let meta = row._meta || null;
+            let actualSheetRow = (currentMode === 'CHAO_HANG')
+                ? (meta ? meta.sheetRowIndex : null)
+                : (startRowOffset + rowIndex);
 
-        let bangLenGiaMap = buildBangLenGiaLookupMap();
-
-        let tableData = rowsToProcess.map((row, rowIndex) => {
-            let actualSheetRow = startRowOffset + rowIndex;
-            let obj = { sheetRowIndex: actualSheetRow, _isEditing: false }; 
+            let obj = {
+                sheetRowIndex: actualSheetRow,
+                _isEditing: false,
+                _matchedCategory: meta ? meta.matchedCategory : ''
+            };
             activeCols.forEach((col, index) => {
                 obj["col_" + index] = row[index] !== undefined && row[index] !== null ? row[index] : '';
             });
-
-            if (currentMode === 'CHAO_HANG') {
-                enrichChaoHangRow(obj, bangLenGiaMap);
-            }
             return obj;
         });
+
                 // 👉 THÊM DÒNG NÀY VÀO ĐÂY ĐỂ HỆ THỐNG TỰ ĐỘNG QUÉT VÀ BÁO LỖI KHI NẠP BẢNG
         checkPriceMismatchInBangLenGia(rowsToProcess);
         let finalColumnsConfig = [];
@@ -3754,106 +3750,600 @@ function applyReadOnlyMode() {
     }
 
 
-    function buildBangLenGiaLookupMap() {
-        const blgCache = tabDataCache['BANG_LEN_GIA'];
-        const map = { byCode: {}, promoList: [], inStockList: [] };
-        if (!Array.isArray(blgCache) || blgCache.length <= 1) return map;
+    // =========================================================
+// HỆ THỐNG CHÀO HÀNG TỰ ĐỘNG TỪ BAN_HANG + TỒN KHO LAPTOP / PC / LCD
+// =========================================================
+let activeChaoHangCat = '';
 
-        const normCode = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, '');
-        blgCache.slice(1).forEach(r => {
-            const rawCode = String(r[1] || '').trim();
-            const codeKey = normCode(rawCode);
-            if (!codeKey) return;
-
-            const name = String(r[2] || '').trim();
-            const cash = parseFloat(String(r[3] || '').replace(/[^\d]/g, '')) || 0;
-            const credit = parseFloat(String(r[4] || '').replace(/[^\d]/g, '')) || 0;
-            const status = String(r[5] || '').trim().toUpperCase();
-            const priceDate = r[6] || '';
-            const note = String(r[8] || '').trim();
-            const stock = parseFloat(String(r[9] || '').replace(/[^\d.-]/g, '')) || 0;
-            const sold = parseFloat(String(r[10] || '').replace(/[^\d.-]/g, '')) || 0;
-
-            const item = { rawCode, codeKey, name, cash, credit, status, priceDate, note, stock, sold };
-            map.byCode[codeKey] = item;
-            if (stock > 0) {
-                map.inStockList.push(item);
-                if (status === 'GIẢM' || status === 'NEW') map.promoList.push(item);
-            }
+function setChaoHangFilter(type, val) {
+    if (type === 'cat') {
+        activeChaoHangCat = (activeChaoHangCat === val) ? '' : val;
+        ['btnChCatAll', 'btnChCatLaptop', 'btnChCatPc', 'btnChCatLcd'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('active');
         });
+        const mapId = {
+            '': 'btnChCatAll',
+            'LAPTOP': 'btnChCatLaptop',
+            'PC': 'btnChCatPc',
+            'LCD': 'btnChCatLcd'
+        };
+        const target = document.getElementById(mapId[activeChaoHangCat] || 'btnChCatAll');
+        if (target) target.classList.add('active');
+    }
+    applyChaoHangFilters();
+}
 
-        map.promoList.sort((a, b) => (b.sold - a.sold) || (b.stock - a.stock));
-        map.inStockList.sort((a, b) => (b.sold - a.sold) || (b.stock - a.stock));
-        return map;
+function resetChaoHangFilters(reapply = true) {
+    activeChaoHangCat = '';
+    const freqSel = document.getElementById('chaoHangFreqSelect');
+    const stSel = document.getElementById('chaoHangStatusSelect');
+    if (freqSel) freqSel.value = '';
+    if (stSel) stSel.value = '';
+    ['btnChCatAll', 'btnChCatLaptop', 'btnChCatPc', 'btnChCatLcd'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+    });
+    const allBtn = document.getElementById('btnChCatAll');
+    if (allBtn) allBtn.classList.add('active');
+    if (reapply && table && currentMode === 'CHAO_HANG') {
+        table.clearFilter();
+    }
+}
+
+function applyChaoHangFilters() {
+    if (!table || currentMode !== 'CHAO_HANG') return;
+    const freqVal = (document.getElementById('chaoHangFreqSelect')?.value || '').trim();
+    const statusVal = (document.getElementById('chaoHangStatusSelect')?.value || '').trim();
+
+    table.setFilter(function(data) {
+        if (activeChaoHangCat && data._matchedCategory !== activeChaoHangCat) return false;
+        if (freqVal && String(data.col_7 || '').trim() !== freqVal) return false;
+        if (statusVal === 'CHUA_CHAO' && String(data.col_9 || '').trim() !== '') return false;
+        if (statusVal === 'DA_CHAO' && String(data.col_9 || '').trim() === '') return false;
+        return true;
+    });
+}
+
+function parseFlexDateChaoHang(val) {
+    if (!val) return null;
+    if (val instanceof Date && !isNaN(val.getTime())) return val;
+    const s = String(val).trim();
+    const vn = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (vn) return new Date(Number(vn[3]), Number(vn[2]) - 1, Number(vn[1]));
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+}
+
+function parseStockNumber(val) {
+    if (val === null || val === undefined || val === '') return 0;
+    if (typeof val === 'number') return isNaN(val) ? 0 : val;
+    const s = String(val).trim().toLowerCase();
+    if (s.includes('hết')) return 0;
+    const num = parseFloat(s.replace(/[^\d.-]/g, ''));
+    return isNaN(num) ? 0 : num;
+}
+
+function parseMoneyNumber(val) {
+    if (val === null || val === undefined || val === '') return 0;
+    const num = parseFloat(String(val).replace(/[^\d]/g, ''));
+    return isNaN(num) ? 0 : num;
+}
+
+// Xây dựng kho dữ liệu sản phẩm & thông số kỹ thuật tách cột từ LAPTOP, PC, LCD
+function buildInventorySpecCatalog() {
+    const catalog = {
+        allByCode: {},
+        inStock: { LAPTOP: [], PC: [], LCD: [] }
+    };
+
+    const norm = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+    const findIdx = (tabName, labels, fallback) => {
+        const cols = SHEET_CONFIGS[tabName] || [];
+        const idx = cols.findIndex(c => labels.includes(c.label.trim().toUpperCase()));
+        return idx !== -1 ? idx : fallback;
+    };
+
+    const extractSpecsFromText = (text) => {
+        const up = String(text || '').toUpperCase();
+        const brands = ['DELL', 'HP', 'LENOVO', 'ASUS', 'ACER', 'MSI', 'SAMSUNG', 'LG', 'VIEWSONIC', 'AOC', 'PHILIPS', 'HASEE', 'GIGABYTE', 'APPLE', 'MACBOOK'];
+        const brand = brands.find(b => up.includes(b)) || '';
+        const chipMatch = up.match(/\b(I[3579]-?\d{4,5}[A-Z0-9]*|CORE\s*ULTRA\s*[579]|RYZEN\s*[3579]\s*\d{4}[A-Z0-9]*|I[3579]|RYZEN\s*[3579])\b/);
+        const ramMatch = up.match(/\b(4GB|8GB|16GB|32GB|64GB)\b/);
+        const ssdMatch = up.match(/\b(128GB|256GB|512GB|1TB|2TB)\b/);
+        const screenMatch = up.match(/\b(13\.3|14|15\.6|16|17\.3|21\.5|22|23\.8|24|24\.5|27|29|32|34)\s*(INCH|\"|'')?\b/);
+        const gpuMatch = up.match(/\b(RTX\s*\d{4}|MX\s*\d{3}|GTX\s*\d{4})\b/);
+        const winMatch = up.match(/\b(WIN\s*11|WIN\s*10|W11|W10|WINDOWS)\b/);
+        return {
+            brand,
+            chip: chipMatch ? chipMatch[0] : '',
+            ram: ramMatch ? ramMatch[0] : '',
+            ssd: ssdMatch ? ssdMatch[0] : '',
+            screen: screenMatch ? screenMatch[1] : '',
+            gpu: gpuMatch ? gpuMatch[0] : '',
+            win: winMatch ? winMatch[0] : ''
+        };
+    };
+
+    // 1. Nạp tab LAPTOP
+    const laptopRows = Array.isArray(tabDataCache['LAPTOP']) ? tabDataCache['LAPTOP'].slice(1) : [];
+    const lIdx = {
+        sku: findIdx('LAPTOP', ['MÃ SKU NPP, HÃNG'], 1),
+        code: findIdx('LAPTOP', ['MÃ HÀNG HÓA'], 2),
+        brand: findIdx('LAPTOP', ['BRAND'], 3),
+        screen: findIdx('LAPTOP', ['MÀN HÌNH'], 4),
+        chip: findIdx('LAPTOP', ['CHIP'], 5),
+        ram: findIdx('LAPTOP', ['RAM'], 6),
+        ssd: findIdx('LAPTOP', ['SSD'], 7),
+        win: findIdx('LAPTOP', ['WIN'], 8),
+        gpu: findIdx('LAPTOP', ['MX RTX'], 15),
+        stock: findIdx('LAPTOP', ['SL TỒN'], 17),
+        cash: findIdx('LAPTOP', ['GIÁ BÁN TIỀN MẶT'], 26),
+        credit: findIdx('LAPTOP', ['GIÁ BÁN CÔNG NỢ'], 27),
+        name: findIdx('LAPTOP', ['TÊN HÀNG HÓA'], 30)
+    };
+
+    laptopRows.forEach(r => {
+        const rawCode = String(r[lIdx.code] || '').trim();
+        const rawSku = String(r[lIdx.sku] || '').trim();
+        if (!rawCode && !rawSku) return;
+
+        const stock = parseStockNumber(r[lIdx.stock]);
+        const brand = String(r[lIdx.brand] || '').trim();
+        const screen = String(r[lIdx.screen] || '').trim();
+        const chip = String(r[lIdx.chip] || '').trim();
+        const ram = String(r[lIdx.ram] || '').trim();
+        const ssd = String(r[lIdx.ssd] || '').trim();
+        const win = String(r[lIdx.win] || '').trim();
+        const gpu = String(r[lIdx.gpu] || '').trim();
+        const name = String(r[lIdx.name] || '').trim();
+        const cash = parseMoneyNumber(r[lIdx.cash]);
+        const credit = parseMoneyNumber(r[lIdx.credit]);
+
+        const specSummary = [brand, chip, ram, ssd, screen ? `MH ${screen}` : '', gpu, win].filter(Boolean).join(' | ');
+        const item = {
+            category: 'LAPTOP',
+            code: rawCode || rawSku,
+            sku: rawSku,
+            name,
+            brand,
+            chip,
+            ram,
+            ssd,
+            win,
+            screen,
+            gpu,
+            stock,
+            cash,
+            credit,
+            specSummary
+        };
+
+        if (rawCode) catalog.allByCode[norm(rawCode)] = item;
+        if (rawSku) catalog.allByCode[norm(rawSku)] = item;
+        if (stock > 0) catalog.inStock.LAPTOP.push(item);
+    });
+
+    // 2. Nạp tab PC
+    const pcRows = Array.isArray(tabDataCache['PC']) ? tabDataCache['PC'].slice(1) : [];
+    const pIdx = {
+        sku: findIdx('PC', ['MÃ SKU NPP, HÃNG'], 1),
+        code: findIdx('PC', ['MÃ HÀNG HÓA'], 2),
+        brand: findIdx('PC', ['BRAND'], 3),
+        chip: findIdx('PC', ['CHIP'], 4),
+        ram: findIdx('PC', ['RAM'], 5),
+        ssd: findIdx('PC', ['SSD'], 6),
+        win: findIdx('PC', ['WIN'], 7),
+        stock: findIdx('PC', ['SL TỒN'], 11),
+        cash: findIdx('PC', ['GIÁ BÁN TIỀN MẶT'], 20),
+        credit: findIdx('PC', ['GIÁ BÁN CÔNG NỢ'], 21),
+        name: findIdx('PC', ['TÊN HÀNG HÓA'], 24)
+    };
+
+    pcRows.forEach(r => {
+        const rawCode = String(r[pIdx.code] || '').trim();
+        const rawSku = String(r[pIdx.sku] || '').trim();
+        if (!rawCode && !rawSku) return;
+
+        const stock = parseStockNumber(r[pIdx.stock]);
+        const brand = String(r[pIdx.brand] || '').trim();
+        const chip = String(r[pIdx.chip] || '').trim();
+        const ram = String(r[pIdx.ram] || '').trim();
+        const ssd = String(r[pIdx.ssd] || '').trim();
+        const win = String(r[pIdx.win] || '').trim();
+        const name = String(r[pIdx.name] || '').trim();
+        const cash = parseMoneyNumber(r[pIdx.cash]);
+        const credit = parseMoneyNumber(r[pIdx.credit]);
+
+        const specSummary = [brand, chip, ram, ssd, win].filter(Boolean).join(' | ');
+        const item = {
+            category: 'PC',
+            code: rawCode || rawSku,
+            sku: rawSku,
+            name,
+            brand,
+            chip,
+            ram,
+            ssd,
+            win,
+            screen: '',
+            gpu: '',
+            stock,
+            cash,
+            credit,
+            specSummary
+        };
+
+        if (rawCode) catalog.allByCode[norm(rawCode)] = item;
+        if (rawSku) catalog.allByCode[norm(rawSku)] = item;
+        if (stock > 0) catalog.inStock.PC.push(item);
+    });
+
+    // 3. Nạp tab LCD (cột tồn kho là KHO KTB)
+    const lcdRows = Array.isArray(tabDataCache['LCD']) ? tabDataCache['LCD'].slice(1) : [];
+    const mIdx = {
+        sku: findIdx('LCD', ['MÃ NPP'], 1),
+        code: findIdx('LCD', ['MÃ HÀNG HÓA'], 2),
+        brand: findIdx('LCD', ['BRAND'], 3),
+        size: findIdx('LCD', ['KÍCH THƯỚC (INCH)'], 4),
+        panel: findIdx('LCD', ['TẤM NỀN'], 6),
+        refresh: findIdx('LCD', ['TẦN SỐ QUÉT'], 7),
+        resolution: findIdx('LCD', ['ĐỘ PHÂN GIẢI'], 8),
+        stock: findIdx('LCD', ['KHO KTB'], 23),
+        cash: findIdx('LCD', ['GIÁ BÁN TIỀN MẶT'], 18),
+        credit: findIdx('LCD', ['GIÁ BÁN CÔNG NỢ'], 19),
+        name: findIdx('LCD', ['TÊN HÀNG HÓA'], 27)
+    };
+
+    lcdRows.forEach(r => {
+        const rawCode = String(r[mIdx.code] || '').trim();
+        const rawSku = String(r[mIdx.sku] || '').trim();
+        if (!rawCode && !rawSku) return;
+
+        const stock = parseStockNumber(r[mIdx.stock]);
+        const brand = String(r[mIdx.brand] || '').trim();
+        const size = String(r[mIdx.size] || '').trim();
+        const panel = String(r[mIdx.panel] || '').trim();
+        const refresh = String(r[mIdx.refresh] || '').trim();
+        const resolution = String(r[mIdx.resolution] || '').trim();
+        const name = String(r[mIdx.name] || '').trim();
+        const cash = parseMoneyNumber(r[mIdx.cash]);
+        const credit = parseMoneyNumber(r[mIdx.credit]);
+
+        const specSummary = [brand, size ? `${size}"` : '', resolution, refresh, panel].filter(Boolean).join(' | ');
+        const item = {
+            category: 'LCD',
+            code: rawCode || rawSku,
+            sku: rawSku,
+            name,
+            brand,
+            chip: '',
+            ram: '',
+            ssd: '',
+            win: '',
+            screen: size,
+            gpu: '',
+            panel,
+            refresh,
+            resolution,
+            stock,
+            cash,
+            credit,
+            specSummary
+        };
+
+        if (rawCode) catalog.allByCode[norm(rawCode)] = item;
+        if (rawSku) catalog.allByCode[norm(rawSku)] = item;
+        if (stock > 0) catalog.inStock.LCD.push(item);
+    });
+
+    // Sắp xếp mặc định hàng tồn nhiều lên trước
+    ['LAPTOP', 'PC', 'LCD'].forEach(cat => {
+        catalog.inStock[cat].sort((a, b) => b.stock - a.stock);
+    });
+
+    catalog.extractSpecsFromText = extractSpecsFromText;
+    return catalog;
+}
+
+// Chấm điểm & chọn top mã còn tồn kho khớp cấu hình khách đã mua
+function findBestInStockMatches(targetCategory, profile, oldNormCode, catalog) {
+    const pool = targetCategory && catalog.inStock[targetCategory]
+        ? catalog.inStock[targetCategory]
+        : [...catalog.inStock.LAPTOP, ...catalog.inStock.PC, ...catalog.inStock.LCD];
+
+    if (pool.length === 0) return [];
+
+    const norm = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+    const pBrand = norm(profile.brand);
+    const pChip = norm(profile.chip);
+    const pRam = norm(profile.ram);
+    const pSsd = norm(profile.ssd);
+    const pScreen = norm(profile.screen);
+    const pGpu = norm(profile.gpu);
+    const pWin = norm(profile.win);
+
+    const getChipTier = (c) => {
+        if (!c) return '';
+        if (c.includes('I9') || c.includes('ULTRA9') || c.includes('RYZEN9')) return 'T9';
+        if (c.includes('I7') || c.includes('ULTRA7') || c.includes('RYZEN7')) return 'T7';
+        if (c.includes('I5') || c.includes('ULTRA5') || c.includes('RYZEN5')) return 'T5';
+        if (c.includes('I3') || c.includes('RYZEN3')) return 'T3';
+        return c;
+    };
+    const pChipTier = getChipTier(pChip);
+
+    const scored = pool.map(item => {
+        let score = 0;
+        const isExactSame = oldNormCode && (norm(item.code) === oldNormCode || norm(item.sku) === oldNormCode);
+        if (isExactSame) score += 200;
+
+        if (pBrand && norm(item.brand).includes(pBrand)) score += 45;
+        if (pChipTier && getChipTier(norm(item.chip)) === pChipTier) score += 25;
+        if (pRam && norm(item.ram).includes(pRam)) score += 12;
+        if (pSsd && norm(item.ssd).includes(pSsd)) score += 10;
+        if (pScreen && norm(item.screen).includes(pScreen)) score += 10;
+        if (pGpu && norm(item.gpu) !== '') score += 12;
+        if (pWin && norm(item.win) !== '') score += 5;
+
+        // Ưu tiên đẩy hàng có tồn kho cao
+        score += Math.min(item.stock, 15);
+
+        return { item, score, isExactSame };
+    });
+
+    scored.sort((a, b) => (b.score - a.score) || (b.item.stock - a.item.stock));
+    return scored.slice(0, 2);
+}
+
+// Nạp đồng bộ BAN_HANG + LAPTOP + PC + LCD + CHAO_HANG và dựng dữ liệu bảng
+async function loadChaoHangMergedData(bypassCache = false) {
+    showLoading(true, "Đang tổng hợp dữ liệu Bán Hàng & Tồn kho Laptop / PC / LCD...");
+    const requiredTabs = ['BAN_HANG', 'LAPTOP', 'PC', 'LCD', 'CHAO_HANG'];
+    const timeStamp = Date.now();
+
+    try {
+        await Promise.all(requiredTabs.map(async (tabName) => {
+            if (!bypassCache && Array.isArray(tabDataCache[tabName]) && tabDataCache[tabName].length > 0) {
+                return;
+            }
+            try {
+                const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(tabName)}&nocache=${bypassCache}&t=${timeStamp}`);
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    tabDataCache[tabName] = data;
+                }
+            } catch (e) {
+                console.warn(`Không tải được sheet ${tabName}:`, e);
+            }
+        }));
+
+        const mergedRows = buildChaoHangRowsFromSources();
+        showLoading(false);
+        buildTabulatorTable(mergedRows);
+    } catch (err) {
+        showLoading(false);
+        alert("Lỗi khi tổng hợp dữ liệu Chào Hàng!");
+    }
+}
+
+function buildChaoHangRowsFromSources() {
+    const catalog = buildInventorySpecCatalog();
+    const norm = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+
+    // 1. Đọc dữ liệu đã lưu sẵn trên sheet CHAO_HANG (để giữ Trạng thái chào, Ghi chú, Người thực hiện & sheetRowIndex)
+    const savedMap = {};
+    const chaoHangSheet = Array.isArray(tabDataCache['CHAO_HANG']) ? tabDataCache['CHAO_HANG'] : [];
+    const headerRow = chaoHangSheet.length > 0
+        ? chaoHangSheet[0]
+        : SHEET_CONFIGS['CHAO_HANG'].map(c => c.label);
+
+    if (chaoHangSheet.length > 1) {
+        chaoHangSheet.slice(1).forEach((r, idx) => {
+            const maKH = String(r[0] || '').trim();
+            const tenKH = String(r[1] || '').trim();
+            const key = norm(maKH) || norm(tenKH);
+            if (!key) return;
+            savedMap[key] = {
+                sheetRowIndex: idx + 2,
+                rawRow: r,
+                nguoiThucHien: String(r[5] || '').trim(),
+                trangThaiChao: String(r[9] || '').trim(),
+                ghiChu: String(r[10] || '').trim()
+            };
+        });
     }
 
-    function enrichChaoHangRow(obj, blgMap) {
-        const dateVal = obj.col_2;
-        const codeRaw = String(obj.col_3 || '').trim();
-        const codeKey = codeRaw.toUpperCase().replace(/\s+/g, '');
+    // 2. Gom lịch sử mua hàng từ BAN_HANG theo từng khách hàng (lấy lần mua gần nhất có số lượng bán ròng > 0)
+    const banHangRows = Array.isArray(tabDataCache['BAN_HANG']) && tabDataCache['BAN_HANG'].length > 1
+        ? tabDataCache['BAN_HANG'].slice(1)
+        : [];
 
+    const customerLatestMap = {};
+
+    banHangRows.forEach(r => {
+        const maKH = String(r[0] || '').trim();
+        const tenKH = String(r[1] || '').trim();
+        const custKey = norm(maKH) || norm(tenKH);
+        if (!custKey) return;
+
+        const slBan = parseStockNumber(r[8]);
+        const slTra = parseStockNumber(r[12]);
+        if (slBan - slTra <= 0) return;
+
+        const dateObj = parseFlexDateChaoHang(r[3]);
+        const dateTs = dateObj ? dateObj.getTime() : 0;
+        const maHang = String(r[6] || '').trim();
+        const dienGiai = String(r[7] || '').trim();
+        const salesName = String(r[15] || '').trim();
+
+        const existing = customerLatestMap[custKey];
+        if (!existing || dateTs >= existing.dateTs) {
+            customerLatestMap[custKey] = {
+                custKey,
+                maKH,
+                tenKH,
+                dateRaw: r[3] || '',
+                dateObj,
+                dateTs,
+                maHang,
+                dienGiai,
+                salesName
+            };
+        }
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const fmtPrice = (n) => (n > 0 ? n.toLocaleString('vi-VN') + 'đ' : 'Liên hệ');
+
+    const resultRows = [headerRow];
+    const processedKeys = new Set();
+
+    // Sắp xếp khách mua gần nhất lên đầu
+    const sortedCustomers = Object.values(customerLatestMap).sort((a, b) => b.dateTs - a.dateTs);
+
+    sortedCustomers.forEach(cust => {
+        processedKeys.add(cust.custKey);
+        const saved = savedMap[cust.custKey];
+
+        // Tính số ngày chưa mua & tần suất chào
         let daysDiff = '';
-        let freqLabel = '';
-        let bucket = 4;
+        let freqLabel = '1 tháng 1 lần';
+        if (cust.dateObj) {
+            const dCopy = new Date(cust.dateObj.getTime());
+            dCopy.setHours(0, 0, 0, 0);
+            daysDiff = Math.max(0, Math.floor((today - dCopy) / (1000 * 60 * 60 * 24)));
+            if (daysDiff <= 30) freqLabel = 'Tuần hiện 2 lần';
+            else if (daysDiff <= 60) freqLabel = '1 tuần 1 lần';
+            else if (daysDiff <= 90) freqLabel = '2 tuần 1 lần';
+            else freqLabel = '1 tháng 1 lần';
+        }
 
-        if (dateVal) {
-            const d = new Date(dateVal);
-            if (!isNaN(d.getTime())) {
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                d.setHours(0, 0, 0, 0);
-                daysDiff = Math.max(0, Math.floor((today - d) / (1000 * 60 * 60 * 24)));
+        // Xác định nhóm hàng (LAPTOP / PC / LCD) & cấu hình đã mua
+        const oldNormCode = norm(cust.maHang);
+        const catalogHit = catalog.allByCode[oldNormCode];
+        let matchedCategory = catalogHit ? catalogHit.category : '';
+        let profile = catalogHit || catalog.extractSpecsFromText(`${cust.maHang} ${cust.dienGiai}`);
 
-                if (daysDiff <= 30) { freqLabel = 'Tuần hiện 2 lần'; bucket = 1; }
-                else if (daysDiff <= 60) { freqLabel = '1 tuần 1 lần'; bucket = 2; }
-                else if (daysDiff <= 90) { freqLabel = '2 tuần 1 lần'; bucket = 3; }
-                else { freqLabel = '1 tháng 1 lần'; bucket = 4; }
+        if (!matchedCategory) {
+            const txtUpper = `${cust.maHang} ${cust.dienGiai}`.toUpperCase();
+            const isAio = txtUpper.includes('AIO') || txtUpper.includes('ALL IN ONE') || txtUpper.includes('ALL-IN-ONE');
+            if (txtUpper.includes('LAPTOP') || txtUpper.includes('NOTEBOOK') || txtUpper.includes('THINKPAD') || txtUpper.includes('LATITUDE') || txtUpper.includes('PROBOOK') || txtUpper.includes('VIVOBOOK')) {
+                matchedCategory = 'LAPTOP';
+            } else if (txtUpper.includes('LCD') || txtUpper.includes('MÀN HÌNH') || txtUpper.includes('MONITOR')) {
+                matchedCategory = 'LCD';
+            } else if ((txtUpper.includes('PC') || txtUpper.includes('ĐỂ BÀN') || txtUpper.includes('DESKTOP') || txtUpper.includes('OPTIPLEX') || txtUpper.includes('PRODESK')) && !isAio) {
+                matchedCategory = 'PC';
             }
         }
 
-        if (obj.col_6 === '' || obj.col_6 === undefined) obj.col_6 = daysDiff;
-        if (!obj.col_7) obj.col_7 = freqLabel;
+        // Tìm tối đa 2 mã ĐANG CÒN TỒN KHO (stock > 0) khớp cấu hình nhất
+        const topMatches = findBestInStockMatches(matchedCategory, profile, oldNormCode, catalog);
 
-        if (!obj.col_8) {
-            const fmt = (n) => (n > 0 ? n.toLocaleString('vi-VN') + 'đ' : 'Liên hệ');
-            const matched = blgMap.byCode[codeKey];
-            const hotPick = blgMap.promoList[0] || blgMap.inStockList[0];
+        let suggestionText = '';
+        const profileTag = catalogHit
+            ? `[${catalogHit.category}: ${catalogHit.specSummary}]`
+            : (matchedCategory ? `[${matchedCategory}: ${[profile.brand, profile.chip, profile.ram, profile.ssd, profile.screen ? profile.screen + '"' : '', profile.gpu].filter(Boolean).join(' | ') || 'Theo nhu cầu'}]` : '');
 
-            if (bucket === 1) {
-                if (matched && matched.stock > 0) {
-                    const tag = matched.status ? ` [${matched.status}]` : '';
-                    obj.col_8 = `Chào lại mã vừa mua ${matched.rawCode}${tag} (Tồn: ${matched.stock}) | TM: ${fmt(matched.cash)} - CN: ${fmt(matched.credit)}`;
-                } else if (hotPick) {
-                    obj.col_8 = `Mã cũ ${codeRaw} hết tồn -> Chào mã sẵn kho ${hotPick.rawCode} (${hotPick.name}) | TM: ${fmt(hotPick.cash)}`;
-                } else {
-                    obj.col_8 = `Nhắc đơn gần nhất (${codeRaw}) & hỏi nhu cầu lấy thêm trong tháng`;
-                }
-            } else if (bucket === 2) {
-                if (matched && matched.stock > 0) {
-                    obj.col_8 = `Cập nhật giá mới mã cũ ${matched.rawCode} (Tồn: ${matched.stock}) | TM: ${fmt(matched.cash)} - CN: ${fmt(matched.credit)}`;
-                } else if (hotPick) {
-                    obj.col_8 = `Mã cũ ${codeRaw} hết hàng -> Đề xuất thay thế ${hotPick.rawCode} [${hotPick.status || 'SẴN KHO'}] | TM: ${fmt(hotPick.cash)}`;
-                } else {
-                    obj.col_8 = `Kiểm tra nhu cầu định kỳ 1-2 tháng cho mã ${codeRaw}`;
-                }
-            } else if (bucket === 3) {
-                if (hotPick) {
-                    const oldNote = (matched && matched.stock > 0) ? ` (Mã cũ ${matched.rawCode} còn ${matched.stock}, TM: ${fmt(matched.cash)})` : '';
-                    obj.col_8 = `Mở lại nhu cầu bằng mã ${hotPick.status || 'GIÁ TỐT'}: ${hotPick.rawCode} - TM: ${fmt(hotPick.cash)}${oldNote}`;
-                } else if (matched) {
-                    obj.col_8 = `Gửi lại báo giá mới mã ${matched.rawCode} | TM: ${fmt(matched.cash)} - CN: ${fmt(matched.credit)}`;
-                } else {
-                    obj.col_8 = `Gửi bảng giá mới các dòng đang giảm/sẵn kho để hâm nóng khách`;
-                }
-            } else {
-                if (hotPick) {
-                    obj.col_8 = `Chào thăm dò định kỳ tháng: ${hotPick.rawCode} (${hotPick.name}) [${hotPick.status || 'SẴN KHO'}] - TM: ${fmt(hotPick.cash)}`;
-                } else {
-                    obj.col_8 = `Gửi bảng giá tổng hợp tháng & cập nhật chính sách hỗ trợ dự án`;
-                }
-            }
+        if (topMatches.length > 0) {
+            const lines = [];
+            if (profileTag) lines.push(`Nhu cầu cũ ${profileTag}`);
+            topMatches.forEach((m, idx) => {
+                const it = m.item;
+                const tag = m.isExactSame ? 'Còn đúng mã cũ' : `Gợi ý ${idx + 1} (${it.category})`;
+                lines.push(`• ${tag}: ${it.code} [${it.specSummary}] | Tồn: ${it.stock} | TM: ${fmtPrice(it.cash)} - CN: ${fmtPrice(it.credit)}`);
+            });
+            suggestionText = lines.join('\n');
+        } else {
+            suggestionText = 'Hiện các tab Laptop / PC / LCD đang hết tồn kho khớp cấu hình, kiểm tra hàng sắp về.';
         }
+
+        const rowArr = [
+            cust.maKH,
+            cust.tenKH,
+            cust.dateRaw,
+            cust.maHang,
+            cust.dienGiai,
+            (saved && saved.nguoiThucHien) ? saved.nguoiThucHien : cust.salesName,
+            daysDiff,
+            freqLabel,
+            suggestionText,
+            saved ? saved.trangThaiChao : '',
+            saved ? saved.ghiChu : ''
+        ];
+
+        // Gắn metadata ẩn để buildTabulatorTable giữ được sheetRowIndex & nhóm hàng
+        rowArr._meta = {
+            sheetRowIndex: saved ? saved.sheetRowIndex : null,
+            matchedCategory: matchedCategory || (topMatches[0] ? topMatches[0].item.category : '')
+        };
+
+        resultRows.push(rowArr);
+    });
+
+    // Giữ lại các dòng nhập tay trên sheet CHAO_HANG (nếu khách chưa có trong BAN_HANG)
+    Object.entries(savedMap).forEach(([key, saved]) => {
+        if (!processedKeys.has(key)) {
+            const r = [...saved.rawRow];
+            r._meta = { sheetRowIndex: saved.sheetRowIndex, matchedCategory: '' };
+            resultRows.push(r);
+        }
+    });
+
+    return resultRows;
+}
+
+// Lưu dòng CHAO_HANG mới tổng hợp từ BAN_HANG lần đầu lên Google Sheets
+function saveChaoHangRowToSheet(row, rowData, activeCols) {
+    if (isReadOnlyUser()) {
+        alert("Tài khoản 'baogia' chỉ có quyền xem dữ liệu!");
+        return;
     }
+
+    const formattedRow = activeCols.map((col, idx) => {
+        let val = rowData["col_" + idx] !== undefined && rowData["col_" + idx] !== null ? rowData["col_" + idx] : '';
+        if (col.date && val) {
+            const d = parseFlexDateChaoHang(val);
+            if (d) {
+                val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+        }
+        return String(val);
+    });
+
+    showLoading(true, "Đang lưu khách hàng chào hàng vào Google Sheets...");
+    delete tabDataCache['CHAO_HANG'];
+
+    const payloadData = {
+        action: "appendRows",
+        sheetName: "CHAO_HANG",
+        rows: [formattedRow]
+    };
+
+    fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "payload=" + encodeURIComponent(JSON.stringify(payloadData))
+    })
+    .then(res => res.json())
+    .then(resData => {
+        showLoading(false);
+        if (resData.status === 'success') {
+            rowData._isEditing = false;
+            row.update(rowData);
+            row.reformat();
+            loadChaoHangMergedData(true);
+        } else {
+            alert("Lỗi khi lưu dòng Chào Hàng: " + (resData.message || "Không thể ghi dữ liệu"));
+        }
+    })
+    .catch(() => {
+        showLoading(false);
+        alert("Lỗi kết nối khi lưu dòng Chào Hàng!");
+    });
+}
+
 
 
 
