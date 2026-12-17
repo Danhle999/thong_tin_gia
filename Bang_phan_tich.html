@@ -3316,22 +3316,30 @@ function exportFilteredQuotationExcel() {
 
     let activeCols = getActiveColumns();
 
-    // Lọc lấy các cột cần xuất: bỏ cột đầu tiên (STT) và bỏ cột NCC
+    // Lọc bỏ cột STT (idx === 0), cột NCC và cột GIÁ TIỀN MẶT
     let exportedColEntries = activeCols
         .map((col, idx) => ({ col, idx }))
         .filter(({ col, idx }) => {
             if (idx === 0) return false; // Bỏ cột STT
             const lbl = (col.label || '').trim().toUpperCase();
             if (lbl === 'NCC') return false; // Bỏ cột NCC
+            if (lbl.includes('TIỀN MẶT')) return false; // Bỏ cột GIÁ TIỀN MẶT
             return true;
         });
 
     let exportedCols = exportedColEntries.map(item => item.col);
 
+    // Đổi tên tiêu đề GIÁ CÔNG NỢ thành GIÁ FULL VAT khi xuất file
+    let headerLabels = exportedCols.map(c => {
+        const lbl = (c.label || '').trim();
+        if (lbl.toUpperCase().includes('CÔNG NỢ')) return 'GIÁ FULL VAT';
+        return lbl;
+    });
+
     // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột
     let aoaData = [
         ["Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn"],
-        exportedCols.map(c => c.label)
+        headerLabels
     ];
     let rowTypes = ['company_banner', 'header'];
 
@@ -3373,8 +3381,8 @@ function exportFilteredQuotationExcel() {
         { s: { r: 0, c: 0 }, e: { r: 0, c: exportedCols.length - 1 } }
     ];
 
-    // Đã bỏ độ rộng cột NCC: [Mã part, Tên sản phẩm, Giá tiền mặt, Giá công nợ, Tồn kho]
-    let customWidths = [28, 75, 18, 18, 12];
+    // Thứ tự cột sau khi lọc: [Mã part, Tên sản phẩm, Giá Full VAT, Tồn kho]
+    let customWidths = [28, 75, 20, 12];
     ws['!cols'] = exportedCols.map((c, idx) => ({ wch: customWidths[idx] || 20 }));
 
     ws['!rows'] = rowTypes.map(t => ({
@@ -3419,8 +3427,8 @@ function exportFilteredQuotationExcel() {
                     border: borderAll
                 };
             } else {
-                // Sau khi bỏ cột NCC, các cột Tên SP -> Tồn kho lùi lại 1 vị trí (từ index 1 đến 4)
-                let isHighlightCol = (C >= 1 && C <= 4);
+                // Tô màu xanh nhạt từ Tên SP -> Tồn kho (index 1 đến 3)
+                let isHighlightCol = (C >= 1 && C <= 3);
                 let isNumeric = colConfig && colConfig.numeric && typeof cell.v === 'number';
                 let isDate = colConfig && colConfig.date;
 
@@ -3443,6 +3451,7 @@ function exportFilteredQuotationExcel() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
 
 
 
