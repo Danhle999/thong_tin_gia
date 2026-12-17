@@ -3315,9 +3315,20 @@ function exportFilteredQuotationExcel() {
     }
 
     let activeCols = getActiveColumns();
-    let exportedCols = activeCols.slice(1);
 
-    // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột (NCC, Mã part...)
+    // Lọc lấy các cột cần xuất: bỏ cột đầu tiên (STT) và bỏ cột NCC
+    let exportedColEntries = activeCols
+        .map((col, idx) => ({ col, idx }))
+        .filter(({ col, idx }) => {
+            if (idx === 0) return false; // Bỏ cột STT
+            const lbl = (col.label || '').trim().toUpperCase();
+            if (lbl === 'NCC') return false; // Bỏ cột NCC
+            return true;
+        });
+
+    let exportedCols = exportedColEntries.map(item => item.col);
+
+    // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột
     let aoaData = [
         ["Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn"],
         exportedCols.map(c => c.label)
@@ -3326,18 +3337,19 @@ function exportFilteredQuotationExcel() {
 
     activeRows.forEach(row => {
         let hasData = false, filledCellsCount = 0, rowValues = [];
-        for (let idx = 1; idx < activeCols.length; idx++) {
+
+        exportedColEntries.forEach(({ idx }) => {
             let val = row["col_" + idx] ?? '';
             rowValues.push(val);
             if (String(val).trim() !== '') { hasData = true; filledCellsCount++; }
-        }
+        });
+
         if (!hasData) return;
 
         let isGroupRow = rowValues.some(v => String(v).trim().toUpperCase().includes('KTB')) || filledCellsCount === 1;
         let formattedRow = [];
 
-        for (let idx = 1; idx < activeCols.length; idx++) {
-            let c = activeCols[idx];
+        exportedColEntries.forEach(({ col: c, idx }) => {
             let val = row["col_" + idx] ?? '';
             if (!isGroupRow && c && c.numeric && val !== '') {
                 let numVal = Number(String(val).replace(/[^\d.-]/g, ''));
@@ -3348,7 +3360,8 @@ function exportFilteredQuotationExcel() {
             } else {
                 formattedRow.push(val);
             }
-        }
+        });
+
         aoaData.push(formattedRow);
         rowTypes.push(isGroupRow ? 'group' : 'normal');
     });
@@ -3360,10 +3373,10 @@ function exportFilteredQuotationExcel() {
         { s: { r: 0, c: 0 }, e: { r: 0, c: exportedCols.length - 1 } }
     ];
 
-    let customWidths = [15, 28, 75, 18, 18, 12];
+    // Đã bỏ độ rộng cột NCC: [Mã part, Tên sản phẩm, Giá tiền mặt, Giá công nợ, Tồn kho]
+    let customWidths = [28, 75, 18, 18, 12];
     ws['!cols'] = exportedCols.map((c, idx) => ({ wch: customWidths[idx] || 20 }));
 
-    // Đặt chiều cao cho từng loại dòng (banner cao 75)
     ws['!rows'] = rowTypes.map(t => ({
         hpt: t === 'company_banner' ? 75 : (t === 'header' ? 32 : (t === 'group' ? 28 : 42))
     }));
@@ -3406,7 +3419,8 @@ function exportFilteredQuotationExcel() {
                     border: borderAll
                 };
             } else {
-                let isHighlightCol = (C >= 2 && C <= 5);
+                // Sau khi bỏ cột NCC, các cột Tên SP -> Tồn kho lùi lại 1 vị trí (từ index 1 đến 4)
+                let isHighlightCol = (C >= 1 && C <= 4);
                 let isNumeric = colConfig && colConfig.numeric && typeof cell.v === 'number';
                 let isDate = colConfig && colConfig.date;
 
@@ -3429,6 +3443,7 @@ function exportFilteredQuotationExcel() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
 
 
     // CHECK BẢNG LÊN GIÁ
