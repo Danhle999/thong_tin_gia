@@ -3419,13 +3419,13 @@ function exportFilteredQuotationXLSX() {
             let colConfig = exportedCols[C];
 
             if (rType === 'company_banner') {
-            cell.s = {
+                cell.s = {
                     fill: { fgColor: { rgb: "FFFFFF" } },
                     font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "C00000" } },
-                    alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                    alignment: { horizontal: "right", vertical: "center", wrapText: true, indent: 1 },
                     border: {
                         top: { style: "thin", color: { rgb: "CBD5E1" } },
-                        bottom: { style: "medium", color: { rgb: "C00000" } }, // Viền dưới đậm làm điểm nhấn
+                        bottom: { style: "medium", color: { rgb: "C00000" } },
                         left: { style: "thin", color: { rgb: "CBD5E1" } },
                         right: { style: "thin", color: { rgb: "CBD5E1" } }
                     }
