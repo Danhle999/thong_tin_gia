@@ -3316,7 +3316,6 @@ function exportFilteredQuotationXLSX() {
     let activeCols = getActiveColumns();
 
     // Chỉ lấy các cột: Mã part, Tên sản phẩm, Giá Full Vat (từ cột Công nợ), Tồn kho
-    // Bỏ cột đầu tiên (STT), cột NCC và cột Giá tiền mặt
     let exportedColEntries = activeCols
         .map((col, idx) => ({ col, idx }))
         .filter(({ col, idx }) => {
@@ -3329,12 +3328,22 @@ function exportFilteredQuotationXLSX() {
 
     let exportedCols = exportedColEntries.map(item => item.col);
 
-    // Đổi tên tiêu đề cột GIÁ CÔNG NỢ thành GIÁ Full Vat
+    // Đổi tên tiêu đề cột GIÁ CÔNG NỢ thành GIÁ FULL VAT
     let headerLabels = exportedCols.map(c => {
         const lbl = (c.label || '').trim();
-        if (lbl.toUpperCase().includes('CÔNG NỢ')) return 'GIÁ Full Vat';
+        if (lbl.toUpperCase().includes('CÔNG NỢ')) return 'GIÁ FULL VAT';
         return lbl;
     });
+
+    // Hàm nhận diện hãng dựa vào nội dung dòng (Mã part + Tên sản phẩm)
+    const getBrandColor = (rowText) => {
+        const up = String(rowText || '').toUpperCase();
+        if (up.includes('DELL')) return 'E0F2FE';   // Xanh dương nhạt
+        if (up.includes('HP')) return 'EDE9FE';     // Tím nhạt
+        if (up.includes('LENOVO')) return 'FEE2E2'; // Đỏ/Hồng nhạt
+        if (up.includes('ASUS')) return 'DCFCE7';   // Xanh lá nhạt
+        return 'FFFFFF';                            // Mặc định trắng
+    };
 
     // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột
     let aoaData = [
@@ -3342,6 +3351,7 @@ function exportFilteredQuotationXLSX() {
         headerLabels
     ];
     let rowTypes = ['company_banner', 'header'];
+    let rowColors = ['FFFFFF', '0D6EFD'];
 
     activeRows.forEach(row => {
         let hasData = false, filledCellsCount = 0, rowValues = [];
@@ -3372,6 +3382,7 @@ function exportFilteredQuotationXLSX() {
 
         aoaData.push(formattedRow);
         rowTypes.push(isGroupRow ? 'group' : 'normal');
+        rowColors.push(isGroupRow ? 'FFFF00' : getBrandColor(rowValues.join(' ')));
     });
 
     let ws = XLSX.utils.aoa_to_sheet(aoaData);
@@ -3381,7 +3392,7 @@ function exportFilteredQuotationXLSX() {
         { s: { r: 0, c: 0 }, e: { r: 0, c: exportedCols.length - 1 } }
     ];
 
-    // Độ rộng 4 cột: [Mã part, Tên sản phẩm, GIÁ Full Vat, Tồn kho]
+    // Độ rộng 4 cột: [Mã part, Tên sản phẩm, GIÁ FULL VAT, Tồn kho]
     let customWidths = [28, 75, 18, 12];
     ws['!cols'] = exportedCols.map((c, idx) => ({ wch: customWidths[idx] || 20 }));
 
@@ -3399,6 +3410,8 @@ function exportFilteredQuotationXLSX() {
     let range = XLSX.utils.decode_range(ws['!ref']);
     for (let R = range.s.r; R <= range.e.r; ++R) {
         let rType = rowTypes[R];
+        let bgColor = rowColors[R];
+
         for (let C = range.s.c; C <= range.e.c; ++C) {
             let addr = XLSX.utils.encode_cell({ r: R, c: C });
             if (!ws[addr]) ws[addr] = { t: 's', v: '' };
@@ -3420,7 +3433,6 @@ function exportFilteredQuotationXLSX() {
                     border: borderAll
                 };
             } else if (rType === 'group') {
-                // Tô nền vàng giống ảnh Google Sheets (PC KTB | GIÁ Full Vat | Tồn kho)
                 cell.s = {
                     fill: { fgColor: { rgb: "FFFF00" } },
                     font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "000000" } },
@@ -3432,7 +3444,7 @@ function exportFilteredQuotationXLSX() {
                 let isDate = colConfig && colConfig.date;
 
                 cell.s = {
-                    fill: { fgColor: { rgb: "FFFFFF" } },
+                    fill: { fgColor: { rgb: bgColor } },
                     font: { name: "Segoe UI", sz: 10, color: { rgb: "0F172A" } },
                     alignment: {
                         horizontal: isNumeric ? "right" : (isDate ? "center" : "left"),
@@ -3450,6 +3462,7 @@ function exportFilteredQuotationXLSX() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
 
 
     // CHECK BẢNG LÊN GIÁ
