@@ -3217,6 +3217,12 @@ function exportFilteredQuotationExcel() {
     });
     html += `</colgroup><thead><tr>`;
     
+    // THÊM DÒNG BANNER LOGO NẰM TRÊN CỘT NCC
+    html += `<tr style="height: 110px;">
+        <th colspan="${exportedCols.length}" style="background-color: #ffffff !important; border: none !important; text-align: left; vertical-align: middle; padding: 6px;">
+            <img src="https://LINK_ANH_BANNER_CUA_BAN.png" height="95" alt="Kim Thiên Bảo Banner" />
+        </th>
+    </tr>`;
     // Tạo tiêu đề bảng (đã bỏ cột đầu)
     exportedCols.forEach(c => {
         html += `<th>${c.label}</th>`;
