@@ -3306,7 +3306,7 @@ function exportFilteredQuotationExcel() {
 }
 
     //exportFilteredQuotationXLSX() xử lý file excel xlsx
-    function exportFilteredQuotationXLSX() {
+    async function exportFilteredQuotationXLSX() {
     if (!table) return;
     let activeRows = table.getData("active");
     if (activeRows.length === 0) {
@@ -3314,35 +3314,115 @@ function exportFilteredQuotationExcel() {
         return;
     }
 
+    // 1. Khai báo link ảnh logo hoặc chuỗi Base64 (PNG / JPG)
+    const LOGO_URL = "LINK_HOAC_BASE64_LOGO_CUA_BAN";
+
     let activeCols = getActiveColumns();
 
     // Lọc bỏ cột STT (idx === 0), cột NCC và cột GIÁ TIỀN MẶT
     let exportedColEntries = activeCols
         .map((col, idx) => ({ col, idx }))
         .filter(({ col, idx }) => {
-            if (idx === 0) return false; // Bỏ cột STT
+            if (idx === 0) return false;
             const lbl = (col.label || '').trim().toUpperCase();
-            if (lbl === 'NCC') return false; // Bỏ cột NCC
-            if (lbl.includes('TIỀN MẶT')) return false; // Bỏ cột GIÁ TIỀN MẶT
+            if (lbl === 'NCC') return false;
+            if (lbl.includes('TIỀN MẶT')) return false;
             return true;
         });
 
     let exportedCols = exportedColEntries.map(item => item.col);
 
-    // Đổi tên tiêu đề GIÁ CÔNG NỢ thành GIÁ FULL VAT khi xuất file
+    // Đổi tên tiêu đề GIÁ CÔNG NỢ thành GIÁ FULL VAT
     let headerLabels = exportedCols.map(c => {
         const lbl = (c.label || '').trim();
         if (lbl.toUpperCase().includes('CÔNG NỢ')) return 'GIÁ FULL VAT';
         return lbl;
     });
 
-    // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột
-    let aoaData = [
-        ["Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn"],
-        headerLabels
-    ];
-    let rowTypes = ['company_banner', 'header'];
+    // Khởi tạo Workbook & Worksheet bằng ExcelJS
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet(currentMode.substring(0, 31));
 
+    // Thiết lập độ rộng cột: [Mã part, Tên sản phẩm, Giá Full VAT, Tồn kho]
+    const customWidths = [28, 75, 20, 12];
+    worksheet.columns = exportedCols.map((c, idx) => ({
+        width: customWidths[idx] || 20
+    }));
+
+    const borderAll = {
+        top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+    };
+
+    // 2. DÒNG 1: LOGO Ở Ô A1, THÔNG TIN CÔNG TY GỘP TỪ B1 ĐẾN CỘT CUỐI
+    const bannerRow = worksheet.getRow(1);
+    bannerRow.height = 75;
+
+    // Gộp ô từ B1 đến cột cuối
+    if (exportedCols.length > 1) {
+        worksheet.mergeCells(1, 2, 1, exportedCols.length);
+    }
+
+    const companyCell = worksheet.getCell(1, 2);
+    companyCell.value = "Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn";
+    companyCell.font = { name: 'Segoe UI', size: 11, bold: true, color: { argb: 'FFC00000' } };
+    companyCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    companyCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+
+    for (let c = 1; c <= exportedCols.length; c++) {
+        worksheet.getCell(1, c).border = borderAll;
+    }
+
+    // Chèn ảnh logo vào ô A1 (nếu đã điền link/base64 hợp lệ)
+    if (LOGO_URL && !LOGO_URL.includes("LINK_HOAC_BASE64")) {
+        try {
+            let base64Data = LOGO_URL;
+            let ext = 'png';
+
+            if (!LOGO_URL.startsWith('data:image/')) {
+                const res = await fetch(LOGO_URL);
+                const blob = await res.blob();
+                ext = blob.type.includes('jpeg') || blob.type.includes('jpg') ? 'jpeg' : 'png';
+                base64Data = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result);
+                    reader.readAsDataURL(blob);
+                });
+            } else {
+                ext = LOGO_URL.includes('image/jpeg') || LOGO_URL.includes('image/jpg') ? 'jpeg' : 'png';
+            }
+
+            const imageId = workbook.addImage({
+                base64: base64Data,
+                extension: ext
+            });
+
+            // Đặt ảnh gọn trong ô A1 (có thể chỉnh width/height cho cân đối với logo của bạn)
+            worksheet.addImage(imageId, {
+                tl: { col: 0.1, row: 0.1 },
+                ext: { width: 150, height: 65 }
+            });
+        } catch (err) {
+            console.warn("Không tải được ảnh logo (có thể do CORS):", err);
+        }
+    }
+
+    // 3. DÒNG 2: TIÊU ĐỀ CỘT
+    const headerRow = worksheet.getRow(2);
+    headerRow.height = 32;
+    headerLabels.forEach((label, idx) => {
+        const cell = headerRow.getCell(idx + 1);
+        cell.value = label;
+        cell.font = { name: 'Segoe UI', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0D6EFD' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.border = borderAll;
+    });
+
+    // 4. DÒNG 3 TRỞ ĐI: DỮ LIỆU SẢN PHẨM
+    let currentRowIdx = 3;
     activeRows.forEach(row => {
         let hasData = false, filledCellsCount = 0, rowValues = [];
 
@@ -3355,102 +3435,66 @@ function exportFilteredQuotationExcel() {
         if (!hasData) return;
 
         let isGroupRow = rowValues.some(v => String(v).trim().toUpperCase().includes('KTB')) || filledCellsCount === 1;
-        let formattedRow = [];
+        const excelRow = worksheet.getRow(currentRowIdx);
+        excelRow.height = isGroupRow ? 28 : 42;
 
-        exportedColEntries.forEach(({ col: c, idx }) => {
-            let val = row["col_" + idx] ?? '';
-            if (!isGroupRow && c && c.numeric && val !== '') {
-                let numVal = Number(String(val).replace(/[^\d.-]/g, ''));
-                formattedRow.push(!isNaN(numVal) ? numVal : val);
-            } else if (!isGroupRow && c && c.date && val) {
-                let d = new Date(val);
-                formattedRow.push(!isNaN(d.getTime()) ? d.toLocaleDateString('vi-VN') : val);
+        exportedColEntries.forEach(({ col: c, idx }, colPos) => {
+            let rawVal = row["col_" + idx] ?? '';
+            const cell = excelRow.getCell(colPos + 1);
+
+            if (!isGroupRow && c && c.numeric && rawVal !== '') {
+                let numVal = Number(String(rawVal).replace(/[^\d.-]/g, ''));
+                cell.value = !isNaN(numVal) ? numVal : rawVal;
+                if (!isNaN(numVal)) cell.numFmt = '#,##0';
+            } else if (!isGroupRow && c && c.date && rawVal) {
+                let d = new Date(rawVal);
+                cell.value = !isNaN(d.getTime()) ? d.toLocaleDateString('vi-VN') : rawVal;
             } else {
-                formattedRow.push(val);
+                cell.value = rawVal;
             }
+
+            if (isGroupRow) {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+                cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: 'FF1E293B' } };
+                cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+            } else {
+                let isHighlightCol = (colPos >= 1 && colPos <= 3);
+                let isNumeric = c && c.numeric && typeof cell.value === 'number';
+                let isDate = c && c.date;
+
+                cell.fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: isHighlightCol ? 'FFF0FDF4' : 'FFFFFFFF' }
+                };
+                cell.font = { name: 'Segoe UI', size: 10, color: { argb: 'FF0F172A' } };
+                cell.alignment = {
+                    horizontal: isNumeric ? 'right' : (isDate ? 'center' : 'left'),
+                    vertical: 'middle',
+                    wrapText: true
+                };
+            }
+            cell.border = borderAll;
         });
 
-        aoaData.push(formattedRow);
-        rowTypes.push(isGroupRow ? 'group' : 'normal');
+        currentRowIdx++;
     });
 
-    let ws = XLSX.utils.aoa_to_sheet(aoaData);
-
-    // Gộp ô dòng 1 từ cột đầu đến cột cuối để làm banner công ty
-    ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: exportedCols.length - 1 } }
-    ];
-
-    // Thứ tự cột sau khi lọc: [Mã part, Tên sản phẩm, Giá Full VAT, Tồn kho]
-    let customWidths = [28, 75, 20, 12];
-    ws['!cols'] = exportedCols.map((c, idx) => ({ wch: customWidths[idx] || 20 }));
-
-    ws['!rows'] = rowTypes.map(t => ({
-        hpt: t === 'company_banner' ? 75 : (t === 'header' ? 32 : (t === 'group' ? 28 : 42))
-    }));
-
-    const borderAll = {
-        top: { style: "thin", color: { rgb: "CBD5E1" } },
-        bottom: { style: "thin", color: { rgb: "CBD5E1" } },
-        left: { style: "thin", color: { rgb: "CBD5E1" } },
-        right: { style: "thin", color: { rgb: "CBD5E1" } }
-    };
-
-    let range = XLSX.utils.decode_range(ws['!ref']);
-    for (let R = range.s.r; R <= range.e.r; ++R) {
-        let rType = rowTypes[R];
-        for (let C = range.s.c; C <= range.e.c; ++C) {
-            let addr = XLSX.utils.encode_cell({ r: R, c: C });
-            if (!ws[addr]) ws[addr] = { t: 's', v: '' };
-            let cell = ws[addr];
-            let colConfig = exportedCols[C];
-
-            if (rType === 'company_banner') {
-                cell.s = {
-                    fill: { fgColor: { rgb: "FFFFFF" } },
-                    font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "C00000" } },
-                    alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                    border: borderAll
-                };
-            } else if (rType === 'header') {
-                cell.s = {
-                    fill: { fgColor: { rgb: "0D6EFD" } },
-                    font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
-                    alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                    border: borderAll
-                };
-            } else if (rType === 'group') {
-                cell.s = {
-                    fill: { fgColor: { rgb: "E2E8F0" } },
-                    font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "1E293B" } },
-                    alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                    border: borderAll
-                };
-            } else {
-                // Tô màu xanh nhạt từ Tên SP -> Tồn kho (index 1 đến 3)
-                let isHighlightCol = (C >= 1 && C <= 3);
-                let isNumeric = colConfig && colConfig.numeric && typeof cell.v === 'number';
-                let isDate = colConfig && colConfig.date;
-
-                cell.s = {
-                    fill: isHighlightCol ? { fgColor: { rgb: "F0FDF4" } } : { fgColor: { rgb: "FFFFFF" } },
-                    font: { name: "Segoe UI", sz: 10, color: { rgb: "0F172A" } },
-                    alignment: {
-                        horizontal: isNumeric ? "right" : (isDate ? "center" : "left"),
-                        vertical: "center",
-                        wrapText: true
-                    },
-                    border: borderAll
-                };
-                if (isNumeric) cell.z = "#,##0";
-            }
-        }
-    }
-
-    let wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
-    XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    // 5. Xuất & tải file .xlsx
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
+
 
 
 
