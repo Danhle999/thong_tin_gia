@@ -3218,11 +3218,12 @@ function exportFilteredQuotationExcel() {
     html += `</colgroup><thead><tr>`;
     
     // THÊM DÒNG BANNER LOGO NẰM TRÊN CỘT NCC
-    html += `<tr style="height: 110px;">
-        <th colspan="${exportedCols.length}" style="background-color: #ffffff !important; border: none !important; text-align: left; vertical-align: middle; padding: 6px;">
-            <img src="https://LINK_ANH_BANNER_CUA_BAN.png" height="95" alt="Kim Thiên Bảo Banner" />
-        </th>
-    </tr>`;
+    <div style="color:#000; font-size:12pt; font-weight:normal; line-height:1.5;">
+        <b style="color:#c00000; font-size:14pt;">Công Ty TNHH Tin Học Kim Thiên Bảo</b><br>
+        Số 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam<br>
+        Web: <span style="color:#0d6efd;">www.kimthienbao.com.vn</span>
+    </div>
+
     // Tạo tiêu đề bảng (đã bỏ cột đầu)
     exportedCols.forEach(c => {
         html += `<th>${c.label}</th>`;
@@ -3315,8 +3316,13 @@ function exportFilteredQuotationExcel() {
 
     let activeCols = getActiveColumns();
     let exportedCols = activeCols.slice(1);
-    let aoaData = [exportedCols.map(c => c.label)];
-    let rowTypes = ['header'];
+
+    // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột (NCC, Mã part...)
+    let aoaData = [
+        ["Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn"],
+        exportedCols.map(c => c.label)
+    ];
+    let rowTypes = ['company_banner', 'header'];
 
     activeRows.forEach(row => {
         let hasData = false, filledCellsCount = 0, rowValues = [];
@@ -3348,9 +3354,19 @@ function exportFilteredQuotationExcel() {
     });
 
     let ws = XLSX.utils.aoa_to_sheet(aoaData);
+
+    // Gộp ô dòng 1 từ cột đầu đến cột cuối để làm banner công ty
+    ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: exportedCols.length - 1 } }
+    ];
+
     let customWidths = [15, 28, 75, 18, 18, 12];
     ws['!cols'] = exportedCols.map((c, idx) => ({ wch: customWidths[idx] || 20 }));
-    ws['!rows'] = rowTypes.map(t => ({ hpt: t === 'header' ? 32 : (t === 'group' ? 28 : 42) }));
+
+    // Đặt chiều cao cho từng loại dòng (banner cao 75)
+    ws['!rows'] = rowTypes.map(t => ({
+        hpt: t === 'company_banner' ? 75 : (t === 'header' ? 32 : (t === 'group' ? 28 : 42))
+    }));
 
     const borderAll = {
         top: { style: "thin", color: { rgb: "CBD5E1" } },
@@ -3368,7 +3384,14 @@ function exportFilteredQuotationExcel() {
             let cell = ws[addr];
             let colConfig = exportedCols[C];
 
-            if (rType === 'header') {
+            if (rType === 'company_banner') {
+                cell.s = {
+                    fill: { fgColor: { rgb: "FFFFFF" } },
+                    font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "C00000" } },
+                    alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                    border: borderAll
+                };
+            } else if (rType === 'header') {
                 cell.s = {
                     fill: { fgColor: { rgb: "0D6EFD" } },
                     font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
@@ -3406,6 +3429,7 @@ function exportFilteredQuotationExcel() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
 
     // CHECK BẢNG LÊN GIÁ
 let isPreloadingSourceTabs = false;
