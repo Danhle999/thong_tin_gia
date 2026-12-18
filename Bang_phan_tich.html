@@ -3406,14 +3406,25 @@ function exportFilteredQuotationXLSX() {
         if (up.includes('ASUS')) return 'DCFCE7';   // Xanh lá nhạt
         return 'FFFFFF';                            // Mặc định trắng
     };
-        // Xử lý riêng cho FILE_TONG_HOP có phần MÀN HÌNH KTB (thêm cột GIÁ SL > 5, TỒN KHO đẩy sang cột G)
+       // Xử lý riêng cho FILE_TONG_HOP: Tách 2 sheet chuyên nghiệp (LAPTOP_PC: 4 cột, MAN_HINH: 5 cột)
     if (currentMode === 'FILE_TONG_HOP') {
-        let aoaData = [
-            ["Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn"],
-            ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT / GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]
-        ];
-        let rowTypes = ['company_banner', 'header'];
-        let rowColors = ['FFFFFF', '0D6EFD'];
+        const companyBanner = "Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn";
+
+        const borderAll = {
+            top: { style: "thin", color: { rgb: "CBD5E1" } },
+            bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+            left: { style: "thin", color: { rgb: "CBD5E1" } },
+            right: { style: "thin", color: { rgb: "CBD5E1" } }
+        };
+
+        const mainRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]];
+        const mainTypes = ['company_banner', 'header'];
+        const mainColors = ['FFFFFF', '0D6EFD'];
+
+        const lcdRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]];
+        const lcdTypes = ['company_banner', 'header'];
+        const lcdColors = ['FFFFFF', '0D6EFD'];
+
         let isInLcdSection = false;
 
         activeRows.forEach(row => {
@@ -3426,97 +3437,122 @@ function exportFilteredQuotationXLSX() {
             let checkText = (code + ' ' + name + ' ' + valE).toUpperCase();
             if (!code && !name && String(valE).trim() === '' && String(valF).trim() === '' && String(valG).trim() === '') return;
 
-            // Nhận diện dòng tiêu đề nhóm
             let isGroupRow = checkText.includes('KTB') || (code === '' && name !== '' && valF === '' && valG === '');
             if (isGroupRow) {
-                if (checkText.includes('MÀN HÌNH') || checkText.includes('LCD')) isInLcdSection = true;
-                aoaData.push([code || name, name, valE, valF, valG]);
-                rowTypes.push('group');
-                rowColors.push('FFFF00');
+                if (checkText.includes('MÀN HÌNH') || checkText.includes('LCD')) {
+                    isInLcdSection = true;
+                    lcdRows.push([code || name, name, valE, valF, valG]);
+                    lcdTypes.push('group');
+                    lcdColors.push('FFFF00');
+                } else {
+                    mainRows.push([code || name, name, valE, valF]);
+                    mainTypes.push('group');
+                    mainColors.push('FFFF00');
+                }
                 return;
             }
 
             let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
-            let priceQty5 = isInLcdSection ? Number(String(valF).replace(/[^\d.-]/g, '')) : '';
-            let stockRaw = isInLcdSection ? valG : valF;
-            let stockNum = Number(String(stockRaw).replace(/[^\d.-]/g, ''));
-            let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (stockRaw !== '' && !isNaN(stockNum) ? stockNum : stockRaw);
+            let brandBg = getBrandColor(code + ' ' + name);
 
-            aoaData.push([
-                code,
-                name,
-                !isNaN(priceMain) && valE !== '' ? priceMain : valE,
-                (isInLcdSection && !isNaN(priceQty5) && valF !== '') ? priceQty5 : '',
-                stockDisplay
-            ]);
-            rowTypes.push('data');
-            rowColors.push(getBrandColor(code + ' ' + name));
+            if (isInLcdSection) {
+                let priceQty5 = Number(String(valF).replace(/[^\d.-]/g, ''));
+                let stockNum = Number(String(valG).replace(/[^\d.-]/g, ''));
+                let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (valG !== '' && !isNaN(stockNum) ? stockNum : valG);
+
+                lcdRows.push([
+                    code,
+                    name,
+                    !isNaN(priceMain) && valE !== '' ? priceMain : valE,
+                    !isNaN(priceQty5) && valF !== '' ? priceQty5 : valF,
+                    stockDisplay
+                ]);
+                lcdTypes.push('data');
+                lcdColors.push(brandBg);
+            } else {
+                let stockNum = Number(String(valF).replace(/[^\d.-]/g, ''));
+                let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (valF !== '' && !isNaN(stockNum) ? stockNum : valF);
+
+                mainRows.push([
+                    code,
+                    name,
+                    !isNaN(priceMain) && valE !== '' ? priceMain : valE,
+                    stockDisplay
+                ]);
+                mainTypes.push('data');
+                mainColors.push(brandBg);
+            }
         });
 
-        let ws = XLSX.utils.aoa_to_sheet(aoaData);
-        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
-        ws['!cols'] = [{ wch: 28 }, { wch: 70 }, { wch: 18 }, { wch: 16 }, { wch: 14 }];
-        ws['!rows'] = rowTypes.map(t => ({
-            hpt: t === 'company_banner' ? 75 : (t === 'header' ? 30 : (t === 'group' ? 28 : 42))
-        }));
+        const buildStyledSheet = (aoa, rowTypes, rowColors, colWidths, priceCols, stockCol) => {
+            let ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colWidths.length - 1 } }];
+            ws['!cols'] = colWidths.map(w => ({ wch: w }));
+            ws['!rows'] = rowTypes.map(t => ({
+                hpt: t === 'company_banner' ? 75 : (t === 'header' ? 30 : (t === 'group' ? 28 : 42))
+            }));
 
-        const borderAll = {
-            top: { style: "thin", color: { rgb: "CBD5E1" } },
-            bottom: { style: "thin", color: { rgb: "CBD5E1" } },
-            left: { style: "thin", color: { rgb: "CBD5E1" } },
-            right: { style: "thin", color: { rgb: "CBD5E1" } }
-        };
+            let range = XLSX.utils.decode_range(ws['!ref']);
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                let rType = rowTypes[R];
+                let bgColor = rowColors[R];
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    let addr = XLSX.utils.encode_cell({ r: R, c: C });
+                    if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+                    let cell = ws[addr];
 
-        let range = XLSX.utils.decode_range(ws['!ref']);
-        for (let R = range.s.r; R <= range.e.r; ++R) {
-            let rType = rowTypes[R];
-            let bgColor = rowColors[R];
-            for (let C = range.s.c; C <= range.e.c; ++C) {
-                let addr = XLSX.utils.encode_cell({ r: R, c: C });
-                if (!ws[addr]) ws[addr] = { t: 's', v: '' };
-                let cell = ws[addr];
-
-                if (rType === 'company_banner') {
-                    cell.s = {
-                        fill: { fgColor: { rgb: "FFFFFF" } },
-                        font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "C00000" } },
-                        alignment: { horizontal: "left", vertical: "center", wrapText: true, indent: 1 },
-                        border: { top: { style: "thin", color: { rgb: "CBD5E1" } }, bottom: { style: "medium", color: { rgb: "C00000" } }, left: { style: "thin", color: { rgb: "CBD5E1" } }, right: { style: "thin", color: { rgb: "CBD5E1" } } }
-                    };
-                } else if (rType === 'header') {
-                    cell.s = {
-                        fill: { fgColor: { rgb: "0D6EFD" } },
-                        font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
-                        alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                        border: borderAll
-                    };
-                } else if (rType === 'group') {
-                    cell.s = {
-                        fill: { fgColor: { rgb: "FFFF00" } },
-                        font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "000000" } },
-                        alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                        border: borderAll
-                    };
-                } else {
-                    let isPriceCol = (C === 2 || C === 3) && typeof cell.v === 'number';
-                    let isStockText = (C === 4 && cell.v === 'CÒN HÀNG');
-                    let isStockNum = (C === 4 && typeof cell.v === 'number');
-                    cell.s = {
-                        fill: { fgColor: { rgb: bgColor } },
-                        font: { name: "Segoe UI", sz: 10, bold: isStockText, color: { rgb: isStockText ? "15803D" : "0F172A" } },
-                        alignment: { horizontal: (isStockText ? "center" : (isPriceCol || isStockNum ? "right" : "left")), vertical: "center", wrapText: true },
-                        border: borderAll
-                    };
-                    if (isPriceCol || isStockNum) cell.z = "#,##0";
+                    if (rType === 'company_banner') {
+                        cell.s = {
+                            fill: { fgColor: { rgb: "FFFFFF" } },
+                            font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "C00000" } },
+                            alignment: { horizontal: "left", vertical: "center", wrapText: true, indent: 1 },
+                            border: { top: { style: "thin", color: { rgb: "CBD5E1" } }, bottom: { style: "medium", color: { rgb: "C00000" } }, left: { style: "thin", color: { rgb: "CBD5E1" } }, right: { style: "thin", color: { rgb: "CBD5E1" } } }
+                        };
+                    } else if (rType === 'header') {
+                        cell.s = {
+                            fill: { fgColor: { rgb: "0D6EFD" } },
+                            font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+                            alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                            border: borderAll
+                        };
+                    } else if (rType === 'group') {
+                        cell.s = {
+                            fill: { fgColor: { rgb: "FFFF00" } },
+                            font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "000000" } },
+                            alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                            border: borderAll
+                        };
+                    } else {
+                        let isPrice = priceCols.includes(C) && typeof cell.v === 'number';
+                        let isStockText = (C === stockCol && cell.v === 'CÒN HÀNG');
+                        let isStockNum = (C === stockCol && typeof cell.v === 'number');
+                        cell.s = {
+                            fill: { fgColor: { rgb: bgColor } },
+                            font: { name: "Segoe UI", sz: 10, bold: isStockText, color: { rgb: isStockText ? "15803D" : "0F172A" } },
+                            alignment: { horizontal: (isStockText ? "center" : (isPrice || isStockNum ? "right" : "left")), vertical: "center", wrapText: true },
+                            border: borderAll
+                        };
+                        if (isPrice || isStockNum) cell.z = "#,##0";
+                    }
                 }
             }
-        }
+            return ws;
+        };
 
         let wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "FILE_TONG_HOP");
+        if (mainRows.length > 2) {
+            let wsMain = buildStyledSheet(mainRows, mainTypes, mainColors, [28, 75, 18, 14], [2], 3);
+            XLSX.utils.book_append_sheet(wb, wsMain, "LAPTOP_PC");
+        }
+        if (lcdRows.length > 2) {
+            let wsLcd = buildStyledSheet(lcdRows, lcdTypes, lcdColors, [28, 70, 16, 16, 14], [2, 3], 4);
+            XLSX.utils.book_append_sheet(wb, wsLcd, "MAN_HINH");
+        }
+
         XLSX.writeFile(wb, `FILE_TONG_HOP_${new Date().toISOString().slice(0, 10)}.xlsx`);
         return;
     }
+
 
     
     // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột
