@@ -3107,19 +3107,33 @@ function toggleHideHetHang() {
         let cashNum = parseFloat(rawCash.replace(/[^\d]/g, ''));
         let creditNum = parseFloat(rawCredit.replace(/[^\d]/g, ''));
 
-        let cashStr = !isNaN(cashNum) && cashNum > 0 ? `💰 ${cashLabel}: ${cashNum.toLocaleString('vi-VN')} đ (Full VAT)` : '';
-        let creditStr = !isNaN(creditNum) && creditNum > 0 ? `💳 ${creditLabel}: ${creditNum.toLocaleString('vi-VN')} đ (Full VAT)` : '';
+        let cashStr = !isNaN(cashNum) && cashNum > 0
+            ? (currentMode === 'BANG_LEN_GIA'
+                ? `${cashLabel}: ${cashNum.toLocaleString('vi-VN')} Full VAT`
+                : `💰 ${cashLabel}: ${cashNum.toLocaleString('vi-VN')} đ (Full VAT)`)
+            : '';
+
+        let creditStr = !isNaN(creditNum) && creditNum > 0
+            ? (currentMode === 'BANG_LEN_GIA'
+                ? `${creditLabel}: ${creditNum.toLocaleString('vi-VN')} Full VAT`
+                : `💳 ${creditLabel}: ${creditNum.toLocaleString('vi-VN')} đ (Full VAT)`)
+            : '';
 
         let iconSymbol = '';
         let programLine = '';
 
-        if (statusUpper === 'GIẢM') iconSymbol = ' ⬇️ (GIẢM)';
-        else if (statusUpper === 'TĂNG') iconSymbol = ' ⬆️ (TĂNG)';
-        else if (statusUpper === 'NEW') iconSymbol = ' 💥 (NEW)';
-        else if (statusUpper === 'CHƯƠNG TRÌNH' || statusUpper === 'CTKM') iconSymbol = ' 🎁 (CHƯƠNG TRÌNH)';
-        else if (statusUpper.startsWith('CT:') || statusUpper.startsWith('CHƯƠNG TRÌNH:')) {
-            let programText = rawStatus.replace(/^(ct|chương trình)\s*:\s*/i, '').trim();
-            programLine = `🎁 CTKM: ${programText}\n`;
+        // Nếu đang ở tab BANG_LEN_GIA thì copy y hệt cột "GIÁ TRÊN ZALO (COPY)"
+        if (currentMode === 'BANG_LEN_GIA') {
+            iconSymbol = ' ✅ CÓ HÀNG SẴN';
+        } else {
+            if (statusUpper === 'GIẢM') iconSymbol = ' ⬇️ (GIẢM)';
+            else if (statusUpper === 'TĂNG') iconSymbol = ' ⬆️ (TĂNG)';
+            else if (statusUpper === 'NEW') iconSymbol = ' 💥 (NEW)';
+            else if (statusUpper === 'CHƯƠNG TRÌNH' || statusUpper === 'CTKM') iconSymbol = ' 🎁 (CHƯƠNG TRÌNH)';
+            else if (statusUpper.startsWith('CT:') || statusUpper.startsWith('CHƯƠNG TRÌNH:')) {
+                let programText = rawStatus.replace(/^(ct|chương trình)\s*:\s*/i, '').trim();
+                programLine = `🎁 CTKM: ${programText}\n`;
+            }
         }
 
         if (codeVal || descVal || cashStr || creditStr) {
@@ -3140,6 +3154,7 @@ function toggleHideHetHang() {
 
     fallbackCopyText(finalCopiedText, `✅ Đã copy thành công ${validCount} mã sản phẩm. Bạn có thể mở Zalo và dán (Ctrl+V) ngay!`);
 }
+
 
 
             // Xuất file PDF
