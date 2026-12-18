@@ -3406,7 +3406,7 @@ function exportFilteredQuotationXLSX() {
         if (up.includes('ASUS')) return 'DCFCE7';   // Xanh lá nhạt
         return 'FFFFFF';                            // Mặc định trắng
     };
-       // Xử lý riêng cho FILE_TONG_HOP: Tách 2 sheet chuyên nghiệp (LAPTOP_PC: 4 cột, MAN_HINH: 5 cột)
+    // Xử lý riêng cho FILE_TONG_HOP: Tách 3 sheet chuyên nghiệp (LAPTOP: 4 cột, PC: 4 cột, MAN_HINH: 5 cột)
     if (currentMode === 'FILE_TONG_HOP') {
         const companyBanner = "Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn";
 
@@ -3417,15 +3417,19 @@ function exportFilteredQuotationXLSX() {
             right: { style: "thin", color: { rgb: "CBD5E1" } }
         };
 
-        const mainRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]];
-        const mainTypes = ['company_banner', 'header'];
-        const mainColors = ['FFFFFF', '0D6EFD'];
+        const laptopRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]];
+        const laptopTypes = ['company_banner', 'header'];
+        const laptopColors = ['FFFFFF', '0D6EFD'];
+
+        const pcRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]];
+        const pcTypes = ['company_banner', 'header'];
+        const pcColors = ['FFFFFF', '0D6EFD'];
 
         const lcdRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]];
         const lcdTypes = ['company_banner', 'header'];
         const lcdColors = ['FFFFFF', '0D6EFD'];
 
-        let isInLcdSection = false;
+        let currentSection = 'LAPTOP'; // Mặc định bắt đầu là LAPTOP
 
         activeRows.forEach(row => {
             let code = String(row.col_2 || '').trim();
@@ -3437,25 +3441,56 @@ function exportFilteredQuotationXLSX() {
             let checkText = (code + ' ' + name + ' ' + valE).toUpperCase();
             if (!code && !name && String(valE).trim() === '' && String(valF).trim() === '' && String(valG).trim() === '') return;
 
+            // Nhận diện dòng tiêu đề nhóm để chuyển mục
             let isGroupRow = checkText.includes('KTB') || (code === '' && name !== '' && valF === '' && valG === '');
             if (isGroupRow) {
-                if (checkText.includes('MÀN HÌNH') || checkText.includes('LCD')) {
-                    isInLcdSection = true;
+                if (checkText.includes('MÀN HÌNH') || checkText.includes('LCD') || checkText.includes('MONITOR')) {
+                    currentSection = 'LCD';
                     lcdRows.push([code || name, name, valE, valF, valG]);
                     lcdTypes.push('group');
                     lcdColors.push('FFFF00');
+                } else if (checkText.includes('PC') || checkText.includes('ĐỂ BÀN') || checkText.includes('DESKTOP') || checkText.includes('AIO')) {
+                    currentSection = 'PC';
+                    pcRows.push([code || name, name, valE, valF]);
+                    pcTypes.push('group');
+                    pcColors.push('FFFF00');
+                } else if (checkText.includes('LAPTOP') || checkText.includes('XÁCH TAY') || checkText.includes('NOTEBOOK')) {
+                    currentSection = 'LAPTOP';
+                    laptopRows.push([code || name, name, valE, valF]);
+                    laptopTypes.push('group');
+                    laptopColors.push('FFFF00');
                 } else {
-                    mainRows.push([code || name, name, valE, valF]);
-                    mainTypes.push('group');
-                    mainColors.push('FFFF00');
+                    if (currentSection === 'LCD') {
+                        lcdRows.push([code || name, name, valE, valF, valG]);
+                        lcdTypes.push('group');
+                        lcdColors.push('FFFF00');
+                    } else if (currentSection === 'PC') {
+                        pcRows.push([code || name, name, valE, valF]);
+                        pcTypes.push('group');
+                        pcColors.push('FFFF00');
+                    } else {
+                        laptopRows.push([code || name, name, valE, valF]);
+                        laptopTypes.push('group');
+                        laptopColors.push('FFFF00');
+                    }
                 }
                 return;
+            }
+
+            // Tự động phân loại lại theo nội dung tên sản phẩm phòng trường hợp lọc mất dòng tiêu đề nhóm
+            let targetSection = currentSection;
+            if (checkText.includes('MÀN HÌNH') || checkText.includes('LCD')) {
+                targetSection = 'LCD';
+            } else if (checkText.includes('MÁY TÍNH ĐỂ BÀN') || checkText.includes('DESKTOP') || checkText.includes('THINKCENTRE') || checkText.includes('OPTIPLEX') || checkText.includes('PRODESK')) {
+                targetSection = 'PC';
+            } else if (checkText.includes('MÁY TÍNH XÁCH TAY') || checkText.includes('LAPTOP') || checkText.includes('NOTEBOOK')) {
+                targetSection = 'LAPTOP';
             }
 
             let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
             let brandBg = getBrandColor(code + ' ' + name);
 
-            if (isInLcdSection) {
+            if (targetSection === 'LCD') {
                 let priceQty5 = Number(String(valF).replace(/[^\d.-]/g, ''));
                 let stockNum = Number(String(valG).replace(/[^\d.-]/g, ''));
                 let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (valG !== '' && !isNaN(stockNum) ? stockNum : valG);
@@ -3469,18 +3504,30 @@ function exportFilteredQuotationXLSX() {
                 ]);
                 lcdTypes.push('data');
                 lcdColors.push(brandBg);
-            } else {
+            } else if (targetSection === 'PC') {
                 let stockNum = Number(String(valF).replace(/[^\d.-]/g, ''));
                 let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (valF !== '' && !isNaN(stockNum) ? stockNum : valF);
 
-                mainRows.push([
+                pcRows.push([
                     code,
                     name,
                     !isNaN(priceMain) && valE !== '' ? priceMain : valE,
                     stockDisplay
                 ]);
-                mainTypes.push('data');
-                mainColors.push(brandBg);
+                pcTypes.push('data');
+                pcColors.push(brandBg);
+            } else {
+                let stockNum = Number(String(valF).replace(/[^\d.-]/g, ''));
+                let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (valF !== '' && !isNaN(stockNum) ? stockNum : valF);
+
+                laptopRows.push([
+                    code,
+                    name,
+                    !isNaN(priceMain) && valE !== '' ? priceMain : valE,
+                    stockDisplay
+                ]);
+                laptopTypes.push('data');
+                laptopColors.push(brandBg);
             }
         });
 
@@ -3540,9 +3587,13 @@ function exportFilteredQuotationXLSX() {
         };
 
         let wb = XLSX.utils.book_new();
-        if (mainRows.length > 2) {
-            let wsMain = buildStyledSheet(mainRows, mainTypes, mainColors, [28, 75, 18, 14], [2], 3);
-            XLSX.utils.book_append_sheet(wb, wsMain, "LAPTOP_PC");
+        if (laptopRows.length > 2) {
+            let wsLaptop = buildStyledSheet(laptopRows, laptopTypes, laptopColors, [28, 75, 18, 14], [2], 3);
+            XLSX.utils.book_append_sheet(wb, wsLaptop, "LAPTOP");
+        }
+        if (pcRows.length > 2) {
+            let wsPc = buildStyledSheet(pcRows, pcTypes, pcColors, [28, 75, 18, 14], [2], 3);
+            XLSX.utils.book_append_sheet(wb, wsPc, "PC");
         }
         if (lcdRows.length > 2) {
             let wsLcd = buildStyledSheet(lcdRows, lcdTypes, lcdColors, [28, 70, 16, 16, 14], [2, 3], 4);
@@ -3552,7 +3603,6 @@ function exportFilteredQuotationXLSX() {
         XLSX.writeFile(wb, `FILE_TONG_HOP_${new Date().toISOString().slice(0, 10)}.xlsx`);
         return;
     }
-
 
     
     // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột
