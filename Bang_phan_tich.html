@@ -2575,7 +2575,67 @@ function formatBaoCaoSoDualYearCell(rawVal) {
          if (rawData && rawData.length > 0) {
              rowsToProcess = (currentMode === 'BAO_CAO_SO') ? rawData.slice(2) : rawData.slice(1);
          }
+        / ==========================================================
+        // THÊM CỘT "GIÁ TRÊN ZALO" Ở CUỐI BẢNG (KHÔNG ẢNH HƯỞNG SHEET)
+        // ==========================================================
+        if (currentMode === 'BANG_LEN_GIA') {
+            columnsConfig.push({
+                title: "GIÁ TRÊN ZALO (COPY)",
+                field: "_zaloPreviewEnd",
+                width: 480,
+                minWidth: 320,
+                headerSort: false,
+                formatter: function(cell) {
+                    let rowData = cell.getRow().getData();
+                    let isMonitor = isMonitorRow(rowData);
+                    let cashLabel = isMonitor ? 'Giá' : 'Giá tiền mặt';
+                    let creditLabel = isMonitor ? 'Giá SL>5' : 'Giá';
 
+                    let codeVal = idxCodeCol !== -1 ? String(rowData["col_" + idxCodeCol] || '').trim() : '';
+                    let descVal = idxDescCol !== -1 ? String(rowData["col_" + idxDescCol] || '').trim() : '';
+
+                    let rawCash = idxCashCol !== -1 ? String(rowData["col_" + idxCashCol] || '').trim() : '';
+                    let rawCredit = idxCreditCol !== -1 ? String(rowData["col_" + idxCreditCol] || '').trim() : '';
+
+                    let statusColIdx = activeCols.findIndex(c => c.label.trim().toUpperCase() === 'TÌNH TRẠNG');
+                    let rawStatus = statusColIdx !== -1 ? String(rowData["col_" + statusColIdx] || '').trim() : '';
+                    let statusUpper = rawStatus.toUpperCase();
+
+                    let cashNum = parseFloat(rawCash.replace(/[^\d]/g, ''));
+                    let creditNum = parseFloat(rawCredit.replace(/[^\d]/g, ''));
+
+                    let cashStr = !isNaN(cashNum) ? `${cashLabel}: ${cashNum.toLocaleString('vi-VN')} Full VAT` : '';
+                    let creditStr = !isNaN(creditNum) ? `${creditLabel}: ${creditNum.toLocaleString('vi-VN')} Full VAT` : '';
+
+                    let iconSymbol = '';
+                    let programLine = '';
+
+                    if (statusUpper === 'GIẢM') {
+                        iconSymbol = ' ⬇️';
+                    } else if (statusUpper === 'TĂNG') {
+                        iconSymbol = ' ⬆️';
+                    } else if (statusUpper === 'NEW') {
+                        iconSymbol = ' 💥';
+                    } else if (statusUpper === 'CHƯƠNG TRÌNH' || statusUpper === 'CTKM') {
+                        iconSymbol = ' 🎁 (CHƯƠNG TRÌNH)';
+                    } else if (statusUpper.startsWith('CT:') || statusUpper.startsWith('CHƯƠNG TRÌNH:')) {
+                        let programText = rawStatus.replace(/^(ct|chương trình)\s*:\s*/i, '').trim();
+                        programLine = `<div class="text-primary fw-bold mt-1">🎁 CTKM: ${programText}</div>`;
+                    }
+
+                    if (!codeVal && !descVal && !cashStr && !creditStr) return '';
+
+                    return `<div class="zalo-price-box">
+                        <div class="fw-bold mb-1">📌 Mã SP: ${codeVal}</div>
+                        <div class="mb-2">${descVal}</div>
+                        ${cashStr ? `<div>${cashStr}</div>` : ''}
+                        ${creditStr ? `<div>${creditStr}${iconSymbol}</div>` : ''}
+                        ${programLine}
+                    </div>`;
+                }
+            });
+        }
+        // THÊM CỘT "GIÁ TRÊN ZALO" Ở CUỐI BẢNG (KHÔNG ẢNH HƯỞNG SHEET)
         checkMissingTonKhoItems(rowsToProcess);
         checkNppConsignmentItems(rowsToProcess);
 
