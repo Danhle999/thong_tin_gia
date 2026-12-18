@@ -3430,9 +3430,21 @@ function exportFilteredQuotationXLSX() {
 
         exportedColEntries.forEach(({ col: c, idx }) => {
             let val = row["col_" + idx] ?? '';
+            const colLabelUpper = (c && c.label ? c.label : '').trim().toUpperCase();
+            const isStockCol = colLabelUpper.includes('TỒN KHO') || colLabelUpper.includes('SL TỒN');
+
             if (!isGroupRow && c && c.numeric && val !== '') {
                 let numVal = Number(String(val).replace(/[^\d.-]/g, ''));
-                formattedRow.push(!isNaN(numVal) ? numVal : val);
+                if (!isNaN(numVal)) {
+                    // Nếu là cột Tồn kho và số lượng > 10 thì xuất chữ "CÒN HÀNG"
+                    if (isStockCol && numVal > 10) {
+                        formattedRow.push('CÒN HÀNG');
+                    } else {
+                        formattedRow.push(numVal);
+                    }
+                } else {
+                    formattedRow.push(val);
+                }
             } else if (!isGroupRow && c && c.date && val) {
                 let d = new Date(val);
                 formattedRow.push(!isNaN(d.getTime()) ? d.toLocaleDateString('vi-VN') : val);
@@ -3441,10 +3453,6 @@ function exportFilteredQuotationXLSX() {
             }
         });
 
-        aoaData.push(formattedRow);
-        rowTypes.push(isGroupRow ? 'group' : 'normal');
-        rowColors.push(isGroupRow ? 'FFFF00' : getBrandColor(rowValues.join(' ')));
-    });
 
     let ws = XLSX.utils.aoa_to_sheet(aoaData);
 
@@ -3506,15 +3514,18 @@ function exportFilteredQuotationXLSX() {
                     alignment: { horizontal: "center", vertical: "center", wrapText: true },
                     border: borderAll
                 };
-            } else {
+             } else {
                 let isNumeric = colConfig && colConfig.numeric && typeof cell.v === 'number';
                 let isDate = colConfig && colConfig.date;
 
+                let isStockCol = colConfig && (colConfig.label || '').trim().toUpperCase().includes('TỒN');
+                let isStockText = isStockCol && cell.v === 'CÒN HÀNG';
+
                 cell.s = {
                     fill: { fgColor: { rgb: bgColor } },
-                    font: { name: "Segoe UI", sz: 10, color: { rgb: "0F172A" } },
+                    font: { name: "Segoe UI", sz: 10, bold: isStockText, color: { rgb: isStockText ? "15803D" : "0F172A" } },
                     alignment: {
-                        horizontal: isNumeric ? "right" : (isDate ? "center" : "left"),
+                        horizontal: isStockText ? "center" : (isNumeric ? "right" : (isDate ? "center" : "left")),
                         vertical: "center",
                         wrapText: true
                     },
