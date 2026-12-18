@@ -2609,18 +2609,9 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     let iconSymbol = '';
                     let programLine = '';
 
-                    if (statusUpper === 'GIẢM') {
-                        iconSymbol = ' ⬇️';
-                    } else if (statusUpper === 'TĂNG') {
-                        iconSymbol = ' ⬆️';
-                    } else if (statusUpper === 'NEW') {
-                        iconSymbol = ' 💥';
-                    } else if (statusUpper === 'CHƯƠNG TRÌNH' || statusUpper === 'CTKM') {
-                        iconSymbol = ' 🎁 (CHƯƠNG TRÌNH)';
-                    } else if (statusUpper.startsWith('CT:') || statusUpper.startsWith('CHƯƠNG TRÌNH:')) {
-                        let programText = rawStatus.replace(/^(ct|chương trình)\s*:\s*/i, '').trim();
-                        programLine = `<div class="text-primary fw-bold mt-1">🎁 CTKM: ${programText}</div>`;
-                    }
+                    let iconSymbol = ' ✅ CÓ HÀNG SẴN';
+                    let programLine = '';
+
 
                     if (!codeVal && !descVal && !cashStr && !creditStr) return '';
 
