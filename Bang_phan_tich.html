@@ -3453,6 +3453,13 @@ function exportFilteredQuotationXLSX() {
             }
         });
 
+        // 👇 BỔ SUNG LẠI ĐOẠN BỊ THIẾU NÀY:
+        aoaData.push(formattedRow);
+        rowTypes.push(isGroupRow ? 'group' : 'data');
+        rowColors.push(isGroupRow ? 'FFFF00' : getBrandColor(rowValues.join(' ')));
+    }); // 👈 Dấu đóng vòng lặp activeRows.forEach(...) bị thiếu
+
+
 
     let ws = XLSX.utils.aoa_to_sheet(aoaData);
 
