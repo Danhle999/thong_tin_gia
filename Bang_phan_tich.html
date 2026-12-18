@@ -1073,6 +1073,7 @@
             { label: 'Mã part', code: true, width: 300 },
             { label: 'TÊN SẢN PHẨM', desc: true, width: 920 },
             { label: 'GIÁ FULL VAT', numeric: true },
+            { label: 'GIÁ SL > 5 / TỒN', numeric: true },
             { label: 'Tồn kho', numeric: true }
         ],
         'BAO_CAO_SO': [
@@ -3405,7 +3406,119 @@ function exportFilteredQuotationXLSX() {
         if (up.includes('ASUS')) return 'DCFCE7';   // Xanh lá nhạt
         return 'FFFFFF';                            // Mặc định trắng
     };
+        // Xử lý riêng cho FILE_TONG_HOP có phần MÀN HÌNH KTB (thêm cột GIÁ SL > 5, TỒN KHO đẩy sang cột G)
+    if (currentMode === 'FILE_TONG_HOP') {
+        let aoaData = [
+            ["Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn"],
+            ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT / GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]
+        ];
+        let rowTypes = ['company_banner', 'header'];
+        let rowColors = ['FFFFFF', '0D6EFD'];
+        let isInLcdSection = false;
 
+        activeRows.forEach(row => {
+            let code = String(row.col_2 || '').trim();
+            let name = String(row.col_3 || '').trim();
+            let valE = row.col_4 ?? '';
+            let valF = row.col_5 ?? '';
+            let valG = row.col_6 ?? '';
+
+            let checkText = (code + ' ' + name + ' ' + valE).toUpperCase();
+            if (!code && !name && String(valE).trim() === '' && String(valF).trim() === '' && String(valG).trim() === '') return;
+
+            // Nhận diện dòng tiêu đề nhóm
+            let isGroupRow = checkText.includes('KTB') || (code === '' && name !== '' && valF === '' && valG === '');
+            if (isGroupRow) {
+                if (checkText.includes('MÀN HÌNH') || checkText.includes('LCD')) isInLcdSection = true;
+                aoaData.push([code || name, name, valE, valF, valG]);
+                rowTypes.push('group');
+                rowColors.push('FFFF00');
+                return;
+            }
+
+            let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
+            let priceQty5 = isInLcdSection ? Number(String(valF).replace(/[^\d.-]/g, '')) : '';
+            let stockRaw = isInLcdSection ? valG : valF;
+            let stockNum = Number(String(stockRaw).replace(/[^\d.-]/g, ''));
+            let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (stockRaw !== '' && !isNaN(stockNum) ? stockNum : stockRaw);
+
+            aoaData.push([
+                code,
+                name,
+                !isNaN(priceMain) && valE !== '' ? priceMain : valE,
+                (isInLcdSection && !isNaN(priceQty5) && valF !== '') ? priceQty5 : '',
+                stockDisplay
+            ]);
+            rowTypes.push('data');
+            rowColors.push(getBrandColor(code + ' ' + name));
+        });
+
+        let ws = XLSX.utils.aoa_to_sheet(aoaData);
+        ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+        ws['!cols'] = [{ wch: 28 }, { wch: 70 }, { wch: 18 }, { wch: 16 }, { wch: 14 }];
+        ws['!rows'] = rowTypes.map(t => ({
+            hpt: t === 'company_banner' ? 75 : (t === 'header' ? 30 : (t === 'group' ? 28 : 42))
+        }));
+
+        const borderAll = {
+            top: { style: "thin", color: { rgb: "CBD5E1" } },
+            bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+            left: { style: "thin", color: { rgb: "CBD5E1" } },
+            right: { style: "thin", color: { rgb: "CBD5E1" } }
+        };
+
+        let range = XLSX.utils.decode_range(ws['!ref']);
+        for (let R = range.s.r; R <= range.e.r; ++R) {
+            let rType = rowTypes[R];
+            let bgColor = rowColors[R];
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+                let addr = XLSX.utils.encode_cell({ r: R, c: C });
+                if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+                let cell = ws[addr];
+
+                if (rType === 'company_banner') {
+                    cell.s = {
+                        fill: { fgColor: { rgb: "FFFFFF" } },
+                        font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "C00000" } },
+                        alignment: { horizontal: "left", vertical: "center", wrapText: true, indent: 1 },
+                        border: { top: { style: "thin", color: { rgb: "CBD5E1" } }, bottom: { style: "medium", color: { rgb: "C00000" } }, left: { style: "thin", color: { rgb: "CBD5E1" } }, right: { style: "thin", color: { rgb: "CBD5E1" } } }
+                    };
+                } else if (rType === 'header') {
+                    cell.s = {
+                        fill: { fgColor: { rgb: "0D6EFD" } },
+                        font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+                        alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                        border: borderAll
+                    };
+                } else if (rType === 'group') {
+                    cell.s = {
+                        fill: { fgColor: { rgb: "FFFF00" } },
+                        font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "000000" } },
+                        alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                        border: borderAll
+                    };
+                } else {
+                    let isPriceCol = (C === 2 || C === 3) && typeof cell.v === 'number';
+                    let isStockText = (C === 4 && cell.v === 'CÒN HÀNG');
+                    let isStockNum = (C === 4 && typeof cell.v === 'number');
+                    cell.s = {
+                        fill: { fgColor: { rgb: bgColor } },
+                        font: { name: "Segoe UI", sz: 10, bold: isStockText, color: { rgb: isStockText ? "15803D" : "0F172A" } },
+                        alignment: { horizontal: (isStockText ? "center" : (isPriceCol || isStockNum ? "right" : "left")), vertical: "center", wrapText: true },
+                        border: borderAll
+                    };
+                    if (isPriceCol || isStockNum) cell.z = "#,##0";
+                }
+            }
+        }
+
+        let wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "FILE_TONG_HOP");
+        XLSX.writeFile(wb, `FILE_TONG_HOP_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        return;
+    }
+
+    
     // Dòng 1: Thông tin công ty | Dòng 2: Tiêu đề cột
     let aoaData = [
         ["Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn"],
