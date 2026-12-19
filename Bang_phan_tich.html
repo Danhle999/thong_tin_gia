@@ -3388,7 +3388,6 @@ function exportFilteredQuotationExcel() {
     URL.revokeObjectURL(url);
 }
 
-// exportFilteredQuotationXLSX() xử lý file excel xlsx
 function exportFilteredQuotationXLSX() {
     if (!table) return;
     let activeRows = table.getData("active");
@@ -3406,7 +3405,7 @@ function exportFilteredQuotationXLSX() {
         right: { style: "thin", color: { rgb: "CBD5E1" } }
     };
 
-    // Hàm nhận diện hãng dựa vào nội dung dòng (Mã part + Tên sản phẩm)
+    // Hàm nhận diện hãng để tô màu nền dòng
     const getBrandColor = (rowText) => {
         const up = String(rowText || '').toUpperCase();
         if (up.includes('DELL')) return 'E0F2FE';   // Xanh dương nhạt
@@ -3416,122 +3415,118 @@ function exportFilteredQuotationXLSX() {
         return 'FFFFFF';                            // Mặc định trắng
     };
 
-    // Áp dụng chung cho FILE_TONG_HOP và 4 bảng báo giá DELL, HP, LENOVO, ASUS
-    // Tách 3 sheet: LAPTOP (4 cột - bỏ GIÁ SL > 5), PC (4 cột - bỏ GIÁ SL > 5), MAN_HINH (5 cột)
-    const multiSheetModes = ['FILE_TONG_HOP', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS','BANG_GIA_AIO', 'BANG_GIA_MAY_IN', 'BANG_GIA_LINH_KIEN'];
+    // Các tab xuất tổng hợp tách 5 sheet: LAPTOP, PC, AIO, MAN_HINH, MAY_IN_SCAN
+    const multiSheetModes = [
+        'FILE_TONG_HOP',
+        'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS',
+        'BANG_GIA_AIO', 'BANG_GIA_MAY_IN_SCAN'
+    ];
+
     if (multiSheetModes.includes(currentMode)) {
-        const laptopRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]];
-        const laptopTypes = ['company_banner', 'header'];
-        const laptopColors = ['FFFFFF', '0D6EFD'];
+        const initSheet = (headers) => ({
+            rows: [[companyBanner], headers],
+            types: ['company_banner', 'header'],
+            colors: ['FFFFFF', '0D6EFD']
+        });
 
-        const pcRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]];
-        const pcTypes = ['company_banner', 'header'];
-        const pcColors = ['FFFFFF', '0D6EFD'];
+        const sheets = {
+            LAPTOP: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
+            PC: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
+            AIO: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
+            LCD: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]),
+            MAY_IN_SCAN: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"])
+        };
 
-        const lcdRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]];
-        const lcdTypes = ['company_banner', 'header'];
-        const lcdColors = ['FFFFFF', '0D6EFD'];
-
+        // Chọn mục mặc định theo tab đang mở
         let currentSection = 'LAPTOP';
+        if (currentMode === 'BANG_GIA_AIO') currentSection = 'AIO';
+        else if (currentMode === 'BANG_GIA_MAY_IN_SCAN') currentSection = 'MAY_IN_SCAN';
+
+        // Hàm nhận diện nhóm sản phẩm từ chuỗi văn bản
+        const detectSection = (txt) => {
+            const up = String(txt || '').toUpperCase();
+            if (up.includes('MÁY IN') || up.includes('PRINTER') || up.includes('SCAN') || up.includes('SCANJET') || up.includes('LASERJET') || up.includes('MÁY QUÉT')) {
+                return 'MAY_IN_SCAN';
+            }
+            if (up.includes('AIO') || up.includes('ALL-IN-ONE') || up.includes('ALL IN ONE')) {
+                return 'AIO';
+            }
+            if (up.includes('MÀN HÌNH') || up.includes('LCD') || up.includes('MONITOR')) {
+                return 'LCD';
+            }
+            if (up.includes('PC') || up.includes('ĐỂ BÀN') || up.includes('DESKTOP') || up.includes('THINKCENTRE') || up.includes('OPTIPLEX') || up.includes('PRODESK')) {
+                return 'PC';
+            }
+            if (up.includes('LAPTOP') || up.includes('XÁCH TAY') || up.includes('NOTEBOOK')) {
+                return 'LAPTOP';
+            }
+            return null;
+        };
 
         activeRows.forEach(row => {
             let code = String(row.col_2 || '').trim();
             let name = String(row.col_3 || '').trim();
             let valE = row.col_4 ?? ''; // GIÁ FULL VAT
-            let valF = row.col_5 ?? ''; // GIÁ SL > 5 (chỉ dùng cho MAN_HINH)
-            let valG = row.col_6 ?? ''; // Tồn kho
+            // Tab BANG_GIA_MAY_IN_SCAN chỉ có 6 cột (tồn kho ở col_5, không có GIÁ SL > 5)
+            let is6ColMode = (currentMode === 'BANG_GIA_MAY_IN_SCAN');
+            let valF = is6ColMode ? '' : (row.col_5 ?? ''); // GIÁ SL > 5
+            let valG = is6ColMode ? (row.col_5 ?? '') : (row.col_6 ?? ''); // Tồn kho
 
             let checkText = (code + ' ' + name + ' ' + valE).toUpperCase();
             if (!code && !name && String(valE).trim() === '' && String(valF).trim() === '' && String(valG).trim() === '') return;
 
-            // Nhận diện dòng tiêu đề nhóm để chuyển mục
+            // Nhận diện dòng tiêu đề nhóm
             let isGroupRow = checkText.includes('KTB') || (code === '' && name !== '' && String(valF).trim() === '' && String(valG).trim() === '');
             if (isGroupRow) {
-                if (checkText.includes('MÀN HÌNH') || checkText.includes('LCD') || checkText.includes('MONITOR')) {
-                    currentSection = 'LCD';
-                    lcdRows.push([code || name, name, valE, valF, valG]);
-                    lcdTypes.push('group');
-                    lcdColors.push('FFFF00');
-                } else if (checkText.includes('PC') || checkText.includes('ĐỂ BÀN') || checkText.includes('DESKTOP') || checkText.includes('AIO')) {
-                    currentSection = 'PC';
-                    pcRows.push([code || name, name, valE, valG]);
-                    pcTypes.push('group');
-                    pcColors.push('FFFF00');
-                } else if (checkText.includes('LAPTOP') || checkText.includes('XÁCH TAY') || checkText.includes('NOTEBOOK')) {
-                    currentSection = 'LAPTOP';
-                    laptopRows.push([code || name, name, valE, valG]);
-                    laptopTypes.push('group');
-                    laptopColors.push('FFFF00');
+                let detected = detectSection(checkText);
+                if (detected) currentSection = detected;
+
+                const s = sheets[currentSection];
+                if (currentSection === 'LCD') {
+                    s.rows.push([code || name, name, valE, valF, valG]);
                 } else {
-                    if (currentSection === 'LCD') {
-                        lcdRows.push([code || name, name, valE, valF, valG]);
-                        lcdTypes.push('group');
-                        lcdColors.push('FFFF00');
-                    } else if (currentSection === 'PC') {
-                        pcRows.push([code || name, name, valE, valG]);
-                        pcTypes.push('group');
-                        pcColors.push('FFFF00');
-                    } else {
-                        laptopRows.push([code || name, name, valE, valG]);
-                        laptopTypes.push('group');
-                        laptopColors.push('FFFF00');
-                    }
+                    s.rows.push([code || name, name, valE, valG]);
                 }
+                s.types.push('group');
+                s.colors.push('FFFF00');
                 return;
             }
 
-            // Tự động phân loại lại theo tên sản phẩm phòng trường hợp lọc mất dòng tiêu đề nhóm
-            let targetSection = currentSection;
-            if (checkText.includes('MÀN HÌNH') || checkText.includes('LCD') || checkText.includes('MONITOR')) {
-                targetSection = 'LCD';
-            } else if (checkText.includes('MÁY TÍNH ĐỂ BÀN') || checkText.includes('DESKTOP') || checkText.includes('THINKCENTRE') || checkText.includes('OPTIPLEX') || checkText.includes('PRODESK')) {
-                targetSection = 'PC';
-            } else if (checkText.includes('MÁY TÍNH XÁCH TAY') || checkText.includes('LAPTOP') || checkText.includes('NOTEBOOK')) {
-                targetSection = 'LAPTOP';
-            }
+            // Tự động phân loại lại theo tên/mã sản phẩm để không bị lọt nhầm sheet
+            let targetSection = detectSection(code + ' ' + name) || currentSection;
 
             let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
             let stockNum = Number(String(valG).replace(/[^\d.-]/g, ''));
             let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (valG !== '' && !isNaN(stockNum) ? stockNum : valG);
             let brandBg = getBrandColor(code + ' ' + name);
 
+            const targetSheet = sheets[targetSection];
             if (targetSection === 'LCD') {
                 let priceQty5 = Number(String(valF).replace(/[^\d.-]/g, ''));
-                lcdRows.push([
+                targetSheet.rows.push([
                     code,
                     name,
                     !isNaN(priceMain) && valE !== '' ? priceMain : valE,
                     !isNaN(priceQty5) && valF !== '' ? priceQty5 : valF,
                     stockDisplay
                 ]);
-                lcdTypes.push('data');
-                lcdColors.push(brandBg);
-            } else if (targetSection === 'PC') {
-                pcRows.push([
-                    code,
-                    name,
-                    !isNaN(priceMain) && valE !== '' ? priceMain : valE,
-                    stockDisplay
-                ]);
-                pcTypes.push('data');
-                pcColors.push(brandBg);
             } else {
-                laptopRows.push([
+                targetSheet.rows.push([
                     code,
                     name,
                     !isNaN(priceMain) && valE !== '' ? priceMain : valE,
                     stockDisplay
                 ]);
-                laptopTypes.push('data');
-                laptopColors.push(brandBg);
             }
+            targetSheet.types.push('data');
+            targetSheet.colors.push(brandBg);
         });
 
-        const buildStyledSheet = (aoa, rowTypes, rowColors, colWidths, priceCols, stockCol) => {
+        const buildStyledSheet = (sheetObj, colWidths, priceCols, stockCol) => {
+            const { rows: aoa, types: rowTypes, colors: rowColors } = sheetObj;
             let ws = XLSX.utils.aoa_to_sheet(aoa);
             ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colWidths.length - 1 } }];
             ws['!cols'] = colWidths.map(w => ({ wch: w }));
-            // Chiều cao dòng rộng thoáng
             ws['!rows'] = rowTypes.map(t => ({
                 hpt: t === 'company_banner' ? 85 : (t === 'header' ? 38 : (t === 'group' ? 34 : 58))
             }));
@@ -3589,29 +3584,32 @@ function exportFilteredQuotationXLSX() {
         };
 
         let wb = XLSX.utils.book_new();
-        if (laptopRows.length > 2) {
-            let wsLaptop = buildStyledSheet(laptopRows, laptopTypes, laptopColors, [28, 75, 18, 14], [2], 3);
-            XLSX.utils.book_append_sheet(wb, wsLaptop, "LAPTOP");
+        if (sheets.LAPTOP.rows.length > 2) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LAPTOP, [28, 75, 18, 14], [2], 3), "LAPTOP");
         }
-        if (pcRows.length > 2) {
-            let wsPc = buildStyledSheet(pcRows, pcTypes, pcColors, [28, 75, 18, 14], [2], 3);
-            XLSX.utils.book_append_sheet(wb, wsPc, "PC");
+        if (sheets.PC.rows.length > 2) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.PC, [28, 75, 18, 14], [2], 3), "PC");
         }
-        if (lcdRows.length > 2) {
-            let wsLcd = buildStyledSheet(lcdRows, lcdTypes, lcdColors, [28, 70, 16, 16, 14], [2, 3], 4);
-            XLSX.utils.book_append_sheet(wb, wsLcd, "MAN_HINH");
+        if (sheets.AIO.rows.length > 2) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.AIO, [28, 75, 18, 14], [2], 3), "AIO");
+        }
+        if (sheets.LCD.rows.length > 2) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LCD, [28, 70, 16, 16, 14], [2, 3], 4), "MAN_HINH");
+        }
+        if (sheets.MAY_IN_SCAN.rows.length > 2) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.MAY_IN_SCAN, [28, 75, 18, 14], [2], 3), "MAY_IN_SCAN");
         }
 
         XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
         return;
     }
 
-    // Các tab khác (WEBSITE, BANG_LEN_GIA...) xuất 1 sheet chuẩn
+    // Các tab khác (WEBSITE, BANG_LEN_GIA, BANG_GIA_LINH_KIEN...) xuất 1 sheet chuẩn
     let activeCols = getActiveColumns();
     let exportedColEntries = activeCols
         .map((col, idx) => ({ col, idx }))
         .filter(({ col, idx }) => {
-            if (idx === 0) return false; // Bỏ cột đầu
+            if (idx === 0) return false;
             const lbl = (col.label || '').trim().toUpperCase();
             if (lbl === 'NCC') return false;
             if (lbl.includes('TIỀN MẶT')) return false;
@@ -3739,8 +3737,6 @@ function exportFilteredQuotationXLSX() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
-
-
 
 
     // CHECK BẢNG LÊN GIÁ
