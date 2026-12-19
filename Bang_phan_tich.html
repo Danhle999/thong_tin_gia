@@ -3415,7 +3415,7 @@ function exportFilteredQuotationXLSX() {
         return 'FFFFFF';                            // Mặc định trắng
     };
 
-    // Các tab xuất tổng hợp tách 5 sheet: LAPTOP, PC, AIO, MAN_HINH, MAY_IN_SCAN
+    // Các tab xuất tổng hợp tách 5 sheet: LAPTOP, PC, MAN_HINH, AIO, MAY_IN_SCAN
     const multiSheetModes = [
         'FILE_TONG_HOP',
         'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS',
@@ -3432,8 +3432,8 @@ function exportFilteredQuotationXLSX() {
         const sheets = {
             LAPTOP: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
             PC: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
-            AIO: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
             LCD: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]),
+            AIO: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
             MAY_IN_SCAN: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"])
         };
 
@@ -3494,12 +3494,12 @@ function exportFilteredQuotationXLSX() {
                 return;
             }
 
-            // BÁM ĐÚNG THEO DÒNG TIÊU ĐỀ NHÓM ĐANG ĐỨNG (không quét từ khóa sản phẩm nữa)
+            // BÁM ĐÚNG THEO DÒNG TIÊU ĐỀ NHÓM ĐANG ĐỨNG
             let targetSection = currentSection;
 
-            // Nếu là Máy in / Scan ở FILE_TONG_HOP bị dồn cột (không có GIÁ SL > 5)
-            // -> GIÁ FULL VAT nằm ở col_4, Tồn kho nằm ở col_5 (col_6 trống)
-            if (!is6ColMode && targetSection === 'MAY_IN_SCAN' && String(valG).trim() === '' && String(valF).trim() !== '') {
+            // Với TẤT CẢ các sheet trừ MAN_HINH (LAPTOP, PC, AIO, MAY_IN_SCAN):
+            // Nếu col_6 (Tồn kho mặc định) đang trống nhưng col_5 có dữ liệu -> Tồn kho nằm ở col_5
+            if (!is6ColMode && targetSection !== 'LCD' && String(valG).trim() === '' && String(valF).trim() !== '') {
                 valG = valF;
                 valF = '';
             }
@@ -3603,11 +3603,11 @@ function exportFilteredQuotationXLSX() {
         if (sheets.PC.rows.length > 2) {
             XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.PC, [28, 75, 18, 14], [2], 3), "PC");
         }
-        if (sheets.AIO.rows.length > 2) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.AIO, [28, 75, 18, 14], [2], 3), "AIO");
-        }
         if (sheets.LCD.rows.length > 2) {
             XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LCD, [28, 70, 16, 16, 14], [2, 3], 4), "MAN_HINH");
+        }
+        if (sheets.AIO.rows.length > 2) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.AIO, [28, 75, 18, 14], [2], 3), "AIO");
         }
         if (sheets.MAY_IN_SCAN.rows.length > 2) {
             XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.MAY_IN_SCAN, [28, 75, 18, 14], [2], 3), "MAY_IN_SCAN");
@@ -3742,7 +3742,6 @@ function exportFilteredQuotationXLSX() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
-
 
 
 
