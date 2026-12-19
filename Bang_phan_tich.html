@@ -416,6 +416,9 @@
             <button type="button" id="btnModeBaoGia2" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_HP')">BÁO GIÁ HP</button>
             <button type="button" id="btnModeBaoGia3" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_LENOVO')">BÁO GIÁ LENOVO</button>
             <button type="button" id="btnModeBaoGia4" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_ASUS')">BÁO GIÁ ASUS</button>
+            <button type="button" id="btnModeBaoGiaAio" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_AIO')">BÁO GIÁ AIO</button>
+            <button type="button" id="btnModeBaoGiaMayIn" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_MAY_IN')">BÁO GIÁ MÁY IN / SCAN</button>
+            <button type="button" id="btnModeBaoGiaLinhKien" class="btn btn-outline-secondary" onclick="switchTableMode('BANG_GIA_LINH_KIEN')">BÁO GIÁ LINH KIỆN</button>
             <button type="button" id="btnModeFileTongHop" class="btn btn-outline-secondary" onclick="switchTableMode('FILE_TONG_HOP')">FILE TỔNG HỢP</button>
             <button type="button" id="btnModeBaoCaoSo" class="btn btn-outline-secondary" onclick="switchTableMode('BAO_CAO_SO')"><i class="fa-solid fa-file-invoice-dollar me-1"></i>BÁO CÁO SỐ</button>
             <button type="button" id="btnModeRebate" class="btn btn-outline-secondary" onclick="switchTableMode('REBATE')"><i class="fa-solid fa-hand-holding-dollar me-1"></i>QUẢN LÝ REBATE</button>
@@ -1067,6 +1070,21 @@
             { label: 'TÊN SẢN PHẨM', desc: true, width: 920 }, { label: 'GIÁ FULL VAT', numeric: true },
             { label: 'GIÁ SL > 5', numeric: true }, { label: 'Tồn kho', numeric: true }
         ],
+                'BANG_GIA_AIO': [
+            { label: 'STT', numeric: true, width: 50 }, { label: 'NCC' }, { label: 'Mã part', code: true, width: 300 },
+            { label: 'TÊN SẢN PHẨM', desc: true, width: 920 }, { label: 'GIÁ FULL VAT', numeric: true },
+            { label: 'GIÁ SL > 5', numeric: true }, { label: 'Tồn kho', numeric: true }
+        ],
+        'BANG_GIA_MAY_IN': [
+            { label: 'STT', numeric: true, width: 50 }, { label: 'NCC' }, { label: 'Mã part', code: true, width: 300 },
+            { label: 'TÊN SẢN PHẨM', desc: true, width: 920 }, { label: 'GIÁ FULL VAT', numeric: true },
+            { label: 'GIÁ SL > 5', numeric: true }, { label: 'Tồn kho', numeric: true }
+        ],
+        'BANG_GIA_LINH_KIEN': [
+            { label: 'STT', numeric: true, width: 50 }, { label: 'NCC' }, { label: 'Mã part', code: true, width: 300 },
+            { label: 'TÊN SẢN PHẨM', desc: true, width: 920 }, { label: 'GIÁ FULL VAT', numeric: true },
+            { label: 'GIÁ SL > 5', numeric: true }, { label: 'Tồn kho', numeric: true }
+        ],
         'FILE_TONG_HOP': [
             { label: 'STT', numeric: true, width: 50 },
             { label: 'NCC' },
@@ -1184,6 +1202,10 @@
         'BANG_GIA_HP': 'btnModeBaoGia2',
         'BANG_GIA_LENOVO': 'btnModeBaoGia3',
         'BANG_GIA_ASUS': 'btnModeBaoGia4',
+        'BANG_GIA_ASUS': 'btnModeBaoGia4',
+        'BANG_GIA_AIO': 'btnModeBaoGiaAio',
+        'BANG_GIA_MAY_IN': 'btnModeBaoGiaMayIn',
+        'BANG_GIA_LINH_KIEN': 'btnModeBaoGiaLinhKien',
         'FILE_TONG_HOP': 'btnModeFileTongHop',
         'REBATE': 'btnModeRebate',
         'CHAO_HANG': 'btnModeChaoHang',
@@ -1201,7 +1223,7 @@
     let isThongKe = (mode === 'THONG_KE_QUY');
     let isLoiNhuan = (mode === 'BAO_CAO_LOI_NHUAN');
     let isKichBan = (mode === 'KICH_BAN_BAN_HANG');
-    let isBaoGia = ['WEBSITE', 'BANG_LEN_GIA', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS', 'FILE_TONG_HOP'].includes(mode);
+    let isBaoGia = ['WEBSITE', 'BANG_LEN_GIA', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS','BANG_GIA_AIO', 'BANG_GIA_MAY_IN', 'BANG_GIA_LINH_KIEN', 'FILE_TONG_HOP'].includes(mode);
     let canCopyZalo = isBaoGia || mode === 'CHAO_HANG';
 
     // Chỉ hiện cụm nút lọc hãng khi đang ở tab BAO_CAO_SO
@@ -3396,7 +3418,7 @@ function exportFilteredQuotationXLSX() {
 
     // Áp dụng chung cho FILE_TONG_HOP và 4 bảng báo giá DELL, HP, LENOVO, ASUS
     // Tách 3 sheet: LAPTOP (4 cột - bỏ GIÁ SL > 5), PC (4 cột - bỏ GIÁ SL > 5), MAN_HINH (5 cột)
-    const multiSheetModes = ['FILE_TONG_HOP', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS'];
+    const multiSheetModes = ['FILE_TONG_HOP', 'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS','BANG_GIA_AIO', 'BANG_GIA_MAY_IN', 'BANG_GIA_LINH_KIEN'];
     if (multiSheetModes.includes(currentMode)) {
         const laptopRows = [[companyBanner], ["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]];
         const laptopTypes = ['company_banner', 'header'];
@@ -3900,6 +3922,9 @@ const USER_ALLOWED_TABS = {
         "BANG_GIA_HP",
         "BANG_GIA_LENOVO",
         "BANG_GIA_ASUS",
+        "BANG_GIA_AIO",
+        "BANG_GIA_MAY_IN",
+        "BANG_GIA_LINH_KIEN",
         "FILE_TONG_HOP"
     ]
 };
@@ -3941,6 +3966,9 @@ function applyUserTabPermissions(username) {
         "btnModeBaoGia2": "BANG_GIA_HP",
         "btnModeBaoGia3": "BANG_GIA_LENOVO",
         "btnModeBaoGia4": "BANG_GIA_ASUS",
+        "btnModeBaoGiaAio": "BANG_GIA_AIO",
+        "btnModeBaoGiaMayIn": "BANG_GIA_MAY_IN",
+        "btnModeBaoGiaLinhKien": "BANG_GIA_LINH_KIEN",
         "btnModeFileTongHop": "FILE_TONG_HOP",
         "btnModeRebate": "REBATE",
         "btnModeChaoHang": "CHAO_HANG",
