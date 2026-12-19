@@ -3507,7 +3507,7 @@ function exportFilteredQuotationXLSX() {
             let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
             let stockNum = Number(String(valG).replace(/[^\d.-]/g, ''));
             // Ghi thẳng số lượng tồn kho thực tế
-            let stockDisplay = (valG !== '' && !isNaN(stockNum)) ? stockNum : valG;
+            let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : ((valG !== '' && !isNaN(stockNum)) ? stockNum : valG);
             let brandBg = getBrandColor(code + ' ' + name);
 
             const targetSheet = sheets[targetSection];
@@ -3578,12 +3578,13 @@ function exportFilteredQuotationXLSX() {
                         };
                     } else {
                         let isPrice = priceCols.includes(C) && typeof cell.v === 'number';
+                        let isStockText = (C === stockCol && cell.v === 'CÒN HÀNG');
                         let isStockNum = (C === stockCol && typeof cell.v === 'number');
                         cell.s = {
                             fill: { fgColor: { rgb: bgColor } },
-                            font: { name: "Segoe UI", sz: 10, bold: false, color: { rgb: "0F172A" } },
+                            font: { name: "Segoe UI", sz: 10, bold: isStockText, color: { rgb: isStockText ? "15803D" : "0F172A" } },
                             alignment: {
-                                horizontal: (isPrice || isStockNum ? "right" : "left"),
+                                horizontal: (isStockText ? "center" : (isPrice || isStockNum ? "right" : "left")),
                                 vertical: "center",
                                 wrapText: true
                             },
