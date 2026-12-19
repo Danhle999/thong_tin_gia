@@ -3454,11 +3454,13 @@ function exportFilteredQuotationXLSX() {
             if (up.includes('MÀN HÌNH') || up.includes('LCD') || up.includes('MONITOR')) {
                 return 'LCD';
             }
-            if (up.includes('PC') || up.includes('ĐỂ BÀN') || up.includes('DESKTOP') || up.includes('THINKCENTRE') || up.includes('OPTIPLEX') || up.includes('PRODESK')) {
-                return 'PC';
-            }
-            if (up.includes('LAPTOP') || up.includes('XÁCH TAY') || up.includes('NOTEBOOK')) {
+            // Kiểm tra LAPTOP trước PC để tránh mã PC14250 hoặc PCIe bị nhận nhầm
+            if (up.includes('LAPTOP') || up.includes('MÁY TÍNH XÁCH TAY') || up.includes('XÁCH TAY') || up.includes('NOTEBOOK')) {
                 return 'LAPTOP';
+            }
+            // Dùng \bPC\b để chỉ khớp từ "PC" đứng riêng lẻ
+            if (/\bPC\b/.test(up) || up.includes('MÁY TÍNH ĐỂ BÀN') || up.includes('ĐỂ BÀN') || up.includes('DESKTOP') || up.includes('THINKCENTRE') || up.includes('OPTIPLEX') || up.includes('PRODESK')) {
+                return 'PC';
             }
             return null;
         };
