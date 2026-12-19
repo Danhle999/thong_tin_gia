@@ -3466,38 +3466,48 @@ function exportFilteredQuotationXLSX() {
         activeRows.forEach(row => {
             let code = String(row.col_2 || '').trim();
             let name = String(row.col_3 || '').trim();
-            let valE = row.col_4 ?? ''; // GIÁ FULL VAT
-            // Tab BANG_GIA_MAY_IN_SCAN chỉ có 6 cột (tồn kho ở col_5, không có GIÁ SL > 5)
             let is6ColMode = (currentMode === 'BANG_GIA_MAY_IN_SCAN');
-            let valF = is6ColMode ? '' : (row.col_5 ?? ''); // GIÁ SL > 5
+
+            let valE = row.col_4 ?? ''; // GIÁ FULL VAT
+            let valF = is6ColMode ? '' : (row.col_5 ?? ''); // GIÁ SL > 5 (chỉ dùng cho LCD)
             let valG = is6ColMode ? (row.col_5 ?? '') : (row.col_6 ?? ''); // Tồn kho
 
             let checkText = (code + ' ' + name + ' ' + valE).toUpperCase();
             if (!code && !name && String(valE).trim() === '' && String(valF).trim() === '' && String(valG).trim() === '') return;
 
-            // Nhận diện dòng tiêu đề nhóm
-            let isGroupRow = checkText.includes('KTB') || (code === '' && name !== '' && String(valF).trim() === '' && String(valG).trim() === '');
+            // Tự động xác định nhóm hàng trước để xử lý dồn cột nếu cần
+            let targetSection = detectSection(code + ' ' + name) || currentSection;
+
+            // Nếu là Máy in / Scan ở FILE_TONG_HOP bị dồn cột (không có GIÁ SL > 5)
+            // -> GIÁ FULL VAT nằm ở col_4, Tồn kho nằm ở col_5 (col_6 trống)
+            if (!is6ColMode && targetSection === 'MAY_IN_SCAN' && String(valG).trim() === '' && String(valF).trim() !== '') {
+                valG = valF;
+                valF = '';
+            }
+
+            // Nhận diện dòng tiêu đề nhóm (chứa KTB hoặc không có Mã part và giá trống / = 0)
+            let isPriceEmptyOrZero = (valE === '' || valE === null || Number(String(valE).replace(/[^\d.-]/g, '')) === 0);
+            let isGroupRow = checkText.includes('KTB') || (code === '' && name !== '' && isPriceEmptyOrZero);
+
             if (isGroupRow) {
                 let detected = detectSection(checkText);
                 if (detected) currentSection = detected;
 
                 const s = sheets[currentSection];
                 if (currentSection === 'LCD') {
-                    s.rows.push([code || name, name, valE, valF, valG]);
+                    s.rows.push([code || name, name, '', '', '']);
                 } else {
-                    s.rows.push([code || name, name, valE, valG]);
+                    s.rows.push([code || name, name, '', '']);
                 }
                 s.types.push('group');
                 s.colors.push('FFFF00');
                 return;
             }
 
-            // Tự động phân loại lại theo tên/mã sản phẩm để không bị lọt nhầm sheet
-            let targetSection = detectSection(code + ' ' + name) || currentSection;
-
             let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
             let stockNum = Number(String(valG).replace(/[^\d.-]/g, ''));
-            let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : (valG !== '' && !isNaN(stockNum) ? stockNum : valG);
+            // Ghi thẳng số lượng tồn kho thực tế (không đổi thành "CÒN HÀNG")
+            let stockDisplay = (valG !== '' && !isNaN(stockNum)) ? stockNum : valG;
             let brandBg = getBrandColor(code + ' ' + name);
 
             const targetSheet = sheets[targetSection];
@@ -3568,12 +3578,15 @@ function exportFilteredQuotationXLSX() {
                         };
                     } else {
                         let isPrice = priceCols.includes(C) && typeof cell.v === 'number';
-                        let isStockText = (C === stockCol && cell.v === 'CÒN HÀNG');
                         let isStockNum = (C === stockCol && typeof cell.v === 'number');
                         cell.s = {
                             fill: { fgColor: { rgb: bgColor } },
-                            font: { name: "Segoe UI", sz: 10, bold: isStockText, color: { rgb: isStockText ? "15803D" : "0F172A" } },
-                            alignment: { horizontal: (isStockText ? "center" : (isPrice || isStockNum ? "right" : "left")), vertical: "center", wrapText: true },
+                            font: { name: "Segoe UI", sz: 10, bold: false, color: { rgb: "0F172A" } },
+                            alignment: {
+                                horizontal: (isPrice || isStockNum ? "right" : "left"),
+                                vertical: "center",
+                                wrapText: true
+                            },
                             border: borderAll
                         };
                         if (isPrice || isStockNum) cell.z = "#,##0";
@@ -3643,16 +3656,10 @@ function exportFilteredQuotationXLSX() {
 
         exportedColEntries.forEach(({ col: c, idx }) => {
             let val = row["col_" + idx] ?? '';
-            const colLabelUpper = (c && c.label ? c.label : '').trim().toUpperCase();
-            const isStockCol = colLabelUpper.includes('TỒN KHO') || colLabelUpper.includes('SL TỒN');
 
             if (!isGroupRow && c && c.numeric && val !== '') {
                 let numVal = Number(String(val).replace(/[^\d.-]/g, ''));
-                if (!isNaN(numVal)) {
-                    formattedRow.push((isStockCol && numVal > 10) ? 'CÒN HÀNG' : numVal);
-                } else {
-                    formattedRow.push(val);
-                }
+                formattedRow.push(!isNaN(numVal) ? numVal : val);
             } else if (!isGroupRow && c && c.date && val) {
                 let d = new Date(val);
                 formattedRow.push(!isNaN(d.getTime()) ? d.toLocaleDateString('vi-VN') : val);
@@ -3715,14 +3722,12 @@ function exportFilteredQuotationXLSX() {
             } else {
                 let isNumeric = colConfig && colConfig.numeric && typeof cell.v === 'number';
                 let isDate = colConfig && colConfig.date;
-                let isStockCol = colConfig && (colConfig.label || '').trim().toUpperCase().includes('TỒN');
-                let isStockText = isStockCol && cell.v === 'CÒN HÀNG';
 
                 cell.s = {
                     fill: { fgColor: { rgb: bgColor } },
-                    font: { name: "Segoe UI", sz: 10, bold: isStockText, color: { rgb: isStockText ? "15803D" : "0F172A" } },
+                    font: { name: "Segoe UI", sz: 10, bold: false, color: { rgb: "0F172A" } },
                     alignment: {
-                        horizontal: isStockText ? "center" : (isNumeric ? "right" : (isDate ? "center" : "left")),
+                        horizontal: isNumeric ? "right" : (isDate ? "center" : "left"),
                         vertical: "center",
                         wrapText: true
                     },
@@ -3737,6 +3742,7 @@ function exportFilteredQuotationXLSX() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
 
 
     // CHECK BẢNG LÊN GIÁ
