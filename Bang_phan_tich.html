@@ -3442,25 +3442,23 @@ function exportFilteredQuotationXLSX() {
         if (currentMode === 'BANG_GIA_AIO') currentSection = 'AIO';
         else if (currentMode === 'BANG_GIA_MAY_IN_SCAN') currentSection = 'MAY_IN_SCAN';
 
-        // Hàm nhận diện nhóm sản phẩm từ chuỗi văn bản
-        const detectSection = (txt) => {
-            const up = String(txt || '').toUpperCase();
-            if (up.includes('MÁY IN') || up.includes('PRINTER') || up.includes('SCAN') || up.includes('SCANJET') || up.includes('LASERJET') || up.includes('MÁY QUÉT')) {
+        // Chỉ dùng để nhận diện DÒNG TIÊU ĐỀ NHÓM (nền vàng)
+        const detectGroupHeader = (txt) => {
+            const up = String(txt || '').trim().toUpperCase();
+            if (up.includes('MÁY IN / SCAN') || up.includes('MAY IN / SCAN') || up.includes('MÁY IN') || up.includes('SCAN')) {
                 return 'MAY_IN_SCAN';
             }
-            if (up.includes('AIO') || up.includes('ALL-IN-ONE') || up.includes('ALL IN ONE')) {
+            if (up.includes('AIO KTB') || up === 'AIO' || up.includes('ALL IN ONE') || up.includes('ALL-IN-ONE')) {
                 return 'AIO';
             }
-            if (up.includes('MÀN HÌNH') || up.includes('LCD') || up.includes('MONITOR')) {
+            if (up.includes('MÀN HÌNH KTB') || up.includes('MAN HINH KTB') || up === 'MÀN HÌNH' || up === 'LCD') {
                 return 'LCD';
             }
-            // Kiểm tra LAPTOP trước PC để tránh mã PC14250 hoặc PCIe bị nhận nhầm
-            if (up.includes('LAPTOP') || up.includes('MÁY TÍNH XÁCH TAY') || up.includes('XÁCH TAY') || up.includes('NOTEBOOK')) {
-                return 'LAPTOP';
-            }
-            // Dùng \bPC\b để chỉ khớp từ "PC" đứng riêng lẻ
-            if (/\bPC\b/.test(up) || up.includes('MÁY TÍNH ĐỂ BÀN') || up.includes('ĐỂ BÀN') || up.includes('DESKTOP') || up.includes('THINKCENTRE') || up.includes('OPTIPLEX') || up.includes('PRODESK')) {
+            if (up.includes('PC KTB') || up === 'PC') {
                 return 'PC';
+            }
+            if (up.includes('LAPTOP KTB') || up === 'LAPTOP') {
+                return 'LAPTOP';
             }
             return null;
         };
@@ -3477,22 +3475,12 @@ function exportFilteredQuotationXLSX() {
             let checkText = (code + ' ' + name + ' ' + valE).toUpperCase();
             if (!code && !name && String(valE).trim() === '' && String(valF).trim() === '' && String(valG).trim() === '') return;
 
-            // Tự động xác định nhóm hàng trước để xử lý dồn cột nếu cần
-            let targetSection = detectSection(code + ' ' + name) || currentSection;
-
-            // Nếu là Máy in / Scan ở FILE_TONG_HOP bị dồn cột (không có GIÁ SL > 5)
-            // -> GIÁ FULL VAT nằm ở col_4, Tồn kho nằm ở col_5 (col_6 trống)
-            if (!is6ColMode && targetSection === 'MAY_IN_SCAN' && String(valG).trim() === '' && String(valF).trim() !== '') {
-                valG = valF;
-                valF = '';
-            }
-
-            // Nhận diện dòng tiêu đề nhóm (chứa KTB hoặc không có Mã part và giá trống / = 0)
+            // Nhận diện dòng tiêu đề nhóm: chứa KTB, hoặc không có Mã part và giá trống / = 0
             let isPriceEmptyOrZero = (valE === '' || valE === null || Number(String(valE).replace(/[^\d.-]/g, '')) === 0);
             let isGroupRow = checkText.includes('KTB') || (code === '' && name !== '' && isPriceEmptyOrZero);
 
             if (isGroupRow) {
-                let detected = detectSection(checkText);
+                let detected = detectGroupHeader(code + ' ' + name);
                 if (detected) currentSection = detected;
 
                 const s = sheets[currentSection];
@@ -3506,9 +3494,19 @@ function exportFilteredQuotationXLSX() {
                 return;
             }
 
+            // BÁM ĐÚNG THEO DÒNG TIÊU ĐỀ NHÓM ĐANG ĐỨNG (không quét từ khóa sản phẩm nữa)
+            let targetSection = currentSection;
+
+            // Nếu là Máy in / Scan ở FILE_TONG_HOP bị dồn cột (không có GIÁ SL > 5)
+            // -> GIÁ FULL VAT nằm ở col_4, Tồn kho nằm ở col_5 (col_6 trống)
+            if (!is6ColMode && targetSection === 'MAY_IN_SCAN' && String(valG).trim() === '' && String(valF).trim() !== '') {
+                valG = valF;
+                valF = '';
+            }
+
             let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
             let stockNum = Number(String(valG).replace(/[^\d.-]/g, ''));
-            // Ghi thẳng số lượng tồn kho thực tế (không đổi thành "CÒN HÀNG")
+            // Ghi thẳng số lượng tồn kho thực tế
             let stockDisplay = (valG !== '' && !isNaN(stockNum)) ? stockNum : valG;
             let brandBg = getBrandColor(code + ' ' + name);
 
@@ -3744,6 +3742,7 @@ function exportFilteredQuotationXLSX() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
 
 
 
