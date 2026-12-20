@@ -6,13 +6,16 @@
   <title>Bài Học Nghe & Nói — IT Distribution</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 32px auto; padding: 0 16px; color: #1f2937; }
+    .meta { font-size: 14px; color: #4b5563; margin-top: -10px; margin-bottom: 14px; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px; background: #f3f4f6; border-radius: 10px; margin-bottom: 18px; }
     select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; cursor: pointer; }
     button { background: #2563eb; color: #fff; border: none; }
+    button.secondary { background: #0f766e; }
     button.stop { background: #dc2626; }
     .item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-    .tag { font-size: 12px; font-weight: 60px; color: #4b5563; text-transform: uppercase; }
+    .tag { font-size: 12px; font-weight: 600; color: #4b5563; text-transform: uppercase; }
     .en { font-size: 16px; margin-top: 4px; }
+    .vi { font-size: 13px; color: #6b7280; margin-top: 2px; }
     .actions { display: flex; gap: 6px; flex-shrink: 0; }
     .actions button.slow { background: #059669; }
     #status { font-size: 13px; color: #374151; margin-bottom: 12px; }
@@ -20,90 +23,202 @@
 </head>
 <body>
   <h2>Luyện Nghe &amp; Nói — Bộ Bài Hôm Nay</h2>
+  <div class="meta" id="lessonMeta">Đang tải dữ liệu bài học...</div>
   <div class="toolbar">
+    <select id="lessonSelect" onchange="onLessonChange()"></select>
     <select id="voiceSelect"></select>
+    <button type="button" class="secondary" onclick="playAll(1.0)">▶ Đọc cả bài</button>
     <button type="button" class="stop" onclick="stopAudio()">⏹ Dừng</button>
   </div>
   <div id="status">Đang tải danh sách giọng đọc...</div>
   <div id="list"></div>
 
   <script>
-    const ITEMS = [
-      { tag: "Từ vựng", text: "Quote validity. Stock rotation. Serial batch. Firm commitment. Open invoice." },
-      { tag: "3-in-1", text: "We keep strict stock rotation on every verified serial batch, and we can grant extended quote validity upon request." },
-      { tag: "Cốt lõi A", text: "This quotation has a seven-day validity unless we receive a firm commitment." },
-      { tag: "Cốt lõi B", text: "Please clear the open invoices before we release the next serial batch." },
-      { tag: "Logistics 1", text: "Group the cartons by destination branch so the loading crew can unload in one pass." },
-      { tag: "Logistics 2", text: "Log the seal number on the manifest before the truck leaves the yard." },
-      { tag: "Sân bay 1", text: "Could you check if my luggage is checked all the way through to the final stop?" },
-      { tag: "Sân bay 2", text: "Which direction is the nearest restroom past security?" },
-      { tag: "Nghe 1", text: "Our procurement head is out until Thursday, so we can't sign the PO today, though we still want the Q1 price." },
-      { tag: "Nói 1 (Trọng tâm)", text: "Price valid 7 days. PO locks it." },
-      { tag: "Nghe 2", text: "The courier dropped off six boxes, and two labels are missing the serial range." },
-      { tag: "Nói 2 (Trọng tâm)", text: "Hold acceptance. Resend serial batch." },
-      { tag: "Nghe 3", text: "Customs asked for the HS code breakdown before releasing the pallet." },
-      { tag: "Nói 3 (Trọng tâm)", text: "Sending HS breakdown now." },
-      { tag: "Nghe 4", text: "Gate changed from B4 to C12, and final call is in ten minutes." },
-      { tag: "Nói 4 (Trọng tâm)", text: "Heading to C12 now." },
-      { tag: "Nghe 5", text: "Can we push lunch back by an hour? A client call just popped up." },
-      { tag: "Nói 5 (Trọng tâm)", text: "Works for me. 1 PM." }
+    const FALLBACK_LESSONS = [
+      {
+        id: "2026-12-21",
+        date: "2026-12-21",
+        topic: "Quote Validity, Stock Rotation & Serial Batch",
+        vocab: [
+          { en: "Quote validity", vi: "Hiệu lực báo giá" },
+          { en: "Stock rotation", vi: "Luân chuyển hàng tồn" },
+          { en: "Serial batch", vi: "Lô số serial" },
+          { en: "Firm commitment", vi: "Cam kết chắc chắn" },
+          { en: "Open invoice", vi: "Hóa đơn chưa thanh toán / công nợ mở" }
+        ],
+        challenge_3in1: {
+          sample_sentence: "We keep strict stock rotation on every verified serial batch, and we can grant extended quote validity upon request."
+        },
+        core_sentences: [
+          { label: "Cốt lõi A", en: "This quotation has a seven-day validity unless we receive a firm commitment." },
+          { label: "Cốt lõi B", en: "Please clear the open invoices before we release the next serial batch." }
+        ],
+        logistics: [
+          { label: "Logistics 1", en: "Group the cartons by destination branch so the loading crew can unload in one pass." },
+          { label: "Logistics 2", en: "Log the seal number on the manifest before the truck leaves the yard." }
+        ],
+        airport: [
+          { label: "Sân bay 1", en: "Could you check if my luggage is checked all the way through to the final stop?" },
+          { label: "Sân bay 2", en: "Which direction is the nearest restroom past security?" }
+        ],
+        listen_and_speak: [
+          { listen: "Our procurement head is out until Thursday, so we can't sign the PO today, though we still want the Q1 price.", speak: "Price valid 7 days. PO locks it." },
+          { listen: "The courier dropped off six boxes, and two labels are missing the serial range.", speak: "Hold acceptance. Resend serial batch." },
+          { listen: "Customs asked for the HS code breakdown before releasing the pallet.", speak: "Sending HS breakdown now." },
+          { listen: "Gate changed from B4 to C12, and final call is in ten minutes.", speak: "Heading to C12 now." },
+          { listen: "Can we push lunch back by an hour? A client call just popped up.", speak: "Works for me. 1 PM." }
+        ]
+      }
     ];
 
     const listEl = document.getElementById("list");
+    const lessonSelect = document.getElementById("lessonSelect");
+    const lessonMeta = document.getElementById("lessonMeta");
     const voiceSelect = document.getElementById("voiceSelect");
     const statusEl = document.getElementById("status");
-    let voices = [];
 
-    function renderList() {
-      listEl.innerHTML = ITEMS.map((it, idx) => `
+    let lessons = FALLBACK_LESSONS;
+    let currentItems = [];
+    let voices = [];
+    let playAllActive = false;
+
+    function buildItemsFromLesson(lesson) {
+      const items = [];
+      if (lesson.vocab?.length) {
+        items.push({
+          tag: "Từ vựng",
+          text: lesson.vocab.map(v => v.en).join(". ") + ".",
+          vi: lesson.vocab.map(v => `${v.en}: ${v.vi}`).join(" | ")
+        });
+      }
+      if (lesson.challenge_3in1?.sample_sentence) {
+        items.push({ tag: "3-in-1", text: lesson.challenge_3in1.sample_sentence });
+      }
+      for (const s of lesson.core_sentences || []) {
+        items.push({ tag: s.label || "Cốt lõi", text: s.en, vi: s.vi || "" });
+      }
+      for (const s of lesson.logistics || []) {
+        items.push({ tag: s.label || "Logistics", text: s.en, vi: s.vi || "" });
+      }
+      for (const s of lesson.airport || []) {
+        items.push({ tag: s.label || "Sân bay", text: s.en, vi: s.vi || "" });
+      }
+      (lesson.listen_and_speak || []).forEach((pair, i) => {
+        items.push({ tag: `Nghe ${i + 1}`, text: pair.listen });
+        items.push({ tag: `Nói ${i + 1} (Trọng tâm)`, text: pair.speak });
+      });
+      return items;
+    }
+
+    function renderLesson(index) {
+      const lesson = lessons[index] || lessons[0];
+      lessonMeta.textContent = `${lesson.date || lesson.id || ""} — ${lesson.topic || ""}`;
+      currentItems = buildItemsFromLesson(lesson);
+
+      listEl.innerHTML = currentItems.map((it, idx) => `
         <div class="item">
           <div>
             <div class="tag">${it.tag}</div>
             <div class="en">${it.text}</div>
+            ${it.vi ? `<div class="vi">${it.vi}</div>` : ""}
           </div>
           <div class="actions">
-            <button type="button" onclick="playItem(${idx}, 1.0)">🔊 1.0x</button>
-            <button type="button" class="slow" onclick="playItem(${idx}, 0.78)">🐢 0.78x</button>
+            <button type="button" onclick="playItem(${idx}, 1.0, false)">🔊 1.0x</button>
+            <button type="button" class="slow" onclick="playItem(${idx}, 0.78, false)">🐢 0.78x</button>
           </div>
         </div>
       `).join("");
     }
 
+    function onLessonChange() {
+      stopAudio();
+      renderLesson(Number(lessonSelect.value));
+    }
+
     function loadVoices() {
+      const prevValue = voiceSelect.value;
       voices = speechSynthesis.getVoices() || [];
       voiceSelect.innerHTML = "";
+      let defaultIdx = -1;
+
       voices.forEach((v, i) => {
         const opt = document.createElement("option");
         opt.value = i;
         opt.textContent = `${v.name} (${v.lang})`;
-        if (/en[-_](US|GB)/i.test(v.lang) && !voiceSelect.value) opt.selected = true;
+        if (defaultIdx === -1 && /en[-_](US|GB)/i.test(v.lang)) defaultIdx = i;
         voiceSelect.appendChild(opt);
       });
-      statusEl.textContent = voices.length ? `Sẵn sàng (${voices.length} giọng).` : "Không tìm thấy giọng TTS trên thiết bị.";
+
+      if (prevValue && voices[prevValue]) {
+        voiceSelect.value = prevValue;
+      } else if (defaultIdx !== -1) {
+        voiceSelect.value = String(defaultIdx);
+      }
+
+      statusEl.textContent = voices.length
+        ? `Sẵn sàng (${voices.length} giọng).`
+        : "Không tìm thấy giọng TTS trên thiết bị.";
     }
 
-    function playItem(idx, rate) {
-      if (!("speechSynthesis" in window)) return;
+    function playItem(idx, rate, chainNext) {
+      if (!("speechSynthesis" in window) || !currentItems[idx]) return;
       speechSynthesis.cancel();
       setTimeout(() => {
-        const u = new SpeechSynthesisUtterance(ITEMS[idx].text);
-        const v = voices[voiceSelect.value];
+        const it = currentItems[idx];
+        const u = new SpeechSynthesisUtterance(it.text);
+        const v = voices[Number(voiceSelect.value)];
         if (v) u.voice = v;
         u.lang = v ? v.lang : "en-US";
         u.rate = rate;
-        u.onstart = () => statusEl.textContent = `Đang đọc: ${ITEMS[idx].tag}`;
-        u.onend = () => statusEl.textContent = "Hoàn tất.";
-        u.onerror = (e) => statusEl.textContent = `Lỗi TTS: ${e.error || "unknown"}`;
+        u.onstart = () => { statusEl.textContent = `Đang đọc: ${it.tag}`; };
+        u.onend = () => {
+          if (chainNext && playAllActive && idx + 1 < currentItems.length) {
+            playItem(idx + 1, rate, true);
+          } else {
+            playAllActive = false;
+            statusEl.textContent = "Hoàn tất.";
+          }
+        };
+        u.onerror = (e) => {
+          playAllActive = false;
+          statusEl.textContent = `Lỗi TTS: ${e.error || "unknown"}`;
+        };
         speechSynthesis.speak(u);
       }, 60);
     }
 
+    function playAll(rate) {
+      if (!currentItems.length) return;
+      playAllActive = true;
+      playItem(0, rate, true);
+    }
+
     function stopAudio() {
-      speechSynthesis.cancel();
+      playAllActive = false;
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
       statusEl.textContent = "Đã dừng.";
     }
 
-    renderList();
+    async function initLessons() {
+      try {
+        const res = await fetch(`./lessons.json?v=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          lessons = data;
+        }
+      } catch (err) {
+        statusEl.textContent = `Dùng dữ liệu dự phòng (${err.message}).`;
+      }
+
+      lessonSelect.innerHTML = lessons
+        .map((l, i) => `<option value="${i}">${l.date || l.id || `Bài ${i + 1}`}</option>`)
+        .join("");
+      lessonSelect.value = String(lessons.length - 1);
+      renderLesson(lessons.length - 1);
+    }
+
+    initLessons();
     if ("speechSynthesis" in window) {
       loadVoices();
       speechSynthesis.onvoiceschanged = loadVoices;
