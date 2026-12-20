@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài Học Nghe & Nói — IT Distribution</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 32px auto; padding: 0 16px; color: #1f2937; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px; background: #f3f4f6; border-radius: 10px; margin-bottom: 18px; }
+    select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; cursor: pointer; }
+    button { background: #2563eb; color: #fff; border: none; }
+    button.stop { background: #dc2626; }
+    .item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .tag { font-size: 12px; font-weight: 60px; color: #4b5563; text-transform: uppercase; }
+    .en { font-size: 16px; margin-top: 4px; }
+    .actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .actions button.slow { background: #059669; }
+    #status { font-size: 13px; color: #374151; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <h2>Luyện Nghe &amp; Nói — Bộ Bài Hôm Nay</h2>
+  <div class="toolbar">
+    <select id="voiceSelect"></select>
+    <button type="button" class="stop" onclick="stopAudio()">⏹ Dừng</button>
+  </div>
+  <div id="status">Đang tải danh sách giọng đọc...</div>
+  <div id="list"></div>
+
+  <script>
+    const ITEMS = [
+      { tag: "Từ vựng", text: "Quote validity. Stock rotation. Serial batch. Firm commitment. Open invoice." },
+      { tag: "3-in-1", text: "We keep strict stock rotation on every verified serial batch, and we can grant extended quote validity upon request." },
+      { tag: "Cốt lõi A", text: "This quotation has a seven-day validity unless we receive a firm commitment." },
+      { tag: "Cốt lõi B", text: "Please clear the open invoices before we release the next serial batch." },
+      { tag: "Logistics 1", text: "Group the cartons by destination branch so the loading crew can unload in one pass." },
+      { tag: "Logistics 2", text: "Log the seal number on the manifest before the truck leaves the yard." },
+      { tag: "Sân bay 1", text: "Could you check if my luggage is checked all the way through to the final stop?" },
+      { tag: "Sân bay 2", text: "Which direction is the nearest restroom past security?" },
+      { tag: "Nghe 1", text: "Our procurement head is out until Thursday, so we can't sign the PO today, though we still want the Q1 price." },
+      { tag: "Nói 1 (Trọng tâm)", text: "Price valid 7 days. PO locks it." },
+      { tag: "Nghe 2", text: "The courier dropped off six boxes, and two labels are missing the serial range." },
+      { tag: "Nói 2 (Trọng tâm)", text: "Hold acceptance. Resend serial batch." },
+      { tag: "Nghe 3", text: "Customs asked for the HS code breakdown before releasing the pallet." },
+      { tag: "Nói 3 (Trọng tâm)", text: "Sending HS breakdown now." },
+      { tag: "Nghe 4", text: "Gate changed from B4 to C12, and final call is in ten minutes." },
+      { tag: "Nói 4 (Trọng tâm)", text: "Heading to C12 now." },
+      { tag: "Nghe 5", text: "Can we push lunch back by an hour? A client call just popped up." },
+      { tag: "Nói 5 (Trọng tâm)", text: "Works for me. 1 PM." }
+    ];
+
+    const listEl = document.getElementById("list");
+    const voiceSelect = document.getElementById("voiceSelect");
+    const statusEl = document.getElementById("status");
+    let voices = [];
+
+    function renderList() {
+      listEl.innerHTML = ITEMS.map((it, idx) => `
+        <div class="item">
+          <div>
+            <div class="tag">${it.tag}</div>
+            <div class="en">${it.text}</div>
+          </div>
+          <div class="actions">
+            <button type="button" onclick="playItem(${idx}, 1.0)">🔊 1.0x</button>
+            <button type="button" class="slow" onclick="playItem(${idx}, 0.78)">🐢 0.78x</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function loadVoices() {
+      voices = speechSynthesis.getVoices() || [];
+      voiceSelect.innerHTML = "";
+      voices.forEach((v, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (/en[-_](US|GB)/i.test(v.lang) && !voiceSelect.value) opt.selected = true;
+        voiceSelect.appendChild(opt);
+      });
+      statusEl.textContent = voices.length ? `Sẵn sàng (${voices.length} giọng).` : "Không tìm thấy giọng TTS trên thiết bị.";
+    }
+
+    function playItem(idx, rate) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(ITEMS[idx].text);
+        const v = voices[voiceSelect.value];
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : "en-US";
+        u.rate = rate;
+        u.onstart = () => statusEl.textContent = `Đang đọc: ${ITEMS[idx].tag}`;
+        u.onend = () => statusEl.textContent = "Hoàn tất.";
+        u.onerror = (e) => statusEl.textContent = `Lỗi TTS: ${e.error || "unknown"}`;
+        speechSynthesis.speak(u);
+      }, 60);
+    }
+
+    function stopAudio() {
+      speechSynthesis.cancel();
+      statusEl.textContent = "Đã dừng.";
+    }
+
+    renderList();
+    if ("speechSynthesis" in window) {
+      loadVoices();
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  </script>
+</body>
+</html>
