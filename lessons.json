@@ -1,1 +1,115 @@
-
+[
+  {
+    "id": "2026-12-21",
+    "date": "2026-12-21",
+    "topic": "Quote Validity, Stock Rotation & Serial Batch",
+    "vocab": [
+      {
+        "type": "compound_noun",
+        "en": "Quote validity",
+        "vi": "Hiệu lực báo giá",
+        "avoid": "Validity quote"
+      },
+      {
+        "type": "compound_noun",
+        "en": "Stock rotation",
+        "vi": "Luân chuyển hàng tồn",
+        "avoid": "Rotation stock"
+      },
+      {
+        "type": "compound_noun",
+        "en": "Serial batch",
+        "vi": "Lô số serial",
+        "avoid": "Batch serial"
+      },
+      {
+        "type": "adj_noun",
+        "en": "Firm commitment",
+        "vi": "Cam kết chắc chắn"
+      },
+      {
+        "type": "adj_noun",
+        "en": "Open invoice",
+        "vi": "Hóa đơn chưa thanh toán / công nợ mở"
+      }
+    ],
+    "challenge_3in1": {
+      "phrases": [
+        { "en": "Extended quote validity", "vi": "Gia hạn hiệu lực báo giá" },
+        { "en": "Strict stock rotation", "vi": "Luân chuyển tồn kho nghiêm ngặt" },
+        { "en": "Verified serial batch", "vi": "Lô serial đã đối chiếu" }
+      ],
+      "sample_sentence": "We keep strict stock rotation on every verified serial batch, and we can grant extended quote validity upon request."
+    },
+    "core_sentences": [
+      {
+        "label": "Cốt lõi A",
+        "en": "This quotation has a seven-day validity unless we receive a firm commitment.",
+        "vi": "Báo giá này có hiệu lực 7 ngày trừ khi chúng tôi nhận được cam kết chắc chắn."
+      },
+      {
+        "label": "Cốt lõi B",
+        "en": "Please clear the open invoices before we release the next serial batch.",
+        "vi": "Vui lòng tất toán các hóa đơn còn mở trước khi chúng tôi xuất lô serial tiếp theo."
+      }
+    ],
+    "logistics": [
+      {
+        "label": "Logistics 1",
+        "en": "Group the cartons by destination branch so the loading crew can unload in one pass.",
+        "vi": "Chia thùng theo chi nhánh đích để đội bốc dỡ hạ hàng một lượt."
+      },
+      {
+        "label": "Logistics 2",
+        "en": "Log the seal number on the manifest before the truck leaves the yard.",
+        "vi": "Ghi số chì niêm phong lên bảng kê trước khi xe rời bãi."
+      }
+    ],
+    "airport": [
+      {
+        "label": "Sân bay 1",
+        "en": "Could you check if my luggage is checked all the way through to the final stop?",
+        "vi": "Kiểm tra giúp tôi xem hành lý có được gửi thẳng tới điểm dừng cuối không?"
+      },
+      {
+        "label": "Sân bay 2",
+        "en": "Which direction is the nearest restroom past security?",
+        "vi": "Qua cửa an ninh thì nhà vệ sinh gần nhất ở hướng nào?"
+      }
+    ],
+    "daily_reflex": [
+      { "category": "Sân bay", "vi": "Hỏi gửi hành lý thẳng chặng cuối", "en": "Could you check if my luggage is checked all the way through to the final stop?" },
+      { "category": "Nhà hàng", "vi": "Hỏi món nào ít cay nhất", "en": "Which dish on this menu is the least spicy?" },
+      { "category": "Khách sạn", "vi": "Hỏi giờ ăn sáng và cách gọi dọn phòng", "en": "What time is breakfast, and how do I request housekeeping?" },
+      { "category": "Cà phê đối tác", "vi": "Mở lời trước khi vào việc", "en": "Thanks for making time—how has your week been?" },
+      { "category": "Logistics", "vi": "Nhắc ghi số chì trước khi xe rời bãi", "en": "Log the seal number on the manifest before the truck leaves the yard." },
+      { "category": "Câu cốt lõi", "vi": "Nhắc hiệu lực báo giá", "en": "This quotation has a seven-day validity unless we receive a firm commitment." },
+      { "category": "Mua sắm", "vi": "Hỏi có giảm giá khi mua nhiều món không", "en": "Do you have any bundle discount if I take two of these?" },
+      { "category": "Di chuyển", "vi": "Hỏi tài xế có đi đường cao tốc không", "en": "Are we taking the highway, or is local traffic faster right now?" },
+      { "category": "Sức khỏe", "vi": "Hỏi thuốc xịt mũi hoặc viên ngậm họng", "en": "Do you have anything for a dry throat and stuffy nose?" },
+      { "category": "Đời sống / Công việc", "vi": "Xin gửi tài liệu sau cuộc gọi", "en": "I'll send the recap right after this call." }
+    ],
+    "listen_and_speak": [
+      {
+        "listen": "Our procurement head is out until Thursday, so we can't sign the PO today, though we still want the Q1 price.",
+        "speak": "Price valid 7 days. PO locks it."
+      },
+      {
+        "listen": "The courier dropped off six boxes, and two labels are missing the serial range.",
+        "speak": "Hold acceptance. Resend serial batch."
+      },
+      {
+        "listen": "Customs asked for the HS code breakdown before releasing the pallet.",
+        "speak": "Sending HS breakdown now."
+      },
+      {
+        "listen": "Gate changed from B4 to C12, and final call is in ten minutes.",
+        "speak": "Heading to C12 now."
+      },
+      {
+        "listen": "Can we push lunch back by an hour? A client call just popped up.",
+        "speak": "Works for me. 1 PM."
+      }
+    ]
+  }
+]
