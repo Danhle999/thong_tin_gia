@@ -167,18 +167,10 @@
 
         .btn-edit-action { transition: all 0.2s ease-in-out; }
         .btn-edit-action:hover { transform: scale(1.05); }
-        /* Cho phép thanh tiêu đề cột tự giãn chiều cao khi chữ xuống nhiều dòng */
-            .tabulator .tabulator-header,
-            .tabulator .tabulator-header .tabulator-col,
-            .tabulator .tabulator-header .tabulator-col-content,
-            .tabulator .tabulator-header .tabulator-col-title-holder {
-                height: auto !important;
-                min-height: 68px;
-            }
+
         .tabulator .tabulator-header .tabulator-col {
             white-space: normal !important;
-            word-break: break-word !important;
-            overflow: visible !important;
+            word-wrap: break-word !important;
             vertical-align: middle !important;
         }
         /* 1. Cỡ chữ chung của bảng Tabulator (giảm từ 0.95rem xuống 12.5px - 13px cho bảng nhiều cột) */
@@ -189,10 +181,8 @@
         .tabulator .tabulator-header .tabulator-col-title {
             font-size: 12px !important;
             white-space: normal !important;
-            word-break: break-word !important;
-            overflow: visible !important;
-            text-overflow: unset !important;
-            line-height: 1.3 !important;
+            text-overflow: clip !important;
+            line-height: 1.2;
         }
 
         .tabulator .tabulator-row .tabulator-cell {
@@ -309,11 +299,7 @@
     }
 
     .tabulator .tabulator-header .tabulator-col-content {
-        min-height: 60px; /* Bạn có thể tăng lên 70px hoặc 80px nếu tên cột rất dài */
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        padding: 4px 6px !important;
+        padding: 4px !important;
     }
 
     .tabulator .tabulator-row .tabulator-cell {
@@ -2410,21 +2396,10 @@ function formatBaoCaoSoDualYearCell(rawVal) {
 
             let colDef = {
                 title: col.label,
-                headerTooltip: col.label,
-                titleFormatter: function(cell) {
-                    const label = String(cell.getValue() || '');
-                    if (currentMode === 'BAO_CAO_SO' && /^T\d+$/i.test(label)) {
-                        return `<div style="white-space:nowrap;text-align:center;font-weight:700;padding:2px 0;">${label}</div>`;
-                    }
-                    return `<div style="white-space:normal;word-break:break-word;overflow-wrap:anywhere;text-overflow:clip;line-height:1.25;text-align:left;padding:2px 0;">${label}</div>`;
-                },
                 field: "col_" + index,
                 visible: !col.hidden,
-                frozen: (currentMode === 'BAO_CAO_SO' && index < 6),
-                width: col.width || undefined,
-                minWidth: (currentMode === 'BAO_CAO_SO' && /^T\d+$/i.test(col.label.trim()))
-                ? (col.width || 58)
-                : (col.width ? Math.min(col.width, 95) : 95),
+                width: col.width || undefined, 
+                minWidth: 80, 
                 editor: "input",
                 editable: function(cell) {
                     if (isReadOnlyUser()) return false;
@@ -2848,7 +2823,6 @@ function formatBaoCaoSoDualYearCell(rawVal) {
 
         table.on("tableBuilt", function() {
             document.getElementById('rowCountBadge').innerText = `Hiển thị: ${tableData.length} / ${tableData.length} dòng`;
-            requestAnimationFrame(() => table.redraw(true));
         });
     }
 
