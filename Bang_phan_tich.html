@@ -2837,6 +2837,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
 
         table.on("tableBuilt", function() {
             document.getElementById('rowCountBadge').innerText = `Hiển thị: ${tableData.length} / ${tableData.length} dòng`;
+            requestAnimationFrame(() => table.redraw(true));
         });
     }
 
