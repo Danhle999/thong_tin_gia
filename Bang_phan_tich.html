@@ -167,7 +167,13 @@
 
         .btn-edit-action { transition: all 0.2s ease-in-out; }
         .btn-edit-action:hover { transform: scale(1.05); }
-
+        /* Cho phép thanh tiêu đề cột tự giãn chiều cao khi chữ xuống nhiều dòng */
+            .tabulator .tabulator-header,
+            .tabulator .tabulator-header .tabulator-col,
+            .tabulator .tabulator-header .tabulator-col-content,
+            .tabulator .tabulator-header .tabulator-col-title-holder {
+                height: auto !important;
+            }
         .tabulator .tabulator-header .tabulator-col {
             white-space: normal !important;
             word-break: break-word !important;
