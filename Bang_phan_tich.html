@@ -2410,10 +2410,15 @@ function formatBaoCaoSoDualYearCell(rawVal) {
 
             let colDef = {
                 title: col.label,
+                headerTooltip: col.label,
+                titleFormatter: function(cell) {
+                    const label = String(cell.getValue() || '');
+                    return `<div style="white-space:normal;word-break:break-word;overflow-wrap:anywhere;text-overflow:clip;line-height:1.25;text-align:left;padding:2px 0;">${label}</div>`;
+                },
                 field: "col_" + index,
                 visible: !col.hidden,
-                width: col.width || undefined, 
-                minWidth: 80, 
+                width: col.width || undefined,
+                minWidth: col.width ? Math.min(col.width, 95) : 95,
                 editor: "input",
                 editable: function(cell) {
                     if (isReadOnlyUser()) return false;
