@@ -170,7 +170,8 @@
 
         .tabulator .tabulator-header .tabulator-col {
             white-space: normal !important;
-            word-wrap: break-word !important;
+            word-break: break-word !important;
+            overflow: visible !important;
             vertical-align: middle !important;
         }
         /* 1. Cỡ chữ chung của bảng Tabulator (giảm từ 0.95rem xuống 12.5px - 13px cho bảng nhiều cột) */
@@ -181,8 +182,9 @@
         .tabulator .tabulator-header .tabulator-col-title {
             font-size: 12px !important;
             white-space: normal !important;
-            text-overflow: clip !important;
-            line-height: 1.2;
+            overflow: visible !important;
+            text-overflow: unset !important;
+            line-height: 1.25 !important;
         }
 
         .tabulator .tabulator-row .tabulator-cell {
