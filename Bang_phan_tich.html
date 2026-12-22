@@ -3405,17 +3405,31 @@ function exportFilteredQuotationXLSX() {
         right: { style: "thin", color: { rgb: "CBD5E1" } }
     };
 
-    // Hàm nhận diện hãng để tô màu nền dòng
-    const getBrandColor = (rowText) => {
-        const up = String(rowText || '').toUpperCase();
-        if (up.includes('DELL')) return 'E0F2FE';   // Xanh dương nhạt
-        if (up.includes('HP')) return 'EDE9FE';     // Tím nhạt
-        if (up.includes('LENOVO')) return 'FEE2E2'; // Đỏ/Hồng nhạt
-        if (up.includes('ASUS')) return 'DCFCE7';   // Xanh lá nhạt
-        return 'FFFFFF';                            // Mặc định trắng
+    const BRAND_ORDER = ['DELL', 'HP', 'LENOVO', 'ASUS', 'HASEE'];
+    const BRAND_COLORS = {
+        DELL: 'E0F2FE',   // Xanh dương nhạt
+        HP: 'EDE9FE',     // Tím nhạt
+        LENOVO: 'FEE2E2', // Hồng/đỏ nhạt
+        ASUS: 'DCFCE7',   // Xanh lá nhạt
+        HASEE: 'FEF9C3',  // Vàng nhạt
+        KHAC: 'FFFFFF'    // Trắng
     };
 
-    // Các tab xuất tổng hợp tách 5 sheet: LAPTOP, PC, MAN_HINH, AIO, MAY_IN_SCAN
+    const detectBrand = (rowText) => {
+        const up = String(rowText || '').toUpperCase();
+        if (up.includes('DELL')) return 'DELL';
+        if (/(^|[^A-Z0-9])HP([^A-Z0-9]|$)/.test(up) || up.includes('HEWLETT')) return 'HP';
+        if (up.includes('LENOVO')) return 'LENOVO';
+        if (up.includes('ASUS')) return 'ASUS';
+        if (up.includes('HASEE')) return 'HASEE';
+        return 'KHAC';
+    };
+
+    const getBrandRank = (brand) => {
+        const idx = BRAND_ORDER.indexOf(brand);
+        return idx !== -1 ? idx : 99;
+    };
+
     const multiSheetModes = [
         'FILE_TONG_HOP',
         'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS',
@@ -3423,26 +3437,20 @@ function exportFilteredQuotationXLSX() {
     ];
 
     if (multiSheetModes.includes(currentMode)) {
-        const initSheet = (headers) => ({
-            rows: [[companyBanner], headers],
-            types: ['company_banner', 'header'],
-            colors: ['FFFFFF', '0D6EFD']
-        });
+        const initSheet = (headers) => ({ headers, items: [] });
 
         const sheets = {
-            LAPTOP: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
-            PC: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
-            LCD: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]),
-            AIO: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
-            MAY_IN_SCAN: initSheet(["Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"])
+            LAPTOP: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
+            PC: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
+            LCD: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]),
+            AIO: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
+            MAY_IN_SCAN: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"])
         };
 
-        // Chọn mục mặc định theo tab đang mở
         let currentSection = 'LAPTOP';
         if (currentMode === 'BANG_GIA_AIO') currentSection = 'AIO';
         else if (currentMode === 'BANG_GIA_MAY_IN_SCAN') currentSection = 'MAY_IN_SCAN';
 
-        // Chỉ dùng để nhận diện DÒNG TIÊU ĐỀ NHÓM (nền vàng)
         const detectGroupHeader = (txt) => {
             const up = String(txt || '').trim().toUpperCase();
             if (up.includes('MÁY IN / SCAN') || up.includes('MAY IN / SCAN') || up.includes('MÁY IN') || up.includes('SCAN')) {
@@ -3468,37 +3476,23 @@ function exportFilteredQuotationXLSX() {
             let name = String(row.col_3 || '').trim();
             let is6ColMode = (currentMode === 'BANG_GIA_MAY_IN_SCAN');
 
-            let valE = row.col_4 ?? ''; // GIÁ FULL VAT
-            let valF = is6ColMode ? '' : (row.col_5 ?? ''); // GIÁ SL > 5 (chỉ dùng cho LCD)
-            let valG = is6ColMode ? (row.col_5 ?? '') : (row.col_6 ?? ''); // Tồn kho
+            let valE = row.col_4 ?? '';
+            let valF = is6ColMode ? '' : (row.col_5 ?? '');
+            let valG = is6ColMode ? (row.col_5 ?? '') : (row.col_6 ?? '');
 
             let checkText = (code + ' ' + name + ' ' + valE).toUpperCase();
             if (!code && !name && String(valE).trim() === '' && String(valF).trim() === '' && String(valG).trim() === '') return;
 
-            // Nhận diện dòng tiêu đề nhóm: chứa KTB, hoặc không có Mã part và giá trống / = 0
             let isPriceEmptyOrZero = (valE === '' || valE === null || Number(String(valE).replace(/[^\d.-]/g, '')) === 0);
             let isGroupRow = checkText.includes('KTB') || (code === '' && name !== '' && isPriceEmptyOrZero);
 
             if (isGroupRow) {
                 let detected = detectGroupHeader(code + ' ' + name);
                 if (detected) currentSection = detected;
-
-                const s = sheets[currentSection];
-                if (currentSection === 'LCD') {
-                    s.rows.push([code || name, name, '', '', '']);
-                } else {
-                    s.rows.push([code || name, name, '', '']);
-                }
-                s.types.push('group');
-                s.colors.push('FFFF00');
                 return;
             }
 
-            // BÁM ĐÚNG THEO DÒNG TIÊU ĐỀ NHÓM ĐANG ĐỨNG
             let targetSection = currentSection;
-
-            // Với TẤT CẢ các sheet trừ MAN_HINH (LAPTOP, PC, AIO, MAY_IN_SCAN):
-            // Nếu col_6 (Tồn kho mặc định) đang trống nhưng col_5 có dữ liệu -> Tồn kho nằm ở col_5
             if (!is6ColMode && targetSection !== 'LCD' && String(valG).trim() === '' && String(valF).trim() !== '') {
                 valG = valF;
                 valF = '';
@@ -3506,49 +3500,83 @@ function exportFilteredQuotationXLSX() {
 
             let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
             let stockNum = Number(String(valG).replace(/[^\d.-]/g, ''));
-            // Ghi thẳng số lượng tồn kho thực tế
             let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : ((valG !== '' && !isNaN(stockNum)) ? stockNum : valG);
-            let brandBg = getBrandColor(code + ' ' + name);
+            let brand = detectBrand(code + ' ' + name);
 
-            const targetSheet = sheets[targetSection];
             if (targetSection === 'LCD') {
                 let priceQty5 = Number(String(valF).replace(/[^\d.-]/g, ''));
-                targetSheet.rows.push([
-                    code,
-                    name,
-                    !isNaN(priceMain) && valE !== '' ? priceMain : valE,
-                    !isNaN(priceQty5) && valF !== '' ? priceQty5 : valF,
-                    stockDisplay
-                ]);
+                sheets.LCD.items.push({
+                    brand,
+                    cells: [
+                        brand === 'KHAC' ? 'KHÁC' : brand,
+                        code,
+                        name,
+                        !isNaN(priceMain) && valE !== '' ? priceMain : valE,
+                        !isNaN(priceQty5) && valF !== '' ? priceQty5 : valF,
+                        stockDisplay
+                    ]
+                });
             } else {
-                targetSheet.rows.push([
-                    code,
-                    name,
-                    !isNaN(priceMain) && valE !== '' ? priceMain : valE,
-                    stockDisplay
-                ]);
+                sheets[targetSection].items.push({
+                    brand,
+                    cells: [
+                        brand === 'KHAC' ? 'KHÁC' : brand,
+                        code,
+                        name,
+                        !isNaN(priceMain) && valE !== '' ? priceMain : valE,
+                        stockDisplay
+                    ]
+                });
             }
-            targetSheet.types.push('data');
-            targetSheet.colors.push(brandBg);
         });
 
         const buildStyledSheet = (sheetObj, colWidths, priceCols, stockCol) => {
-            const { rows: aoa, types: rowTypes, colors: rowColors } = sheetObj;
-            let ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colWidths.length - 1 } }];
+            // Sắp xếp theo đúng thứ tự: DELL -> HP -> LENOVO -> ASUS -> HASEE -> KHAC
+            sheetObj.items.sort((a, b) => getBrandRank(a.brand) - getBrandRank(b.brand));
+
+            const aoa = [[companyBanner], sheetObj.headers];
+            const rowTypes = ['company_banner', 'header'];
+            const rowColors = ['FFFFFF', '0D6EFD'];
+
+            sheetObj.items.forEach(item => {
+                aoa.push(item.cells);
+                rowTypes.push('data');
+                rowColors.push(BRAND_COLORS[item.brand] || 'FFFFFF');
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colWidths.length - 1 } }];
+
+            // Gộp ô dọc ở cột A (BRAND) cho các dòng liền kề cùng hãng
+            if (aoa.length > 2) {
+                let startR = 2;
+                let prevBrand = aoa[2][0];
+                for (let r = 3; r <= aoa.length; r++) {
+                    const currBrand = r < aoa.length ? aoa[r][0] : null;
+                    if (currBrand !== prevBrand) {
+                        if (r - 1 > startR) {
+                            merges.push({ s: { r: startR, c: 0 }, e: { r: r - 1, c: 0 } });
+                        }
+                        startR = r;
+                        prevBrand = currBrand;
+                    }
+                }
+            }
+
+            ws['!merges'] = merges;
             ws['!cols'] = colWidths.map(w => ({ wch: w }));
             ws['!rows'] = rowTypes.map(t => ({
-                hpt: t === 'company_banner' ? 85 : (t === 'header' ? 38 : (t === 'group' ? 34 : 58))
+                hpt: t === 'company_banner' ? 85 : (t === 'header' ? 38 : 58)
             }));
 
-            let range = XLSX.utils.decode_range(ws['!ref']);
+            const range = XLSX.utils.decode_range(ws['!ref']);
             for (let R = range.s.r; R <= range.e.r; ++R) {
-                let rType = rowTypes[R];
-                let bgColor = rowColors[R];
+                const rType = rowTypes[R];
+                const bgColor = rowColors[R];
                 for (let C = range.s.c; C <= range.e.c; ++C) {
-                    let addr = XLSX.utils.encode_cell({ r: R, c: C });
+                    const addr = XLSX.utils.encode_cell({ r: R, c: C });
                     if (!ws[addr]) ws[addr] = { t: 's', v: '' };
-                    let cell = ws[addr];
+                    const cell = ws[addr];
 
                     if (rType === 'company_banner') {
                         cell.s = {
@@ -3569,22 +3597,21 @@ function exportFilteredQuotationXLSX() {
                             alignment: { horizontal: "center", vertical: "center", wrapText: true },
                             border: borderAll
                         };
-                    } else if (rType === 'group') {
-                        cell.s = {
-                            fill: { fgColor: { rgb: "FFFF00" } },
-                            font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "000000" } },
-                            alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                            border: borderAll
-                        };
                     } else {
-                        let isPrice = priceCols.includes(C) && typeof cell.v === 'number';
-                        let isStockText = (C === stockCol && cell.v === 'CÒN HÀNG');
-                        let isStockNum = (C === stockCol && typeof cell.v === 'number');
+                        const isBrandCol = (C === 0);
+                        const isPrice = priceCols.includes(C) && typeof cell.v === 'number';
+                        const isStockText = (C === stockCol && cell.v === 'CÒN HÀNG');
+                        const isStockNum = (C === stockCol && typeof cell.v === 'number');
                         cell.s = {
                             fill: { fgColor: { rgb: bgColor } },
-                            font: { name: "Segoe UI", sz: 10, bold: isStockText, color: { rgb: isStockText ? "15803D" : "0F172A" } },
+                            font: {
+                                name: "Segoe UI",
+                                sz: 10,
+                                bold: isBrandCol || isStockText,
+                                color: { rgb: isStockText ? "15803D" : "0F172A" }
+                            },
                             alignment: {
-                                horizontal: (isStockText ? "center" : (isPrice || isStockNum ? "right" : "left")),
+                                horizontal: (isBrandCol || isStockText ? "center" : (isPrice || isStockNum ? "right" : "left")),
                                 vertical: "center",
                                 wrapText: true
                             },
@@ -3597,28 +3624,28 @@ function exportFilteredQuotationXLSX() {
             return ws;
         };
 
-        let wb = XLSX.utils.book_new();
-        if (sheets.LAPTOP.rows.length > 2) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LAPTOP, [28, 75, 18, 14], [2], 3), "LAPTOP");
+        const wb = XLSX.utils.book_new();
+        if (sheets.LAPTOP.items.length > 0) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LAPTOP, [14, 28, 75, 18, 14], [3], 4), "LAPTOP");
         }
-        if (sheets.PC.rows.length > 2) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.PC, [28, 75, 18, 14], [2], 3), "PC");
+        if (sheets.PC.items.length > 0) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.PC, [14, 28, 75, 18, 14], [3], 4), "PC");
         }
-        if (sheets.LCD.rows.length > 2) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LCD, [28, 70, 16, 16, 14], [2, 3], 4), "MAN_HINH");
+        if (sheets.LCD.items.length > 0) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LCD, [14, 28, 70, 16, 16, 14], [3, 4], 5), "MAN_HINH");
         }
-        if (sheets.AIO.rows.length > 2) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.AIO, [28, 75, 18, 14], [2], 3), "AIO");
+        if (sheets.AIO.items.length > 0) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.AIO, [14, 28, 75, 18, 14], [3], 4), "AIO");
         }
-        if (sheets.MAY_IN_SCAN.rows.length > 2) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.MAY_IN_SCAN, [28, 75, 18, 14], [2], 3), "MAY_IN_SCAN");
+        if (sheets.MAY_IN_SCAN.items.length > 0) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.MAY_IN_SCAN, [14, 28, 75, 18, 14], [3], 4), "MAY_IN_SCAN");
         }
 
         XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
         return;
     }
 
-    // Các tab khác (WEBSITE, BANG_LEN_GIA, BANG_GIA_LINH_KIEN...) xuất 1 sheet chuẩn
+    // Giữ nguyên nhánh xuất 1 sheet cho các tab khác (WEBSITE, BANG_LEN_GIA, BANG_GIA_LINH_KIEN...)
     let activeCols = getActiveColumns();
     let exportedColEntries = activeCols
         .map((col, idx) => ({ col, idx }))
@@ -3643,21 +3670,17 @@ function exportFilteredQuotationXLSX() {
 
     activeRows.forEach(row => {
         let hasData = false, filledCellsCount = 0, rowValues = [];
-
         exportedColEntries.forEach(({ idx }) => {
             let val = row["col_" + idx] ?? '';
             rowValues.push(val);
             if (String(val).trim() !== '') { hasData = true; filledCellsCount++; }
         });
-
         if (!hasData) return;
 
         let isGroupRow = rowValues.some(v => String(v).trim().toUpperCase().includes('KTB')) || filledCellsCount === 1;
         let formattedRow = [];
-
         exportedColEntries.forEach(({ col: c, idx }) => {
             let val = row["col_" + idx] ?? '';
-
             if (!isGroupRow && c && c.numeric && val !== '') {
                 let numVal = Number(String(val).replace(/[^\d.-]/g, ''));
                 formattedRow.push(!isNaN(numVal) ? numVal : val);
@@ -3671,12 +3694,11 @@ function exportFilteredQuotationXLSX() {
 
         aoaData.push(formattedRow);
         rowTypes.push(isGroupRow ? 'group' : 'data');
-        rowColors.push(isGroupRow ? 'FFFF00' : getBrandColor(rowValues.join(' ')));
+        rowColors.push(isGroupRow ? 'FFFF00' : (BRAND_COLORS[detectBrand(rowValues.join(' '))] || 'FFFFFF'));
     });
 
     let ws = XLSX.utils.aoa_to_sheet(aoaData);
     ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: exportedCols.length - 1 } }];
-
     let customWidths = [28, 75, 18, 14];
     ws['!cols'] = exportedCols.map((c, idx) => ({ wch: customWidths[idx] || 20 }));
     ws['!rows'] = rowTypes.map(t => ({
@@ -3687,7 +3709,6 @@ function exportFilteredQuotationXLSX() {
     for (let R = range.s.r; R <= range.e.r; ++R) {
         let rType = rowTypes[R];
         let bgColor = rowColors[R];
-
         for (let C = range.s.c; C <= range.e.c; ++C) {
             let addr = XLSX.utils.encode_cell({ r: R, c: C });
             if (!ws[addr]) ws[addr] = { t: 's', v: '' };
@@ -3723,7 +3744,6 @@ function exportFilteredQuotationXLSX() {
             } else {
                 let isNumeric = colConfig && colConfig.numeric && typeof cell.v === 'number';
                 let isDate = colConfig && colConfig.date;
-
                 cell.s = {
                     fill: { fgColor: { rgb: bgColor } },
                     font: { name: "Segoe UI", sz: 10, bold: false, color: { rgb: "0F172A" } },
