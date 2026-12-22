@@ -3396,7 +3396,10 @@ function exportFilteredQuotationXLSX() {
         return;
     }
 
-    const companyBanner = "Công Ty TNHH Tin Học Kim Thiên Bảo\nSố 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, Thành phố Hồ Chí Minh, Việt Nam\nWeb: www.kimthienbao.com.vn";
+    const todayStr = new Date().toLocaleDateString('vi-VN');
+    const companyName = "CÔNG TY TNHH TIN HỌC KIM THIÊN BẢO";
+    const companyInfo = "Địa chỉ: Số 22-24 Đường số 10, Khu dân cư Trung Sơn, Xã Bình Hưng, TP. Hồ Chí Minh   |   Website: www.kimthienbao.com.vn";
+    const footerNote = "* Lưu ý: Giá trên đã bao gồm thuế VAT 10%. Tình trạng tồn kho và giá bán có thể thay đổi theo thời điểm đặt hàng — Quý khách vui lòng liên hệ Kinh doanh Kim Thiên Bảo để xác nhận giữ hàng và nhận chính sách giá tốt cho đơn hàng dự án / số lượng lớn.";
 
     const borderAll = {
         top: { style: "thin", color: { rgb: "CBD5E1" } },
@@ -3405,14 +3408,27 @@ function exportFilteredQuotationXLSX() {
         right: { style: "thin", color: { rgb: "CBD5E1" } }
     };
 
-    const BRAND_ORDER = ['DELL', 'HP', 'LENOVO', 'ASUS', 'HASEE'];
+    const BRAND_ORDER = ['DELL', 'HP', 'LENOVO', 'ASUS', 'MSI', 'SAMSUNG', 'HASEE'];
     const BRAND_COLORS = {
-        DELL: 'E0F2FE',   // Xanh dương nhạt
-        HP: 'EDE9FE',     // Tím nhạt
-        LENOVO: 'FEE2E2', // Hồng/đỏ nhạt
-        ASUS: 'DCFCE7',   // Xanh lá nhạt
-        HASEE: 'FEF9C3',  // Vàng nhạt
-        KHAC: 'FFFFFF'    // Trắng
+        DELL: 'EFF6FF',    // Xanh dương pastel dịu
+        HP: 'F5F3FF',      // Tím pastel dịu
+        LENOVO: 'FEF2F2',  // Hồng pastel dịu
+        ASUS: 'F0FDF4',    // Xanh lá pastel dịu
+        MSI: 'FFF7ED',     // Cam pastel dịu
+        SAMSUNG: 'ECFEFF', // Xanh cyan/ngọc dịu
+        HASEE: 'FEFCE8',   // Vàng kem dịu
+        KHAC: 'FFFFFF'
+    };
+
+    const BRAND_BADGE_COLORS = {
+        DELL: 'DBEAFE',
+        HP: 'EDE9FE',
+        LENOVO: 'FEE2E2',
+        ASUS: 'DCFCE7',
+        MSI: 'FFEDD5',
+        SAMSUNG: 'CFFAFE',
+        HASEE: 'FEF08A',
+        KHAC: 'F1F5F9'
     };
 
     const detectBrand = (rowText) => {
@@ -3421,6 +3437,8 @@ function exportFilteredQuotationXLSX() {
         if (/(^|[^A-Z0-9])HP([^A-Z0-9]|$)/.test(up) || up.includes('HEWLETT')) return 'HP';
         if (up.includes('LENOVO')) return 'LENOVO';
         if (up.includes('ASUS')) return 'ASUS';
+        if (/(^|[^A-Z0-9])MSI([^A-Z0-9]|$)/.test(up)) return 'MSI';
+        if (up.includes('SAMSUNG')) return 'SAMSUNG';
         if (up.includes('HASEE')) return 'HASEE';
         return 'KHAC';
     };
@@ -3430,6 +3448,13 @@ function exportFilteredQuotationXLSX() {
         return idx !== -1 ? idx : 99;
     };
 
+    // Làm sạch khoảng trắng thừa trong mô tả sản phẩm
+    const cleanText = (txt) => String(txt || '')
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([,.;:)])/g, '$1')
+        .replace(/([(/-])\s+/g, '$1')
+        .trim();
+
     const multiSheetModes = [
         'FILE_TONG_HOP',
         'BANG_GIA_DELL', 'BANG_GIA_HP', 'BANG_GIA_LENOVO', 'BANG_GIA_ASUS',
@@ -3437,14 +3462,14 @@ function exportFilteredQuotationXLSX() {
     ];
 
     if (multiSheetModes.includes(currentMode)) {
-        const initSheet = (headers) => ({ headers, items: [] });
+        const initSheet = (title, headers) => ({ title, headers, items: [] });
 
         const sheets = {
-            LAPTOP: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
-            PC: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
-            LCD: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ LẺ", "GIÁ SL > 5", "Tồn kho"]),
-            AIO: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"]),
-            MAY_IN_SCAN: initSheet(["BRAND", "Mã part", "TÊN SẢN PHẨM", "GIÁ FULL VAT", "Tồn kho"])
+            LAPTOP: initSheet("BẢNG BÁO GIÁ MÁY TÍNH XÁCH TAY (LAPTOP)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / CẤU HÌNH CHI TIẾT", "GIÁ FULL VAT", "TỒN KHO"]),
+            PC: initSheet("BẢNG BÁO GIÁ MÁY TÍNH ĐỂ BÀN (PC)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / CẤU HÌNH CHI TIẾT", "GIÁ FULL VAT", "TỒN KHO"]),
+            LCD: initSheet("BẢNG BÁO GIÁ MÀN HÌNH MÁY TÍNH (LCD)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / THÔNG SỐ KỸ THUẬT", "GIÁ LẺ (VAT)", "GIÁ SL > 5 (VAT)", "TỒN KHO"]),
+            AIO: initSheet("BẢNG BÁO GIÁ MÁY TÍNH ALL-IN-ONE (AIO)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / CẤU HÌNH CHI TIẾT", "GIÁ FULL VAT", "TỒN KHO"]),
+            MAY_IN_SCAN: initSheet("BẢNG BÁO GIÁ MÁY IN & MÁY SCAN", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / THÔNG SỐ KỸ THUẬT", "GIÁ FULL VAT", "TỒN KHO"])
         };
 
         let currentSection = 'LAPTOP';
@@ -3453,27 +3478,17 @@ function exportFilteredQuotationXLSX() {
 
         const detectGroupHeader = (txt) => {
             const up = String(txt || '').trim().toUpperCase();
-            if (up.includes('MÁY IN / SCAN') || up.includes('MAY IN / SCAN') || up.includes('MÁY IN') || up.includes('SCAN')) {
-                return 'MAY_IN_SCAN';
-            }
-            if (up.includes('AIO KTB') || up === 'AIO' || up.includes('ALL IN ONE') || up.includes('ALL-IN-ONE')) {
-                return 'AIO';
-            }
-            if (up.includes('MÀN HÌNH KTB') || up.includes('MAN HINH KTB') || up === 'MÀN HÌNH' || up === 'LCD') {
-                return 'LCD';
-            }
-            if (up.includes('PC KTB') || up === 'PC') {
-                return 'PC';
-            }
-            if (up.includes('LAPTOP KTB') || up === 'LAPTOP') {
-                return 'LAPTOP';
-            }
+            if (up.includes('MÁY IN / SCAN') || up.includes('MAY IN / SCAN') || up.includes('MÁY IN') || up.includes('SCAN')) return 'MAY_IN_SCAN';
+            if (up.includes('AIO KTB') || up === 'AIO' || up.includes('ALL IN ONE') || up.includes('ALL-IN-ONE')) return 'AIO';
+            if (up.includes('MÀN HÌNH KTB') || up.includes('MAN HINH KTB') || up === 'MÀN HÌNH' || up === 'LCD') return 'LCD';
+            if (up.includes('PC KTB') || up === 'PC') return 'PC';
+            if (up.includes('LAPTOP KTB') || up === 'LAPTOP') return 'LAPTOP';
             return null;
         };
 
         activeRows.forEach(row => {
-            let code = String(row.col_2 || '').trim();
-            let name = String(row.col_3 || '').trim();
+            let code = cleanText(row.col_2);
+            let name = cleanText(row.col_3);
             let is6ColMode = (currentMode === 'BANG_GIA_MAY_IN_SCAN');
 
             let valE = row.col_4 ?? '';
@@ -3500,7 +3515,7 @@ function exportFilteredQuotationXLSX() {
 
             let priceMain = Number(String(valE).replace(/[^\d.-]/g, ''));
             let stockNum = Number(String(valG).replace(/[^\d.-]/g, ''));
-            let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : ((valG !== '' && !isNaN(stockNum)) ? stockNum : valG);
+            let stockDisplay = (!isNaN(stockNum) && stockNum > 10) ? 'CÒN HÀNG' : ((valG !== '' && !isNaN(stockNum)) ? stockNum : cleanText(valG));
             let brand = detectBrand(code + ' ' + name);
 
             if (targetSection === 'LCD') {
@@ -3531,28 +3546,47 @@ function exportFilteredQuotationXLSX() {
         });
 
         const buildStyledSheet = (sheetObj, colWidths, priceCols, stockCol) => {
-            // Sắp xếp theo đúng thứ tự: DELL -> HP -> LENOVO -> ASUS -> HASEE -> KHAC
             sheetObj.items.sort((a, b) => getBrandRank(a.brand) - getBrandRank(b.brand));
 
-            const aoa = [[companyBanner], sheetObj.headers];
-            const rowTypes = ['company_banner', 'header'];
-            const rowColors = ['FFFFFF', '0D6EFD'];
+            const docTitleRow = `${sheetObj.title}   —   Ngày cập nhật: ${todayStr}   (Đơn vị tính: VNĐ)`;
+            const aoa = [
+                [companyName],
+                [companyInfo],
+                [docTitleRow],
+                sheetObj.headers
+            ];
+            const rowTypes = ['company_name', 'company_info', 'doc_title', 'header'];
+            const rowBrands = [null, null, null, null];
 
             sheetObj.items.forEach(item => {
                 aoa.push(item.cells);
                 rowTypes.push('data');
-                rowColors.push(BRAND_COLORS[item.brand] || 'FFFFFF');
+                rowBrands.push(item.brand);
             });
 
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colWidths.length - 1 } }];
+            // Thêm dòng ghi chú chân trang
+            aoa.push([footerNote]);
+            rowTypes.push('footer_note');
+            rowBrands.push(null);
 
-            // Gộp ô dọc ở cột A (BRAND) cho các dòng liền kề cùng hãng
-            if (aoa.length > 2) {
-                let startR = 2;
-                let prevBrand = aoa[2][0];
-                for (let r = 3; r <= aoa.length; r++) {
-                    const currBrand = r < aoa.length ? aoa[r][0] : null;
+            const lastColIdx = colWidths.length - 1;
+            const lastRowIdx = aoa.length - 1;
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            const merges = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: lastColIdx } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: lastColIdx } },
+                { s: { r: 2, c: 0 }, e: { r: 2, c: lastColIdx } },
+                { s: { r: lastRowIdx, c: 0 }, e: { r: lastRowIdx, c: lastColIdx } }
+            ];
+
+            // Gộp ô dọc cột A (BRAND) từ dòng dữ liệu đầu tiên (index 4) đến trước dòng footer
+            const dataEndRow = lastRowIdx - 1;
+            if (dataEndRow >= 4) {
+                let startR = 4;
+                let prevBrand = aoa[4][0];
+                for (let r = 5; r <= dataEndRow + 1; r++) {
+                    const currBrand = r <= dataEndRow ? aoa[r][0] : null;
                     if (currBrand !== prevBrand) {
                         if (r - 1 > startR) {
                             merges.push({ s: { r: startR, c: 0 }, e: { r: r - 1, c: 0 } });
@@ -3565,59 +3599,98 @@ function exportFilteredQuotationXLSX() {
 
             ws['!merges'] = merges;
             ws['!cols'] = colWidths.map(w => ({ wch: w }));
-            ws['!rows'] = rowTypes.map(t => ({
-                hpt: t === 'company_banner' ? 85 : (t === 'header' ? 38 : 58)
-            }));
+            ws['!rows'] = rowTypes.map(t => {
+                if (t === 'company_name') return { hpt: 28 };
+                if (t === 'company_info') return { hpt: 22 };
+                if (t === 'doc_title') return { hpt: 26 };
+                if (t === 'header') return { hpt: 32 };
+                if (t === 'footer_note') return { hpt: 34 };
+                return { hpt: 42 };
+            });
+
+            // Đóng băng 4 hàng đầu & thiết lập trang in ngang vừa 1 trang
+            ws['!freeze'] = { xSplit: 0, ySplit: 4 };
+            ws['!pageSetup'] = { orientation: 'landscape', fitToWidth: 1, fitToHeight: 0 };
 
             const range = XLSX.utils.decode_range(ws['!ref']);
             for (let R = range.s.r; R <= range.e.r; ++R) {
                 const rType = rowTypes[R];
-                const bgColor = rowColors[R];
+                const brand = rowBrands[R];
+
                 for (let C = range.s.c; C <= range.e.c; ++C) {
                     const addr = XLSX.utils.encode_cell({ r: R, c: C });
                     if (!ws[addr]) ws[addr] = { t: 's', v: '' };
                     const cell = ws[addr];
 
-                    if (rType === 'company_banner') {
+                    if (rType === 'company_name') {
                         cell.s = {
                             fill: { fgColor: { rgb: "FFFFFF" } },
-                            font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "C00000" } },
-                            alignment: { horizontal: "left", vertical: "center", wrapText: true, indent: 1 },
-                            border: {
-                                top: { style: "thin", color: { rgb: "CBD5E1" } },
-                                bottom: { style: "medium", color: { rgb: "C00000" } },
-                                left: { style: "thin", color: { rgb: "CBD5E1" } },
-                                right: { style: "thin", color: { rgb: "CBD5E1" } }
-                            }
+                            font: { name: "Segoe UI", sz: 14, bold: true, color: { rgb: "B91C1C" } },
+                            alignment: { horizontal: "left", vertical: "bottom", indent: 1 }
+                        };
+                    } else if (rType === 'company_info') {
+                        cell.s = {
+                            fill: { fgColor: { rgb: "FFFFFF" } },
+                            font: { name: "Segoe UI", sz: 9.5, bold: false, color: { rgb: "334155" } },
+                            alignment: { horizontal: "left", vertical: "top", indent: 1 },
+                            border: { bottom: { style: "medium", color: { rgb: "1E3A8A" } } }
+                        };
+                    } else if (rType === 'doc_title') {
+                        cell.s = {
+                            fill: { fgColor: { rgb: "F1F5F9" } },
+                            font: { name: "Segoe UI", sz: 10.5, bold: true, color: { rgb: "0F172A" } },
+                            alignment: { horizontal: "center", vertical: "center" },
+                            border: borderAll
                         };
                     } else if (rType === 'header') {
                         cell.s = {
-                            fill: { fgColor: { rgb: "0D6EFD" } },
-                            font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+                            fill: { fgColor: { rgb: "1E3A8A" } },
+                            font: { name: "Segoe UI", sz: 10.5, bold: true, color: { rgb: "FFFFFF" } },
                             alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                            border: borderAll
+                        };
+                    } else if (rType === 'footer_note') {
+                        cell.s = {
+                            fill: { fgColor: { rgb: "F8FAFC" } },
+                            font: { name: "Segoe UI", sz: 9.5, italic: true, color: { rgb: "475569" } },
+                            alignment: { horizontal: "left", vertical: "center", wrapText: true, indent: 1 },
                             border: borderAll
                         };
                     } else {
                         const isBrandCol = (C === 0);
+                        const isCodeCol = (C === 1);
                         const isPrice = priceCols.includes(C) && typeof cell.v === 'number';
-                        const isStockText = (C === stockCol && cell.v === 'CÒN HÀNG');
-                        const isStockNum = (C === stockCol && typeof cell.v === 'number');
+                        const isStockCol = (C === stockCol);
+                        const isStockAvail = isStockCol && cell.v === 'CÒN HÀNG';
+                        const isStockLow = isStockCol && typeof cell.v === 'number' && cell.v > 0 && cell.v <= 3;
+
+                        const bgColor = isBrandCol
+                            ? (BRAND_BADGE_COLORS[brand] || 'F1F5F9')
+                            : (BRAND_COLORS[brand] || 'FFFFFF');
+
+                        let fontColor = "0F172A";
+                        if (isStockAvail) fontColor = "15803D";
+                        else if (isStockLow) fontColor = "B45309";
+                        else if (isPrice) fontColor = "1E3A8A";
+
                         cell.s = {
                             fill: { fgColor: { rgb: bgColor } },
                             font: {
                                 name: "Segoe UI",
                                 sz: 10,
-                                bold: isBrandCol || isStockText,
-                                color: { rgb: isStockText ? "15803D" : "0F172A" }
+                                bold: isBrandCol || isCodeCol || isPrice || isStockAvail || isStockLow,
+                                color: { rgb: fontColor }
                             },
                             alignment: {
-                                horizontal: (isBrandCol || isStockText ? "center" : (isPrice || isStockNum ? "right" : "left")),
+                                horizontal: (isBrandCol || isStockCol) ? "center" : (isPrice ? "right" : "left"),
                                 vertical: "center",
                                 wrapText: true
                             },
                             border: borderAll
                         };
-                        if (isPrice || isStockNum) cell.z = "#,##0";
+                        if (isPrice || (isStockCol && typeof cell.v === 'number')) {
+                            cell.z = "#,##0";
+                        }
                     }
                 }
             }
@@ -3626,26 +3699,26 @@ function exportFilteredQuotationXLSX() {
 
         const wb = XLSX.utils.book_new();
         if (sheets.LAPTOP.items.length > 0) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LAPTOP, [14, 28, 75, 18, 14], [3], 4), "LAPTOP");
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LAPTOP, [13, 28, 76, 18, 14], [3], 4), "LAPTOP");
         }
         if (sheets.PC.items.length > 0) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.PC, [14, 28, 75, 18, 14], [3], 4), "PC");
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.PC, [13, 28, 76, 18, 14], [3], 4), "PC");
         }
         if (sheets.LCD.items.length > 0) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LCD, [14, 28, 70, 16, 16, 14], [3, 4], 5), "MAN_HINH");
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LCD, [13, 28, 70, 17, 17, 14], [3, 4], 5), "MAN_HINH");
         }
         if (sheets.AIO.items.length > 0) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.AIO, [14, 28, 75, 18, 14], [3], 4), "AIO");
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.AIO, [13, 28, 76, 18, 14], [3], 4), "AIO");
         }
         if (sheets.MAY_IN_SCAN.items.length > 0) {
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.MAY_IN_SCAN, [14, 28, 75, 18, 14], [3], 4), "MAY_IN_SCAN");
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.MAY_IN_SCAN, [13, 28, 76, 18, 14], [3], 4), "MAY_IN_SCAN");
         }
 
         XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
         return;
     }
 
-    // Giữ nguyên nhánh xuất 1 sheet cho các tab khác (WEBSITE, BANG_LEN_GIA, BANG_GIA_LINH_KIEN...)
+    // Nhánh xuất 1 sheet cho các tab khác (WEBSITE, BANG_LEN_GIA, BANG_GIA_LINH_KIEN...)
     let activeCols = getActiveColumns();
     let exportedColEntries = activeCols
         .map((col, idx) => ({ col, idx }))
@@ -3659,14 +3732,14 @@ function exportFilteredQuotationXLSX() {
 
     let exportedCols = exportedColEntries.map(item => item.col);
     let headerLabels = exportedCols.map(c => {
-        const lbl = (c.label || '').trim();
-        if (lbl.toUpperCase().includes('CÔNG NỢ')) return 'GIÁ FULL VAT';
+        const lbl = (c.label || '').trim().toUpperCase();
+        if (lbl.includes('CÔNG NỢ')) return 'GIÁ FULL VAT';
         return lbl;
     });
 
-    let aoaData = [[companyBanner], headerLabels];
-    let rowTypes = ['company_banner', 'header'];
-    let rowColors = ['FFFFFF', '0D6EFD'];
+    let aoaData = [[companyName], [companyInfo], [`BẢNG BÁO GIÁ ${currentMode} — Cập nhật ngày: ${todayStr}`], headerLabels];
+    let rowTypes = ['company_name', 'company_info', 'doc_title', 'header'];
+    let rowColors = ['FFFFFF', 'FFFFFF', 'F1F5F9', '1E3A8A'];
 
     activeRows.forEach(row => {
         let hasData = false, filledCellsCount = 0, rowValues = [];
@@ -3688,22 +3761,42 @@ function exportFilteredQuotationXLSX() {
                 let d = new Date(val);
                 formattedRow.push(!isNaN(d.getTime()) ? d.toLocaleDateString('vi-VN') : val);
             } else {
-                formattedRow.push(val);
+                formattedRow.push(cleanText(val));
             }
         });
 
         aoaData.push(formattedRow);
         rowTypes.push(isGroupRow ? 'group' : 'data');
-        rowColors.push(isGroupRow ? 'FFFF00' : (BRAND_COLORS[detectBrand(rowValues.join(' '))] || 'FFFFFF'));
+        rowColors.push(isGroupRow ? 'FEF08A' : (BRAND_COLORS[detectBrand(rowValues.join(' '))] || 'FFFFFF'));
     });
 
+    aoaData.push([footerNote]);
+    rowTypes.push('footer_note');
+    rowColors.push('F8FAFC');
+
+    const lastColIdx = exportedCols.length - 1;
+    const lastRowIdx = aoaData.length - 1;
+
     let ws = XLSX.utils.aoa_to_sheet(aoaData);
-    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: exportedCols.length - 1 } }];
-    let customWidths = [28, 75, 18, 14];
+    ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: lastColIdx } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: lastColIdx } },
+        { s: { r: 2, c: 0 }, e: { r: 2, c: lastColIdx } },
+        { s: { r: lastRowIdx, c: 0 }, e: { r: lastRowIdx, c: lastColIdx } }
+    ];
+    let customWidths = [28, 76, 18, 14];
     ws['!cols'] = exportedCols.map((c, idx) => ({ wch: customWidths[idx] || 20 }));
-    ws['!rows'] = rowTypes.map(t => ({
-        hpt: t === 'company_banner' ? 85 : (t === 'header' ? 38 : (t === 'group' ? 34 : 58))
-    }));
+    ws['!rows'] = rowTypes.map(t => {
+        if (t === 'company_name') return { hpt: 28 };
+        if (t === 'company_info') return { hpt: 22 };
+        if (t === 'doc_title') return { hpt: 26 };
+        if (t === 'header') return { hpt: 32 };
+        if (t === 'group') return { hpt: 28 };
+        if (t === 'footer_note') return { hpt: 34 };
+        return { hpt: 42 };
+    });
+    ws['!freeze'] = { xSplit: 0, ySplit: 4 };
+    ws['!pageSetup'] = { orientation: 'landscape', fitToWidth: 1, fitToHeight: 0 };
 
     let range = XLSX.utils.decode_range(ws['!ref']);
     for (let R = range.s.r; R <= range.e.r; ++R) {
@@ -3715,30 +3808,45 @@ function exportFilteredQuotationXLSX() {
             let cell = ws[addr];
             let colConfig = exportedCols[C];
 
-            if (rType === 'company_banner') {
+            if (rType === 'company_name') {
                 cell.s = {
                     fill: { fgColor: { rgb: "FFFFFF" } },
-                    font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "C00000" } },
-                    alignment: { horizontal: "left", vertical: "center", wrapText: true, indent: 1 },
-                    border: {
-                        top: { style: "thin", color: { rgb: "CBD5E1" } },
-                        bottom: { style: "medium", color: { rgb: "C00000" } },
-                        left: { style: "thin", color: { rgb: "CBD5E1" } },
-                        right: { style: "thin", color: { rgb: "CBD5E1" } }
-                    }
+                    font: { name: "Segoe UI", sz: 14, bold: true, color: { rgb: "B91C1C" } },
+                    alignment: { horizontal: "left", vertical: "bottom", indent: 1 }
+                };
+            } else if (rType === 'company_info') {
+                cell.s = {
+                    fill: { fgColor: { rgb: "FFFFFF" } },
+                    font: { name: "Segoe UI", sz: 9.5, color: { rgb: "334155" } },
+                    alignment: { horizontal: "left", vertical: "top", indent: 1 },
+                    border: { bottom: { style: "medium", color: { rgb: "1E3A8A" } } }
+                };
+            } else if (rType === 'doc_title') {
+                cell.s = {
+                    fill: { fgColor: { rgb: "F1F5F9" } },
+                    font: { name: "Segoe UI", sz: 10.5, bold: true, color: { rgb: "0F172A" } },
+                    alignment: { horizontal: "center", vertical: "center" },
+                    border: borderAll
                 };
             } else if (rType === 'header') {
                 cell.s = {
-                    fill: { fgColor: { rgb: "0D6EFD" } },
-                    font: { name: "Segoe UI", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+                    fill: { fgColor: { rgb: "1E3A8A" } },
+                    font: { name: "Segoe UI", sz: 10.5, bold: true, color: { rgb: "FFFFFF" } },
                     alignment: { horizontal: "center", vertical: "center", wrapText: true },
                     border: borderAll
                 };
             } else if (rType === 'group') {
                 cell.s = {
-                    fill: { fgColor: { rgb: "FFFF00" } },
-                    font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "000000" } },
+                    fill: { fgColor: { rgb: "FEF08A" } },
+                    font: { name: "Segoe UI", sz: 10, bold: true, color: { rgb: "0F172A" } },
                     alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                    border: borderAll
+                };
+            } else if (rType === 'footer_note') {
+                cell.s = {
+                    fill: { fgColor: { rgb: "F8FAFC" } },
+                    font: { name: "Segoe UI", sz: 9.5, italic: true, color: { rgb: "475569" } },
+                    alignment: { horizontal: "left", vertical: "center", wrapText: true, indent: 1 },
                     border: borderAll
                 };
             } else {
@@ -3746,7 +3854,7 @@ function exportFilteredQuotationXLSX() {
                 let isDate = colConfig && colConfig.date;
                 cell.s = {
                     fill: { fgColor: { rgb: bgColor } },
-                    font: { name: "Segoe UI", sz: 10, bold: false, color: { rgb: "0F172A" } },
+                    font: { name: "Segoe UI", sz: 10, bold: C === 0 || isNumeric, color: { rgb: "0F172A" } },
                     alignment: {
                         horizontal: isNumeric ? "right" : (isDate ? "center" : "left"),
                         vertical: "center",
@@ -3763,7 +3871,6 @@ function exportFilteredQuotationXLSX() {
     XLSX.utils.book_append_sheet(wb, ws, currentMode.substring(0, 31));
     XLSX.writeFile(wb, `${currentMode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
-
 
 
     // CHECK BẢNG LÊN GIÁ
