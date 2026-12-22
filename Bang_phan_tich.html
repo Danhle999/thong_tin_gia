@@ -2413,12 +2413,18 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                 headerTooltip: col.label,
                 titleFormatter: function(cell) {
                     const label = String(cell.getValue() || '');
+                    if (currentMode === 'BAO_CAO_SO' && /^T\d+$/i.test(label)) {
+                        return `<div style="white-space:nowrap;text-align:center;font-weight:700;padding:2px 0;">${label}</div>`;
+                    }
                     return `<div style="white-space:normal;word-break:break-word;overflow-wrap:anywhere;text-overflow:clip;line-height:1.25;text-align:left;padding:2px 0;">${label}</div>`;
                 },
                 field: "col_" + index,
                 visible: !col.hidden,
+                frozen: (currentMode === 'BAO_CAO_SO' && index < 6),
                 width: col.width || undefined,
-                minWidth: col.width ? Math.min(col.width, 95) : 95,
+                minWidth: (currentMode === 'BAO_CAO_SO' && /^T\d+$/i.test(col.label.trim()))
+                ? (col.width || 58)
+                : (col.width ? Math.min(col.width, 95) : 95),
                 editor: "input",
                 editable: function(cell) {
                     if (isReadOnlyUser()) return false;
