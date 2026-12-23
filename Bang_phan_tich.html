@@ -38,10 +38,11 @@
             border-right: 2px solid #94a3b8 !important;
         }
         .tabulator .tabulator-col-group .tabulator-col-group > .tabulator-col-content {
-            background-color: #eff6ff !important;
-            color: #0f172a !important;
-            font-size: 0.85rem;
-            padding: 3px 4px !important;
+            background-color: #fef3c7 !important;
+            color: #92400e !important;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 2px 4px !important;
         }
 
 
@@ -1109,7 +1110,7 @@
                     group: thang,
                     label: tuan,
                     numeric: true,
-                    width: 52
+                    width: 68
                 }));
             }).flat(),
 
@@ -2178,30 +2179,123 @@ function clearProfitDetailFilter() {
 }
 
 // Hàm hỗ trợ tách/hiển thị 2 dòng (Năm nay / Năm sau) cho tab BAO_CAO_SO
-function formatBaoCaoSoDualYearCell(rawVal) {
-    if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') {
+function formatBaoCaoSoDualYearCell(rawVal, showStockLine = false) {
+    let p0 = '-', p1 = '-', p2 = '';
+
+    if (rawVal !== null && rawVal !== undefined && String(rawVal).trim() !== '') {
+        const str = String(rawVal).trim();
+        if (str.includes('|') || str.includes('\n')) {
+            const parts = str.split(/\||\n/).map(s => s.trim());
+            p0 = parts[0] || '-';
+            p1 = parts[1] || '-';
+            p2 = parts[2] ?? '';
+        } else {
+            const num = parseFloat(str.replace(/[^\d.-]/g, ''));
+            p0 = !isNaN(num) ? num.toLocaleString('vi-VN') : str;
+        }
+    }
+
+    if (!showStockLine) {
         return `<div style="line-height:1.25;">
-            <div class="text-dark fw-semibold">-</div>
-            <div class="text-muted small">-</div>
+            <div class="text-primary fw-bold">${p0}</div>
+            <div class="text-success small fw-semibold">${p1}</div>
         </div>`;
     }
 
-    const str = String(rawVal).trim();
-    if (str.includes('|') || str.includes('\n')) {
-        const parts = str.split(/\||\n/).map(s => s.trim());
-        return `<div style="line-height:1.25;">
-            <div class="text-primary fw-bold">${parts[0] || '-'}</div>
-            <div class="text-success small fw-semibold">${parts[1] || '-'}</div>
-        </div>`;
-    }
+    const hasStock = p2 !== '' && p2 !== '-';
+    const stockHtml = hasStock
+        ? `<div style="margin-top:2px;font-size:11px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:3px;padding:0 3px;display:inline-block;">Tồn: ${p2}</div>`
+        : `<div class="text-muted small">-</div>`;
 
-    const num = parseFloat(str.replace(/[^\d.-]/g, ''));
-    const displayNum = !isNaN(num) ? num.toLocaleString('vi-VN') : str;
     return `<div style="line-height:1.25;">
-        <div class="text-dark fw-bold">${displayNum}</div>
-        <div class="text-muted small">-</div>
+        <div class="text-primary fw-bold">${p0}</div>
+        <div class="text-success small fw-semibold">${p1}</div>
+        ${stockHtml}
     </div>`;
 }
+
+// Bộ nhập 3 ô nhỏ ngay trong ô tuần: Năm nay | Năm sau | Tồn hãng lúc báo
+function baoCaoSoTripleEditor(cell, onRendered, success, cancel) {
+    const raw = String(cell.getValue() ?? '').trim();
+    let p0 = '', p1 = '', p2 = '';
+    if (raw.includes('|') || raw.includes('\n')) {
+        const parts = raw.split(/\||\n/).map(s => s.trim());
+        p0 = parts[0] && parts[0] !== '-' ? parts[0] : '';
+        p1 = parts[1] && parts[1] !== '-' ? parts[1] : '';
+        p2 = parts[2] && parts[2] !== '-' ? parts[2] : '';
+    } else {
+        p0 = raw && raw !== '-' ? raw : '';
+    }
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;padding:2px;width:100%;box-sizing:border-box;';
+
+    const makeInput = (val, placeholder, bg, border) => {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = val;
+        inp.placeholder = placeholder;
+        inp.style.cssText = `width:100%;font-size:11px;padding:1px 3px;text-align:center;border:1px solid ${border};border-radius:3px;background:${bg};box-sizing:border-box;`;
+        return inp;
+    };
+
+    const inp0 = makeInput(p0, 'Năm nay', '#eff6ff', '#93c5fd');
+    const inp1 = makeInput(p1, 'Năm sau', '#f0fdf4', '#86efac');
+    const inp2 = makeInput(p2, 'Tồn hãng', '#fef3c7', '#fcd34d');
+    wrap.append(inp0, inp1, inp2);
+
+    const buildVal = () => {
+        const v0 = inp0.value.trim();
+        const v1 = inp1.value.trim();
+        const v2 = inp2.value.trim();
+        if (!v0 && !v1 && !v2) return '';
+        if (!v1 && !v2) return v0;
+        return `${v0 || '-'}|${v1 || '-'}|${v2 || '-'}`;
+    };
+
+    let finished = false;
+    const commit = () => {
+        if (finished) return;
+        finished = true;
+        success(buildVal());
+    };
+
+    // Dùng relatedTarget để commit đồng bộ khi bấm ra ngoài hoặc bấm nút Lưu
+    wrap.addEventListener('focusout', (e) => {
+        if (e.relatedTarget && wrap.contains(e.relatedTarget)) return;
+        commit();
+    });
+
+    wrap.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            finished = true;
+            cancel();
+        }
+    });
+
+    onRendered(() => {
+        inp0.focus();
+        inp0.select();
+    });
+    return wrap;
+}
+
+// Chỉ cộng phần số báo năm nay (phần tử đầu) ở thanh tổng cuối bảng
+function baoCaoSoSumCalc(values) {
+    let sum = 0;
+    values.forEach(val => {
+        if (val === null || val === undefined || val === '') return;
+        const firstPart = String(val).split(/\||\n/)[0].trim();
+        const num = parseFloat(firstPart.replace(/[,.]/g, ''));
+        if (!isNaN(num)) sum += num;
+    });
+    return sum;
+}
+
 
 
 
@@ -2356,7 +2450,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                                     val = `${yyyy}-${mm}-${dd}`;
                                 }
                             } else if (col.numeric && val !== '') {
-                                if (currentMode === 'BAO_CAO_SO' && String(val).includes('|')) {
+                                if (currentMode === 'BAO_CAO_SO' && (String(val).includes('|') || String(val).includes('\n'))) {
                                     val = String(val).trim();
                                 } else {
                                     let numClean = parseFloat(String(val).replace(/[^\d.-]/g, ''));
@@ -2400,7 +2494,7 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                 visible: !col.hidden,
                 width: col.width || undefined, 
                 minWidth: 80, 
-                editor: "input",
+                editor: "input", // <--- SỬA ĐÚNG DÒNG NÀY
                 editable: function(cell) {
                     if (isReadOnlyUser()) return false;
                     let rowData = cell.getRow().getData();
@@ -2525,8 +2619,9 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                     let val = cell.getValue();
 
                     if (currentMode === 'BAO_CAO_SO') {
-                        return formatBaoCaoSoDualYearCell(val);
+                        return formatBaoCaoSoDualYearCell(val, Boolean(col.group));
                     }
+
 
                     if (val === null || val === undefined || val === '') return '';
 
@@ -2552,7 +2647,9 @@ function formatBaoCaoSoDualYearCell(rawVal) {
                 };
 
                 if (!col.percent) {
-                    colDef.bottomCalc = customSumCalc;
+                    colDef.bottomCalc = (currentMode === 'BAO_CAO_SO' && col.group)
+                        ? baoCaoSoSumCalc
+                        : customSumCalc;
                     colDef.bottomCalcFormatter = function(cell) {
                         let val = cell.getValue();
                         if (val === null || val === undefined || val === 0) return "0";
@@ -2680,16 +2777,21 @@ function formatBaoCaoSoDualYearCell(rawVal) {
             if (currentMode === 'BAO_CAO_SO' && metaCol && metaCol.group) {
                 const groupKey = metaCol.group;
                 if (!groupHeaderMap[groupKey]) {
+                    const subGroupStock = {
+                        title: 'Tồn hãng lúc báo',
+                        headerHozAlign: "center",
+                        columns: []
+                    };
                     const subGroup = {
                         title: `Năm sau (${nextYear})`,
                         headerHozAlign: "center",
-                        columns: []
+                        columns: [subGroupStock]
                     };
                     groupHeaderMap[groupKey] = {
                         title: `Năm nay (${currentYear}) — ${groupKey}`,
                         headerHozAlign: "center",
                         columns: [subGroup],
-                        _subGroup: subGroup
+                        _subGroup: subGroupStock
                     };
                     finalColumnsConfig.push(groupHeaderMap[groupKey]);
                 }
