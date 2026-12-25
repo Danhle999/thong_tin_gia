@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Theo Dõi Test Hàng - NHAP_KHO (Cột AG & AH)</title>
+    <title>Quản Lý Bán Hàng - Kim Thiên Bảo</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://unpkg.com/tabulator-tables@6.2.5/dist/css/tabulator.min.css" rel="stylesheet">
@@ -62,6 +62,19 @@
             gap: 10px;
             box-sizing: border-box;
         }
+        .tab-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .tab-pane.active {
+            display: flex !important;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            gap: 10px;
+        }
         #loadingSpinner {
             display: none;
             position: fixed;
@@ -93,6 +106,13 @@
             font-weight: bold !important;
             color: #0f172a !important;
         }
+        .nav-tabs .nav-link {
+            font-weight: 600;
+            color: #495057;
+        }
+        .nav-tabs .nav-link.active {
+            color: #0d6efd;
+        }
     </style>
 </head>
 <body>
@@ -100,75 +120,163 @@
 <div id="loadingSpinner">
     <div class="text-center">
         <div class="spinner-border text-primary" style="width: 3.5rem; height: 3.5rem;" role="status"></div>
-        <div class="mt-2 fw-bold text-dark" id="spinnerText">Đang tải dữ liệu NHAP_KHO...</div>
+        <div class="mt-2 fw-bold text-dark" id="spinnerText">Đang tải dữ liệu...</div>
     </div>
 </div>
 
 <div class="container-fluid p-2 h-100">
     <div class="page-container">
-        <div class="d-flex flex-wrap justify-content-between align-items-center pb-2 border-bottom gap-2" style="flex-shrink: 0;">
-            <div>
-                <h4 class="text-primary fw-bold m-0">
-                    <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
-                </h4>
-                <small class="text-muted">Sheet NHAP_KHO • Dữ liệu Test tại cột AG & AH • Từ tháng 08/2026</small>
-            </div>
-            <div class="d-flex gap-2">
-                <button type="button" class="btn btn-success btn-sm" onclick="addNhapKhoRow()">
-                    <i class="fa-solid fa-plus me-1"></i>Thêm dòng
+        <!-- Thanh điều hướng Tab -->
+        <ul class="nav nav-tabs" id="mainTabs" role="tablist" style="flex-shrink: 0;">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-nhapkho-btn" data-bs-toggle="tab" data-bs-target="#pane-nhapkho" type="button" role="tab">
+                    <i class="fa-solid fa-vial-circle-check me-1"></i>Theo dõi Test Hàng
                 </button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="loadNhapKhoData()">
-                    <i class="fa-solid fa-rotate me-1"></i>Tải lại
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-baohanh-btn" data-bs-toggle="tab" data-bs-target="#pane-baohanh" type="button" role="tab">
+                    <i class="fa-solid fa-screwdriver-wrench me-1"></i>Hàng bảo hành
                 </button>
-            </div>
-        </div>
+            </li>
+        </ul>
 
-        <div class="row g-2" style="flex-shrink: 0;">
-            <div class="col-md-6">
-                <div class="stat-card" style="border-left-color: #0d6efd;">
-                    <span class="text-muted small fw-bold">TỔNG DÒNG TEST</span>
-                    <h5 class="text-primary fw-bold mt-1 mb-0" id="statTotalRows">0</h5>
+        <div class="tab-content" id="mainTabsContent">
+            <!-- TAB 1: THEO DÕI TEST HÀNG (NHAP_KHO) -->
+            <div class="tab-pane fade show active" id="pane-nhapkho" role="tabpanel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center pb-2 border-bottom gap-2" style="flex-shrink: 0;">
+                    <div>
+                        <h4 class="text-primary fw-bold m-0">
+                            <i class="fa-solid fa-vial-circle-check me-2"></i>Quản Lý Theo Dõi Test Hàng
+                        </h4>
+                        <small class="text-muted">Sheet NHAP_KHO • Dữ liệu Test tại cột AG & AH • Từ tháng 08/2026</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-success btn-sm" onclick="addNhapKhoRow()">
+                            <i class="fa-solid fa-plus me-1"></i>Thêm dòng
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="loadNhapKhoData()">
+                            <i class="fa-solid fa-rotate me-1"></i>Tải lại
+                        </button>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-6">
-                <div class="stat-card" style="border-left-color: #198754;">
-                    <span class="text-muted small fw-bold">TỔNG SỐ LƯỢNG MUA</span>
-                    <h5 class="text-success fw-bold mt-1 mb-0" id="statTotalQty">0</h5>
+
+                <div class="row g-2" style="flex-shrink: 0;">
+                    <div class="col-md-6">
+                        <div class="stat-card" style="border-left-color: #0d6efd;">
+                            <span class="text-muted small fw-bold">TỔNG DÒNG TEST</span>
+                            <h5 class="text-primary fw-bold mt-1 mb-0" id="statTotalRows">0</h5>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="stat-card" style="border-left-color: #198754;">
+                            <span class="text-muted small fw-bold">TỔNG SỐ LƯỢNG MUA</span>
+                            <h5 class="text-success fw-bold mt-1 mb-0" id="statTotalQty">0</h5>
+                        </div>
+                    </div>
                 </div>
+
+                <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
+                    <div class="col-md-4">
+                        <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc cột AH..." onkeyup="applyNhapKhoFilter()">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" value="2026-08-01" onchange="applyNhapKhoFilter()">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" id="filterDateTo" class="form-control form-control-sm" title="Đến ngày hạch toán" onchange="applyNhapKhoFilter()">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="resetNhapKhoFilter()">
+                            <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
+                        </button>
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <span class="badge bg-secondary" id="badgeCount">0 dòng</span>
+                    </div>
+                </div>
+
+                <div id="table-nhap-kho" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
+            </div>
+
+            <!-- TAB 2: HÀNG BẢO HÀNH -->
+            <div class="tab-pane fade" id="pane-baohanh" role="tabpanel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center pb-2 border-bottom gap-2" style="flex-shrink: 0;">
+                    <div>
+                        <h4 class="text-warning fw-bold m-0" style="color: #d97706 !important;">
+                            <i class="fa-solid fa-screwdriver-wrench me-2"></i>Quản Lý Hàng Bảo Hành
+                        </h4>
+                        <small class="text-muted">Sheet HANG_BAO_HANH • Các cột: Mã Hàng, Seri, Lỗi, Hỗ Trợ, Tình Trạng</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-success btn-sm" onclick="addBaoHanhRow()">
+                            <i class="fa-solid fa-plus me-1"></i>Thêm dòng
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="loadBaoHanhData()">
+                            <i class="fa-solid fa-rotate me-1"></i>Tải lại
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row g-2" style="flex-shrink: 0;">
+                    <div class="col-md-4">
+                        <div class="stat-card" style="border-left-color: #d97706;">
+                            <span class="text-muted small fw-bold">TỔNG HÀNG BẢO HÀNH</span>
+                            <h5 class="fw-bold mt-1 mb-0" style="color: #d97706;" id="statBhTotal">0</h5>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card" style="border-left-color: #0d6efd;">
+                            <span class="text-muted small fw-bold">ĐANG XỬ LÝ</span>
+                            <h5 class="text-primary fw-bold mt-1 mb-0" id="statBhPending">0</h5>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-card" style="border-left-color: #198754;">
+                            <span class="text-muted small fw-bold">HOÀN TẤT / ĐÃ TRẢ</span>
+                            <h5 class="text-success fw-bold mt-1 mb-0" id="statBhDone">0</h5>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
+                    <div class="col-md-5">
+                        <input type="text" id="bhSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm mã hàng, seri, lỗi, hỗ trợ, tình trạng..." onkeyup="applyBaoHanhFilter()">
+                    </div>
+                    <div class="col-md-3">
+                        <select id="bhStatusFilter" class="form-select form-select-sm" onchange="applyBaoHanhFilter()">
+                            <option value="">-- Tất cả tình trạng --</option>
+                            <option value="Tiếp nhận">Tiếp nhận</option>
+                            <option value="Đang kiểm tra">Đang kiểm tra</option>
+                            <option value="Đang gửi hãng">Đang gửi hãng</option>
+                            <option value="Đã bảo hành xong">Đã bảo hành xong</option>
+                            <option value="Đã trả khách">Đã trả khách</option>
+                            <option value="Từ chối bảo hành">Từ chối bảo hành</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="resetBaoHanhFilter()">
+                            <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
+                        </button>
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <span class="badge bg-secondary" id="bhBadgeCount">0 dòng</span>
+                    </div>
+                </div>
+
+                <div id="table-bao-hanh" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
             </div>
         </div>
-
-        <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
-            <div class="col-md-4">
-                <input type="text" id="filterSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm NCC, mã hàng, tên hàng, số CT hoặc cột AH..." onkeyup="applyNhapKhoFilter()">
-            </div>
-            <div class="col-md-2">
-                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="Từ ngày hạch toán" value="2026-08-01" onchange="applyNhapKhoFilter()">
-            </div>
-            <div class="col-md-2">
-                <input type="date" id="filterDateTo" class="form-control form-control-sm" title="Đến ngày hạch toán" onchange="applyNhapKhoFilter()">
-            </div>
-            <div class="col-md-2">
-                <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="resetNhapKhoFilter()">
-                    <i class="fa-solid fa-rotate-left me-1"></i>Xóa lọc
-                </button>
-            </div>
-            <div class="col-md-2 text-end">
-                <span class="badge bg-secondary" id="badgeCount">0 dòng</span>
-            </div>
-        </div>
-
-        <div id="table-nhap-kho" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
     </div>
 </div>
 
 <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz_LIoS9WYASQgaaVtveeaufZJlsQDhO2lODhZ8jEUjh0nKfI_Vw566yuNh4-5TPewS/exec";
     const NHAP_KHO_SHEET_NAME = "NHAP_KHO";
+    const BAO_HANH_SHEET_NAME = "HANG_BAO_HANH";
     const MIN_DATA_DATE_ISO = "2026-08-01";
     const TOTAL_SHEET_COLS = 34; // A (0) -> AH (33)
 
-    // Định nghĩa các cột từ A (0) -> AH (33); cột AG = index 32 (cột 33), cột AH = index 33 (cột 34)
+    // --- CẤU HÌNH TAB 1: NHAP_KHO ---
     const NHAP_KHO_COLUMNS = [
         { field: "col_0",  label: "Ngày hạch toán",     width: 120, type: "date" },
         { field: "col_1",  label: "Ngày chứng từ",      width: 120, type: "date", hidden: true },
@@ -191,14 +299,35 @@
             const colIdx = 17 + idx;
             return { field: `col_${colIdx}`, label: `Cột ${colIdx + 1}`, width: 120, type: "text", hidden: true };
         }),
-        { field: "col_32", label: "NGÀY DEADLINE", width: 150, type: "date" }, // Cột AG (index 32 -> cột 33 trên Sheet)
-        { field: "col_33", label: "GHI CHÚ", width: 280, type: "text" }  // Cột AH (index 33 -> cột 34 trên Sheet)
+        { field: "col_32", label: "NGÀY DEADLINE", width: 150, type: "date" },
+        { field: "col_33", label: "GHI CHÚ", width: 280, type: "text" }
+    ];
+
+    // --- CẤU HÌNH TAB 2: HÀNG BẢO HÀNH ---
+    const BAO_HANH_COLUMNS = [
+        { field: "ma_hang",    label: "Mã Hàng",    width: 220, colIndex: 1 },
+        { field: "seri",       label: "Seri",       width: 220, colIndex: 2 },
+        { field: "loi",        label: "Lỗi",        width: 300, colIndex: 3 },
+        { field: "ho_tro",     label: "Hỗ Trợ",     width: 250, colIndex: 4 },
+        { field: "tinh_trang", label: "Tình Trạng", width: 200, colIndex: 5 }
+    ];
+
+    const BH_STATUS_OPTIONS = [
+        "Tiếp nhận",
+        "Đang kiểm tra",
+        "Đang gửi hãng",
+        "Đã bảo hành xong",
+        "Đã trả khách",
+        "Từ chối bảo hành"
     ];
 
     let tableNhapKho = null;
+    let tableBaoHanh = null;
+    let baoHanhLoaded = false;
     const editingRowIds = new Set();
+    const bhEditingRowIds = new Set();
 
-    function showLoading(show, text = "Đang tải dữ liệu NHAP_KHO...") {
+    function showLoading(show, text = "Đang tải dữ liệu...") {
         document.getElementById("loadingSpinner").style.display = show ? "flex" : "none";
         document.getElementById("spinnerText").innerText = text;
     }
@@ -279,6 +408,7 @@
         }
     }
 
+    // ===================== TAB 1: NHAP_KHO =====================
     function updateStatsFromTable() {
         if (!tableNhapKho) return;
         const allData = tableNhapKho.getData();
@@ -303,8 +433,6 @@
                     renderTable([], true);
                     return;
                 }
-
-                // action=getData trả về mảng 2 chiều kèm dòng tiêu đề ở index 0 -> hasHeaderRow = true
                 if (Array.isArray(data)) {
                     renderTable(data, true);
                 } else if (data && Array.isArray(data.rows)) {
@@ -318,18 +446,14 @@
             .catch(err => {
                 showLoading(false);
                 console.error("Lỗi tải dữ liệu:", err);
-                alert(`Không tải được dữ liệu từ sheet ${NHAP_KHO_SHEET_NAME}. Kiểm tra quyền truy cập Web App (Anyone) hoặc Console.`);
+                alert(`Không tải được dữ liệu từ sheet ${NHAP_KHO_SHEET_NAME}.`);
                 renderTable([], true);
             });
     }
 
     function renderTable(rows, hasHeaderRow = true) {
-        // Chỉ cho phép chỉnh sửa cột AG (col_32) và AH (col_33) trên NHAP_KHO
         const EDITABLE_FIELDS = ["col_32", "col_33"];
         editingRowIds.clear();
-
-        // Nếu mảng có dòng tiêu đề (index 0 = hàng 1 trên Sheet) -> số dòng thật = originalIdx + 1
-        // Nếu mảng đã cắt dòng tiêu đề (index 0 = hàng 2 trên Sheet) -> số dòng thật = originalIdx + 2
         const rowOffset = hasHeaderRow ? 1 : 2;
 
         const indexedRows = (rows || []).map((r, originalIdx) => ({
@@ -345,7 +469,6 @@
             const vthh = String(item.raw[16] ?? "").trim().toLowerCase();
             const isLaptop = vthh.includes("máy tính xách tay") || vthh === "laptop";
             if (!isLaptop) return false;
-
             const rowDateIso = normalizeDateISO(item.raw[0]) || normalizeDateISO(item.raw[1]);
             return Boolean(rowDateIso) && rowDateIso >= MIN_DATA_DATE_ISO;
         });
@@ -410,7 +533,6 @@
                         }
                     }
 
-                    // Chỉ gửi đúng tọa độ 2 cột AG (cột 33) và AH (cột 34) để không bao giờ đụng vào các cột A -> AF
                     const cellUpdates = [
                         { colIndex: 33, value: updated.col_32 ?? "" },
                         { colIndex: 34, value: updated.col_33 ?? "" }
@@ -446,7 +568,6 @@
                 def.bottomCalc = customSumCalc;
                 def.bottomCalcFormatter = cell => parseVnNumber(cell.getValue()).toLocaleString("vi-VN");
             }
-
             columns.push(def);
         });
 
@@ -573,9 +694,282 @@
         });
     }
 
+    // ===================== TAB 2: HÀNG BẢO HÀNH =====================
+    function updateBaoHanhStats() {
+        if (!tableBaoHanh) return;
+        const allData = tableBaoHanh.getData();
+        let doneCount = 0;
+        let pendingCount = 0;
+        allData.forEach(item => {
+            const st = String(item.tinh_trang ?? "").trim().toLowerCase();
+            if (st.includes("xong") || st.includes("đã trả") || st.includes("hoàn tất") || st.includes("từ chối")) {
+                doneCount++;
+            } else {
+                pendingCount++;
+            }
+        });
+        document.getElementById("statBhTotal").innerText = allData.length.toLocaleString("vi-VN");
+        document.getElementById("statBhPending").innerText = pendingCount.toLocaleString("vi-VN");
+        document.getElementById("statBhDone").innerText = doneCount.toLocaleString("vi-VN");
+    }
+
+    function loadBaoHanhData() {
+        showLoading(true, `Đang nạp dữ liệu từ sheet ${BAO_HANH_SHEET_NAME}...`);
+        const ts = Date.now();
+
+        fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(BAO_HANH_SHEET_NAME)}&nocache=true&t=${ts}`)
+            .then(res => {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .then(data => {
+                showLoading(false);
+                baoHanhLoaded = true;
+                if (data && data.status === "error") {
+                    alert("Lỗi từ Apps Script: " + (data.message || `Chưa có sheet ${BAO_HANH_SHEET_NAME}`));
+                    renderBaoHanhTable([], true);
+                    return;
+                }
+                if (Array.isArray(data)) {
+                    renderBaoHanhTable(data, true);
+                } else if (data && Array.isArray(data.rows)) {
+                    renderBaoHanhTable(data.rows, false);
+                } else if (data && Array.isArray(data.data)) {
+                    renderBaoHanhTable(data.data, false);
+                } else {
+                    renderBaoHanhTable([], true);
+                }
+            })
+            .catch(err => {
+                showLoading(false);
+                console.error("Lỗi tải dữ liệu bảo hành:", err);
+                alert(`Không tải được dữ liệu từ sheet ${BAO_HANH_SHEET_NAME}. Hãy kiểm tra sheet đã được tạo chưa.`);
+                renderBaoHanhTable([], true);
+            });
+    }
+
+    function renderBaoHanhTable(rows, hasHeaderRow = true) {
+        bhEditingRowIds.clear();
+        const rowOffset = hasHeaderRow ? 1 : 2;
+
+        const tableData = (rows || []).map((r, originalIdx) => ({
+            raw: r,
+            sheetRowIndex: originalIdx + rowOffset
+        })).filter(item =>
+            item.sheetRowIndex >= 2 &&
+            Array.isArray(item.raw) &&
+            item.raw.some(cell => String(cell ?? "").trim() !== "")
+        ).map(item => ({
+            sheetRowIndex: item.sheetRowIndex,
+            ma_hang: item.raw[0] ?? "",
+            seri: item.raw[1] ?? "",
+            loi: item.raw[2] ?? "",
+            ho_tro: item.raw[3] ?? "",
+            tinh_trang: item.raw[4] ?? ""
+        }));
+
+        const columns = [
+            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT" },
+            {
+                title: "Thao tác",
+                field: "_action",
+                width: 110,
+                hozAlign: "center",
+                headerSort: false,
+                formatter: function (cell) {
+                    const rowId = cell.getRow().getData().sheetRowIndex;
+                    if (bhEditingRowIds.has(rowId)) {
+                        return `<button type="button" data-role="row-action-btn" class="btn btn-sm btn-danger btn-edit-action btn-save-action px-2 py-0"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu</button>`;
+                    }
+                    return `<button type="button" data-role="row-action-btn" class="btn btn-sm btn-outline-primary btn-edit-action px-2 py-0"><i class="fa-solid fa-pen me-1"></i>Sửa</button>`;
+                },
+                cellClick: function (e, cell) {
+                    e.stopPropagation();
+                    const row = cell.getRow();
+                    const rowId = row.getData().sheetRowIndex;
+
+                    if (!bhEditingRowIds.has(rowId)) {
+                        bhEditingRowIds.add(rowId);
+                        syncRowEditVisuals(row, true);
+                        return;
+                    }
+
+                    const updated = Object.assign({}, row.getData());
+                    const rowEl = row.getElement();
+                    if (rowEl) {
+                        const activeInput = rowEl.querySelector("input, textarea, select");
+                        if (activeInput) {
+                            const cellEl = activeInput.closest(".tabulator-cell");
+                            const fieldName = cellEl ? cellEl.getAttribute("tabulator-field") : null;
+                            if (fieldName) updated[fieldName] = activeInput.value;
+                            activeInput.blur();
+                        }
+                    }
+
+                    const cellUpdates = BAO_HANH_COLUMNS.map(c => ({
+                        colIndex: c.colIndex,
+                        value: updated[c.field] ?? ""
+                    }));
+
+                    saveRowToBaoHanh(row, rowId, updated, cellUpdates);
+                }
+            },
+            ...BAO_HANH_COLUMNS.map(col => {
+                const isStatus = col.field === "tinh_trang";
+                return {
+                    title: col.label,
+                    field: col.field,
+                    width: col.width,
+                    editor: isStatus ? "list" : "input",
+                    editorParams: isStatus ? { values: BH_STATUS_OPTIONS, freetext: true } : undefined,
+                    editable: cell => bhEditingRowIds.has(cell.getRow().getData().sheetRowIndex),
+                    cssClass: "unlocked-col",
+                    formatter: isStatus ? function (cell) {
+                        const val = String(cell.getValue() ?? "").trim();
+                        if (!val) return "";
+                        const lower = val.toLowerCase();
+                        let badgeClass = "bg-secondary";
+                        if (lower.includes("tiếp nhận")) badgeClass = "bg-info text-dark";
+                        else if (lower.includes("kiểm tra") || lower.includes("gửi hãng")) badgeClass = "bg-warning text-dark";
+                        else if (lower.includes("xong") || lower.includes("đã trả")) badgeClass = "bg-success";
+                        else if (lower.includes("từ chối")) badgeClass = "bg-danger";
+                        return `<span class="badge ${badgeClass}">${val}</span>`;
+                    } : undefined
+                };
+            })
+        ];
+
+        const container = document.getElementById("table-bao-hanh");
+        if (tableBaoHanh) {
+            tableBaoHanh.destroy();
+            tableBaoHanh = null;
+        }
+        container.innerHTML = "";
+
+        tableBaoHanh = new Tabulator("#table-bao-hanh", {
+            data: tableData,
+            index: "sheetRowIndex",
+            layout: "fitDataStretch",
+            height: "100%",
+            pagination: "local",
+            paginationSize: 50,
+            paginationSizeSelector: [25, 50, 100, 200],
+            columns: columns,
+            placeholder: "Chưa có dữ liệu bảo hành. Nhấn 'Thêm dòng' để bắt đầu.",
+            rowFormatter: function (row) {
+                syncRowEditVisuals(row, bhEditingRowIds.has(row.getData().sheetRowIndex));
+            }
+        });
+
+        tableBaoHanh.on("dataFiltered", function (filters, rows) {
+            const total = tableBaoHanh ? tableBaoHanh.getData().length : tableData.length;
+            document.getElementById("bhBadgeCount").innerText = `${rows.length} / ${total} dòng`;
+        });
+
+        updateBaoHanhStats();
+        applyBaoHanhFilter();
+    }
+
+    function applyBaoHanhFilter() {
+        if (!tableBaoHanh) return;
+        const kw = document.getElementById("bhSearchInput").value.trim().toLowerCase();
+        const st = document.getElementById("bhStatusFilter").value.trim().toLowerCase();
+
+        tableBaoHanh.setFilter(function (data) {
+            const matchKw = !kw || [
+                data.ma_hang, data.seri, data.loi, data.ho_tro, data.tinh_trang
+            ].some(v => String(v ?? "").toLowerCase().includes(kw));
+
+            const matchSt = !st || String(data.tinh_trang ?? "").toLowerCase() === st;
+            return matchKw && matchSt;
+        });
+    }
+
+    function resetBaoHanhFilter() {
+        document.getElementById("bhSearchInput").value = "";
+        document.getElementById("bhStatusFilter").value = "";
+        applyBaoHanhFilter();
+    }
+
+    function addBaoHanhRow() {
+        const newRow = ["", "", "", "", "Tiếp nhận"];
+        showLoading(true, `Đang thêm dòng mới vào ${BAO_HANH_SHEET_NAME}...`);
+        const payload = {
+            action: "appendRows",
+            sheetName: BAO_HANH_SHEET_NAME,
+            rows: [newRow]
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "payload=" + encodeURIComponent(JSON.stringify(payload))
+        })
+        .then(res => res.json())
+        .then(resData => {
+            showLoading(false);
+            if (resData.status === "success" || resData.result === "success") {
+                loadBaoHanhData();
+            } else {
+                alert("Lỗi khi thêm dòng: " + (resData.message || resData.error || "Không thể thêm dòng"));
+            }
+        })
+        .catch(() => {
+            showLoading(false);
+            alert("Lỗi kết nối khi thêm dòng!");
+        });
+    }
+
+    function saveRowToBaoHanh(row, sheetRowIndex, updatedRowData, cellUpdates) {
+        showLoading(true, `Đang lưu dòng ${sheetRowIndex} vào ${BAO_HANH_SHEET_NAME}...`);
+        const payload = {
+            action: "updateRow",
+            sheetName: BAO_HANH_SHEET_NAME,
+            rowIndex: sheetRowIndex,
+            rowData: cellUpdates
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "payload=" + encodeURIComponent(JSON.stringify(payload))
+        })
+        .then(res => res.json())
+        .then(resData => {
+            showLoading(false);
+            if (resData.status === "success" || resData.result === "success") {
+                bhEditingRowIds.delete(sheetRowIndex);
+                syncRowEditVisuals(row, false);
+                row.update(updatedRowData);
+                updateBaoHanhStats();
+            } else {
+                alert("Lỗi khi lưu dòng: " + (resData.message || resData.error || "Không thể cập nhật"));
+            }
+        })
+        .catch(() => {
+            showLoading(false);
+            alert("Lỗi kết nối khi lưu dữ liệu!");
+        });
+    }
+
+    // --- KHỞI TẠO ---
     window.addEventListener("DOMContentLoaded", function () {
         document.getElementById("filterDateFrom").value = MIN_DATA_DATE_ISO;
         loadNhapKhoData();
+
+        // Tự động nạp dữ liệu và căn chỉnh lại bảng khi chuyển tab
+        document.getElementById("tab-baohanh-btn").addEventListener("shown.bs.tab", function () {
+            if (!baoHanhLoaded) {
+                loadBaoHanhData();
+            } else if (tableBaoHanh) {
+                tableBaoHanh.redraw(true);
+            }
+        });
+        document.getElementById("tab-nhapkho-btn").addEventListener("shown.bs.tab", function () {
+            if (tableNhapKho) {
+                tableNhapKho.redraw(true);
+            }
+        });
     });
 </script>
 
