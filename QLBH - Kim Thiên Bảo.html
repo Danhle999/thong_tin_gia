@@ -202,10 +202,10 @@
             <div class="tab-pane fade" id="pane-baohanh" role="tabpanel">
                 <div class="d-flex flex-wrap justify-content-between align-items-center pb-2 border-bottom gap-2" style="flex-shrink: 0;">
                     <div>
-                        <h4 class="text-warning fw-bold m-0" style="color: #d97706 !important;">
+                        <h4 class="fw-bold m-0" style="color: #d97706;">
                             <i class="fa-solid fa-screwdriver-wrench me-2"></i>Quản Lý Hàng Bảo Hành
                         </h4>
-                        <small class="text-muted">Sheet HANG_BAO_HANH • Các cột: Mã Hàng, Seri, Lỗi, Hỗ Trợ, Tình Trạng</small>
+                        <small class="text-muted">Sheet HANG_BAO_HANH • Các cột: STT, Mã Hàng, Seri, Lỗi, Hỗ Trợ, Tình Trạng</small>
                     </div>
                     <div class="d-flex gap-2">
                         <button type="button" class="btn btn-success btn-sm" onclick="addBaoHanhRow()">
@@ -240,7 +240,7 @@
 
                 <div class="row g-2 p-2 bg-light border rounded align-items-center" style="flex-shrink: 0;">
                     <div class="col-md-5">
-                        <input type="text" id="bhSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm mã hàng, seri, lỗi, hỗ trợ, tình trạng..." onkeyup="applyBaoHanhFilter()">
+                        <input type="text" id="bhSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm STT, mã hàng, seri, lỗi, hỗ trợ, tình trạng..." onkeyup="applyBaoHanhFilter()">
                     </div>
                     <div class="col-md-3">
                         <select id="bhStatusFilter" class="form-select form-select-sm" onchange="applyBaoHanhFilter()">
@@ -303,9 +303,9 @@
         { field: "col_33", label: "GHI CHÚ", width: 280, type: "text" }
     ];
 
-    // --- CẤU HÌNH TAB 2: HÀNG BẢO HÀNH ---
+    // --- CẤU HÌNH TAB 2: HÀNG BẢO HÀNH (A -> F) ---
     const BAO_HANH_COLUMNS = [
-        { field: "STT",    label: "STT",    width: 50, colIndex: 1 },
+        { field: "STT",        label: "STT",        width: 50,  colIndex: 1 },
         { field: "ma_hang",    label: "Mã Hàng",    width: 220, colIndex: 2 },
         { field: "seri",       label: "Seri",       width: 150, colIndex: 3 },
         { field: "loi",        label: "Lỗi",        width: 300, colIndex: 4 },
@@ -762,15 +762,15 @@
             item.raw.some(cell => String(cell ?? "").trim() !== "")
         ).map(item => ({
             sheetRowIndex: item.sheetRowIndex,
-            ma_hang: item.raw[0] ?? "",
-            seri: item.raw[1] ?? "",
-            loi: item.raw[2] ?? "",
-            ho_tro: item.raw[3] ?? "",
-            tinh_trang: item.raw[4] ?? ""
+            STT: item.raw[0] ?? "",
+            ma_hang: item.raw[1] ?? "",
+            seri: item.raw[2] ?? "",
+            loi: item.raw[3] ?? "",
+            ho_tro: item.raw[4] ?? "",
+            tinh_trang: item.raw[5] ?? ""
         }));
 
         const columns = [
-            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT" },
             {
                 title: "Thao tác",
                 field: "_action",
@@ -817,10 +817,12 @@
             },
             ...BAO_HANH_COLUMNS.map(col => {
                 const isStatus = col.field === "tinh_trang";
+                const isStt = col.field === "STT";
                 return {
                     title: col.label,
                     field: col.field,
                     width: col.width,
+                    hozAlign: isStt ? "center" : "left",
                     editor: isStatus ? "list" : "input",
                     editorParams: isStatus ? { values: BH_STATUS_OPTIONS, freetext: true } : undefined,
                     editable: cell => bhEditingRowIds.has(cell.getRow().getData().sheetRowIndex),
@@ -878,7 +880,7 @@
 
         tableBaoHanh.setFilter(function (data) {
             const matchKw = !kw || [
-                data.ma_hang, data.seri, data.loi, data.ho_tro, data.tinh_trang
+                data.STT, data.ma_hang, data.seri, data.loi, data.ho_tro, data.tinh_trang
             ].some(v => String(v ?? "").toLowerCase().includes(kw));
 
             const matchSt = !st || String(data.tinh_trang ?? "").toLowerCase() === st;
@@ -893,7 +895,8 @@
     }
 
     function addBaoHanhRow() {
-        const newRow = ["", "", "", "", "Tiếp nhận"];
+        const nextStt = tableBaoHanh ? tableBaoHanh.getData().length + 1 : 1;
+        const newRow = [nextStt, "", "", "", "", "Tiếp nhận"];
         showLoading(true, `Đang thêm dòng mới vào ${BAO_HANH_SHEET_NAME}...`);
         const payload = {
             action: "appendRows",
