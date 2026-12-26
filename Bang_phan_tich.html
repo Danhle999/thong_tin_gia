@@ -440,7 +440,13 @@
                 <span id="priceMismatchAlertText"></span>
             </div>
         </div>
-
+        <!-- THANH THÔNG BÁO ĐỐI CHIẾU SL TỒN KHO vs CỘT CÒN LẠI (BAN_HANG) -->
+        <div id="stockMismatchAlert" class="alert alert-warning py-2 px-3 mb-2 small d-none d-flex justify-content-between align-items-center" style="flex-shrink: 0;">
+            <div>
+                <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
+                <span id="stockMismatchAlertText"></span>
+            </div>
+        </div>
         <!-- BỘ LỌC TOÀN CỤC CHO CÁC SHEET THƯỜNG -->
         <div class="filter-card" id="globalFilterCard">
             <div class="row g-2 align-items-center">
@@ -980,7 +986,7 @@
             { label: 'TEN CHUONG TRINH(24)', code: true }
         ],
         'TON_KHO': [
-            { label: 'Loại Hàng Hóa', code: true }, { label: 'Mã Hàng Hóa', desc: true, width: 350 }, { label: 'Tên Hàng Hóa' , width: 300 },
+            { label: 'Loại Hàng Hóa', code: true }, { label: 'Mã Hàng Hóa', desc: true, width: 250 }, { label: 'Tên Hàng Hóa' , width: 300 },
             { label: 'SL có thể đặt', numeric: true }, { label: 'SL đã đặt chưa giao', numeric: true },
             { label: 'SL tồn', numeric: true }, { label: 'Đơn giá bán 1', numeric: true },
             { label: 'Đơn giá bán 2', numeric: true },  { label: 'Đơn giá bán sàn', numeric: true }, { label: 'Giá trị tồn kho', numeric: true },
@@ -2749,6 +2755,7 @@ function baoCaoSoSumCalc(values) {
         // THÊM CỘT "GIÁ TRÊN ZALO" Ở CUỐI BẢNG (KHÔNG ẢNH HƯỞNG SHEET)
         checkMissingTonKhoItems(rowsToProcess);
         checkNppConsignmentItems(rowsToProcess);
+        checkTonKhoVsBanHangConLai(rowsToProcess);
 
             let tableData = rowsToProcess.map((row, rowIndex) => {
             let meta = row._meta || null;
@@ -4294,44 +4301,83 @@ function applyReadOnlyMode() {
 }
 
 
-    function checkNppConsignmentItems(rowsToProcess) {
-        const barEl = document.getElementById('nppConsignmentBar');
-        const textEl = document.getElementById('nppConsignmentText');
-        if (!barEl || !textEl) return;
+let isLoadingBanHangForStockCheck = false;
 
-        if (!Array.isArray(rowsToProcess) || rowsToProcess.length === 0) {
-            barEl.classList.add('d-none');
-            return;
-        }
+async function checkTonKhoVsBanHangConLai(tonKhoRows) {
+    const alertEl = document.getElementById('stockMismatchAlert');
+    const textEl = document.getElementById('stockMismatchAlertText');
+    if (!alertEl || !textEl) return;
 
-        const activeCols = getActiveColumns();
-        const nppColIdx = activeCols.findIndex(c => c.label.trim().toUpperCase() === 'HÀNG GỬI NPP');
-        if (nppColIdx === -1) {
-            barEl.classList.add('d-none');
-            return;
-        }
-
-        const codeColIdx = activeCols.findIndex(c => {
-            const lbl = c.label.trim().toUpperCase();
-            return c.code || lbl === 'MÃ HÀNG HÓA' || lbl === 'MÃ PART' || lbl === 'MÃ KTB';
-        });
-
-        const items = [];
-        rowsToProcess.forEach(row => {
-            const nppVal = String(row[nppColIdx] ?? '').trim();
-            if (nppVal !== '' && nppVal.toLowerCase() !== 'xem lại') {
-                const maHang = codeColIdx !== -1 ? String(row[codeColIdx] ?? '').trim() : '';
-                items.push(maHang ? `${maHang} (${nppVal})` : nppVal);
-            }
-        });
-
-        if (items.length > 0) {
-            barEl.classList.remove('d-none');
-            textEl.innerHTML = `Có <b>${items.length}</b> dòng có <b>Hàng gửi NPP</b> khác "xem lại": <strong class="text-danger">${items.join(', ')}</strong>`;
-        } else {
-            barEl.classList.add('d-none');
-        }
+    if (currentMode !== 'TON_KHO' || !Array.isArray(tonKhoRows) || tonKhoRows.length === 0) {
+        alertEl.classList.add('d-none');
+        return;
     }
+
+    if (!Array.isArray(tabDataCache['BAN_HANG']) || tabDataCache['BAN_HANG'].length <= 1) {
+        if (isLoadingBanHangForStockCheck) return;
+        isLoadingBanHangForStockCheck = true;
+
+        alertEl.classList.remove('d-none');
+        textEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin me-1"></i> Đang đối chiếu <b>SL tồn (TON_KHO)</b> với cột <b>CÒN LẠI (BAN_HANG)</b>...`;
+
+        try {
+            const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=BAN_HANG&nocache=false&t=${Date.now()}`);
+            const data = await res.json();
+            if (Array.isArray(data) && data.length > 0) {
+                tabDataCache['BAN_HANG'] = data;
+            }
+        } catch (err) {
+            textEl.innerHTML = `Không thể tải dữ liệu sheet <b>BAN_HANG</b> để đối chiếu!`;
+            isLoadingBanHangForStockCheck = false;
+            return;
+        }
+        isLoadingBanHangForStockCheck = false;
+    }
+
+    const normCode = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+    const parseNum = (v) => {
+        if (v === null || v === undefined || v === '') return NaN;
+        const s = String(v).trim();
+        if (s.startsWith('#') || s.toLowerCase() === 'xem lại') return NaN;
+        return parseFloat(s.replace(/[^\d.-]/g, ''));
+    };
+
+    const banHangMap = {};
+    tabDataCache['BAN_HANG'].slice(1).forEach(r => {
+        const code = normCode(r[6]); // Cột G: Mã hàng hóa
+        if (!code) return;
+        const rawConLai = r[21];     // Cột V: CÒN LẠI
+        const numConLai = parseNum(rawConLai);
+        if (!banHangMap[code] || (isNaN(banHangMap[code].num) && !isNaN(numConLai))) {
+            banHangMap[code] = { raw: rawConLai, num: numConLai };
+        }
+    });
+
+    const mismatchedItems = [];
+    tonKhoRows.forEach(r => {
+        const rawCode = String(r[1] || '').trim(); // Cột B: Mã Hàng Hóa
+        const code = normCode(rawCode);
+        if (!code) return;
+
+        const slTon = parseNum(r[5]) || 0;         // Cột F: SL tồn
+        const bhInfo = banHangMap[code];
+        if (!bhInfo) return;
+
+        if (isNaN(bhInfo.num)) {
+            mismatchedItems.push(`${rawCode} (Tồn: ${slTon}, Còn lại: ${bhInfo.raw || 'Lỗi'})`);
+        } else if (slTon !== bhInfo.num) {
+            mismatchedItems.push(`${rawCode} (Tồn: ${slTon} ≠ Còn lại: ${bhInfo.num})`);
+        }
+    });
+
+    if (mismatchedItems.length > 0) {
+        alertEl.classList.remove('d-none');
+        textEl.innerHTML = `Có <b>${mismatchedItems.length}</b> mã lệch giữa <b>SL tồn (TON_KHO)</b> và <b>CÒN LẠI (BAN_HANG)</b>: <strong class="text-danger">${mismatchedItems.join(', ')}</strong>`;
+    } else {
+        alertEl.classList.add('d-none');
+    }
+}
+
 
 
     // =========================================================
