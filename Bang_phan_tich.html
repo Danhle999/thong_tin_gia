@@ -4422,7 +4422,7 @@ async function checkTonKhoVsBanHangConLai(tonKhoRows) {
                 : banHangEntry.num;
             mismatchedItems.push(`${rawCode} (Tồn: ${slTon} ≠ Còn lại: ${banHangLabel})`);
         }
-    };
+    });
 
     if (mismatchedItems.length > 0) {
         alertEl.classList.remove('d-none');
@@ -4431,8 +4431,6 @@ async function checkTonKhoVsBanHangConLai(tonKhoRows) {
         alertEl.classList.add('d-none');
     }
 }
-
-
 
     // =========================================================
 // HỆ THỐNG CHÀO HÀNG TỰ ĐỘNG TỪ BAN_HANG + TỒN KHO LAPTOP / PC / LCD
