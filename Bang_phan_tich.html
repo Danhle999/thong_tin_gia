@@ -4409,7 +4409,20 @@ async function checkTonKhoVsBanHangConLai(tonKhoRows) {
         if (!(isLaptop || isDesktop || isLcd || isAio || isPrinterScan)) {
             return; // Bỏ qua phụ kiện, balo, chuột, cáp, USB, webcam...
         }
-    );
+
+        const banHangEntry = banHangMap[code];
+        if (!banHangEntry) return;
+
+        const slTon = parseNum(r[5]); // Cột F: SL tồn trong TON_KHO
+        if (isNaN(slTon)) return;
+
+        if (isNaN(banHangEntry.num) || slTon !== banHangEntry.num) {
+            const banHangLabel = isNaN(banHangEntry.num)
+                ? (String(banHangEntry.raw || '').trim() || 'Lỗi/Trống')
+                : banHangEntry.num;
+            mismatchedItems.push(`${rawCode} (Tồn: ${slTon} ≠ Còn lại: ${banHangLabel})`);
+        }
+    };
 
     if (mismatchedItems.length > 0) {
         alertEl.classList.remove('d-none');
