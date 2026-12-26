@@ -4393,20 +4393,23 @@ async function checkTonKhoVsBanHangConLai(tonKhoRows) {
 
     const mismatchedItems = [];
     tonKhoRows.forEach(r => {
-        const rawCode = String(r[1] || '').trim(); // Cột B: Mã Hàng Hóa
+        const itemTypeUpper = String(r[0] || '').trim().toUpperCase(); // Cột A: Loại Hàng Hóa
+        const rawCode = String(r[1] || '').trim();                     // Cột B: Mã Hàng Hóa
+        const itemNameUpper = String(r[2] || '').trim().toUpperCase(); // Cột C: Tên Hàng Hóa
         const code = normCode(rawCode);
         if (!code) return;
 
-        const slTon = parseNum(r[5]) || 0;         // Cột F: SL tồn
-        const bhInfo = banHangMap[code];
-        if (!bhInfo) return;
+        // Chỉ giữ lại 5 nhóm: Máy tính xách tay, Máy tính để bàn, Màn hình, AIO, Máy in / Scan
+        const isAio = itemTypeUpper.includes('AIO') || itemTypeUpper.includes('ALL-IN-ONE') || itemTypeUpper.includes('ALL IN ONE') || code.includes('AIO') || itemNameUpper.includes('AIO');
+        const isLaptop = itemTypeUpper.includes('MÁY TÍNH XÁCH TAY') || itemTypeUpper.includes('LAPTOP') || itemTypeUpper.includes('NOTEBOOK');
+        const isDesktop = (itemTypeUpper.includes('MÁY TÍNH ĐỂ BÀN') || itemTypeUpper.includes('DESKTOP') || itemTypeUpper.includes('PC')) && !isAio;
+        const isLcd = itemTypeUpper.includes('MÀN HÌNH') || itemTypeUpper.includes('MONITOR') || itemTypeUpper.includes('LCD');
+        const isPrinterScan = itemTypeUpper.includes('MÁY IN') || itemTypeUpper.includes('MÁY SCAN') || itemTypeUpper.includes('SCAN') || itemTypeUpper.includes('PRINTER');
 
-        if (isNaN(bhInfo.num)) {
-            mismatchedItems.push(`${rawCode} (Tồn: ${slTon}, Còn lại: ${bhInfo.raw || 'Lỗi'})`);
-        } else if (slTon !== bhInfo.num) {
-            mismatchedItems.push(`${rawCode} (Tồn: ${slTon} ≠ Còn lại: ${bhInfo.num})`);
+        if (!(isLaptop || isDesktop || isLcd || isAio || isPrinterScan)) {
+            return; // Bỏ qua phụ kiện, balo, chuột, cáp, USB, webcam...
         }
-    });
+    );
 
     if (mismatchedItems.length > 0) {
         alertEl.classList.remove('d-none');
