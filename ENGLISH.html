@@ -3,22 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bài Học Nghe & Nói — IT Distribution</title>
+  <title>Bài Học Nghe &amp; Nói — IT Distribution</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 32px auto; padding: 0 16px; color: #1f2937; }
-    .meta { font-size: 14px; color: #4b5563; margin-top: -10px; margin-bottom: 14px; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 18px; color: #1f2937; font-size: 17px; line-height: 1.5; }
+    h2 { font-size: 28px; margin-bottom: 12px; }
+    .meta { font-size: 16px; color: #4b5563; margin-top: -6px; margin-bottom: 16px; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px; background: #f3f4f6; border-radius: 10px; margin-bottom: 18px; }
-    select, button { padding: 8px 12px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; cursor: pointer; }
+    select, button { padding: 9px 14px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 15px; cursor: pointer; }
     button { background: #2563eb; color: #fff; border: none; }
     button.secondary { background: #0f766e; }
     button.stop { background: #dc2626; }
-    .item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-    .tag { font-size: 12px; font-weight: 600; color: #4b5563; text-transform: uppercase; }
-    .en { font-size: 16px; margin-top: 4px; }
-    .vi { font-size: 13px; color: #6b7280; margin-top: 2px; }
-    .actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; gap: 14px; align-items: center; }
+    .tag { font-size: 13px; font-weight: 700; color: #4b5563; text-transform: uppercase; letter-spacing: 0.03em; }
+    .en { font-size: 21px; font-weight: 500; line-height: 1.45; margin-top: 5px; color: #111827; }
+    .vi { font-size: 16px; line-height: 1.45; color: #4b5563; margin-top: 5px; }
+    .actions { display: flex; gap: 8px; flex-shrink: 0; }
     .actions button.slow { background: #059669; }
-    #status { font-size: 13px; color: #374151; margin-bottom: 12px; }
+    #status { font-size: 15px; color: #374151; margin-bottom: 14px; }
+    @media (max-width: 640px) {
+      .item { flex-direction: column; align-items: flex-start; }
+      .en { font-size: 19px; }
+    }
   </style>
 </head>
 <body>
