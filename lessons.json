@@ -111,5 +111,119 @@
         "speak": "Works for me. 1 PM."
       }
     ]
+  },
+    {
+    "id": "2026-12-27",
+    "date": "2026-12-27",
+    "topic": "Credit Limit, Delivery Schedule & Unit Cost",
+    "vocab": [
+      {
+        "type": "compound_noun",
+        "en": "Credit limit",
+        "vi": "Hạn mức tín dụng",
+        "avoid": "Limit credit"
+      },
+      {
+        "type": "compound_noun",
+        "en": "Delivery schedule",
+        "vi": "Lịch giao hàng",
+        "avoid": "Schedule delivery"
+      },
+      {
+        "type": "compound_noun",
+        "en": "Unit cost",
+        "vi": "Giá vốn / Chi phí trên từng đơn vị",
+        "avoid": "Cost unit"
+      },
+      {
+        "type": "adj_noun",
+        "en": "Pending approval",
+        "vi": "Đang chờ phê duyệt"
+      },
+      {
+        "type": "adj_noun",
+        "en": "Refurbished stock",
+        "vi": "Hàng tân trang / hàng tái chế có chứng nhận"
+      }
+    ],
+    "challenge_3in1": {
+      "phrases": [
+        { "en": "Tight delivery schedule", "vi": "Lịch giao hàng sít sao" },
+        { "en": "Approved credit limit", "vi": "Hạn mức tín dụng đã duyệt" },
+        { "en": "Lower unit cost", "vi": "Giá vốn thấp hơn" }
+      ],
+      "sample_sentence": "With an approved credit limit, we secured a lower unit cost and met the tight delivery schedule."
+    },
+    "core_sentences": [
+      {
+        "label": "Cốt lõi A",
+        "en": "The order is on pending approval because it exceeds the current credit limit.",
+        "vi": "Đơn hàng đang chờ phê duyệt vì vượt hạn mức tín dụng hiện tại."
+      },
+      {
+        "label": "Cốt lõi B",
+        "en": "Can we adjust the delivery schedule so the unit cost stays within budget?",
+        "vi": "Chúng ta có thể điều chỉnh lịch giao hàng để giá vốn nằm trong ngân sách không?"
+      }
+    ],
+    "logistics": [
+      {
+        "label": "Logistics 1",
+        "en": "Confirm the pallet count with the driver before signing the gate pass.",
+        "vi": "Xác nhận số lượng pallet với tài xế trước khi ký phiếu ra cổng."
+      },
+      {
+        "label": "Logistics 2",
+        "en": "Keep the fragile server racks upright and strapped to the wall during transit.",
+        "vi": "Giữ các tủ rack máy chủ dễ vỡ thẳng đứng và chằng chặt vào thành xe khi vận chuyển."
+      }
+    ],
+    "airport": [
+      {
+        "label": "Sân bay 1",
+        "en": "Where can I declare a commercial sample laptop so I don't have issues on return?",
+        "vi": "Tôi có thể khai báo laptop mẫu thương mại ở đâu để không gặp rắc rối khi quay về?"
+      },
+      {
+        "label": "Sân bay 2",
+        "en": "How many minutes before departure does the boarding gate close?",
+        "vi": "Cửa lên máy bay đóng trước giờ khởi hành bao nhiêu phút?"
+      }
+    ],
+    "daily_reflex": [
+      { "category": "Sân bay", "vi": "Hỏi giờ đóng cửa lên máy bay", "en": "How many minutes before departure does the boarding gate close?" },
+      { "category": "Nhà hàng", "vi": "Nhờ đổi sang bàn ít ồn hơn", "en": "Excuse me, could we move to a quieter table away from the kitchen?" },
+      { "category": "Khách sạn", "vi": "Hỏi cách dùng két sắt hoặc máy sấy", "en": "How do I reset the safe, and is there a hairdryer in the room?" },
+      { "category": "Cà phê đối tác", "vi": "Hỏi thăm sau kỳ nghỉ cuối năm", "en": "Hope you had a relaxing break—ready to kick things off?" },
+      { "category": "Logistics", "vi": "Nhắc đối chiếu số pallet trước khi ký", "en": "Confirm the pallet count with the driver before signing the gate pass." },
+      { "category": "Câu cốt lõi", "vi": "Báo đơn đang chờ duyệt hạn mức", "en": "The order is on pending approval because it exceeds the current credit limit." },
+      { "category": "Mua sắm", "vi": "Hỏi xem có hóa đơn VAT/hoàn thuế không", "en": "Can you issue a tax receipt for my expense claim?" },
+      { "category": "Di chuyển", "vi": "Nhờ tài xế dừng ở làn trả khách", "en": "Could you drop me off at the arrivals lane right by the doors?" },
+      { "category": "Sức khỏe", "vi": "Hỏi thuốc chống say xe hoặc đau bụng", "en": "Do you have anything for motion sickness before a long ride?" },
+      { "category": "Đời sống / Công việc", "vi": "Xin xác nhận lại mốc giờ chốt", "en": "Just to confirm, we're locking in 2 PM Vietnam time, right?" }
+    ],
+    "listen_and_speak": [
+      {
+        "listen": "Finance says the PO is ten percent over your credit limit, so they put it on hold until Monday.",
+        "speak": "Pending approval. Revisiting Monday."
+      },
+      {
+        "listen": "We can offer refurbished stock at twenty percent less, with a twelve-month warranty.",
+        "speak": "Send specs. Check warranty terms."
+      },
+      {
+        "listen": "The truck hit a breakdown on the highway, so delivery will slip by two hours.",
+        "speak": "Update ETA. Notify client now."
+      },
+      {
+        "listen": "Your bag is two kilos over the cabin limit—you can either repack or check it in.",
+        "speak": "Checking it in. Print tag."
+      },
+      {
+        "listen": "I'm stuck in a back-to-back call until 5:30, so I won't make our 5 PM coffee.",
+        "speak": "No worries. Rain check tomorrow."
+      }
+    ]
   }
+
 ]
