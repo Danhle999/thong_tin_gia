@@ -4156,30 +4156,35 @@ function checkPriceMismatchInBangLenGia(tabRows) {
 let isAuthenticated = false;
 let currentLoggedInUser = "";
 let currentAllowedTabs = [];
+const AUTH_STORAGE_KEY = 'ktb_auth_session_v1';
+let authToken = '';
+let currentUserRole = '';
 
-// 1. DANH SÁCH TÀI KHOẢN & MẬT KHẨU (Đổi mật khẩu trực tiếp tại đây)
-const USER_ACCOUNTS = {
-    "admin": "MatKhauMoiCuaAdmin",
-    "baogia": "KTB2224"
-};
+async function apiGet(params) {
+    const qs = new URLSearchParams({ ...params, token: authToken }).toString();
+    const res = await fetch(`${GOOGLE_SCRIPT_URL}?${qs}`);
+    const data = await res.json();
+    if (data && data.status === 'unauthorized') {
+        logoutApp();
+        throw new Error('Phiên đăng nhập đã hết hạn');
+    }
+    return data;
+}
 
-// 2. PHÂN QUYỀN TAB CHO TỪNG TÀI KHOẢN
-const USER_ALLOWED_TABS = {
-    "admin": ["*"],
-    "baogia": [
-        "CHAO_HANG",
-        "BANG_LEN_GIA",
-        "BANG_GIA_DELL",
-        "BANG_GIA_HP",
-        "BANG_GIA_LENOVO",
-        "BANG_GIA_ASUS",
-        "BANG_GIA_AIO",
-        "BANG_GIA_MAY_IN_SCAN",
-        "BANG_GIA_LINH_KIEN",
-        "FILE_TONG_HOP"
-    ]
-};
-
+async function apiPost(payload) {
+    const res = await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'payload=' + encodeURIComponent(JSON.stringify({ ...payload, token: authToken }))
+    });
+    const data = await res.json();
+    if (data && data.status === 'unauthorized') {
+        logoutApp();
+        throw new Error('Phiên đăng nhập đã hết hạn');
+    }
+    return data;
+}
+    
 function toggleLoginPassword() {
     const pwdInput = document.getElementById('loginPassword');
     const icon = document.getElementById('togglePwdIcon');
@@ -4234,26 +4239,56 @@ function applyUserTabPermissions(username) {
     });
 }
 
-function handleAppLogin(event) {
+async function handleAppLogin(event) {
     event.preventDefault();
     const username = document.getElementById('loginUsername').value.trim().toLowerCase();
     const password = document.getElementById('loginPassword').value;
     const errorEl = document.getElementById('loginErrorMsg');
+    const btn = document.getElementById('btnSubmitLogin');
 
-    if (USER_ACCOUNTS[username] && USER_ACCOUNTS[username] === password) {
+    btn.disabled = true;
+    try {
+        const body = 'payload=' + encodeURIComponent(JSON.stringify({
+            action: 'login',
+            username,
+            password
+        }));
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body
+        });
+        const data = await res.json();
+        if (data.status !== 'success' || !data.token) {
+            throw new Error(data.message || 'Đăng nhập thất bại');
+        }
+
+        authToken = data.token;
+        currentLoggedInUser = data.user;
+        currentUserRole = data.role;
+        currentAllowedTabs = data.allowedTabs || [];
         isAuthenticated = true;
-        currentLoggedInUser = username;
+
+        sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+            token: authToken,
+            user: currentLoggedInUser,
+            role: currentUserRole,
+            allowedTabs: currentAllowedTabs
+        }));
+
         errorEl.classList.add('d-none');
         document.getElementById('loginOverlay').style.display = 'none';
         document.getElementById('mainAppWrapper').style.display = 'block';
-
         initAppAfterLogin();
-    } else {
+    } catch (err) {
+        errorEl.textContent = err.message || 'Sai tên đăng nhập hoặc mật khẩu!';
         errorEl.classList.remove('d-none');
         document.getElementById('loginPassword').value = '';
-        document.getElementById('loginPassword').focus();
+    } finally {
+        btn.disabled = false;
     }
 }
+
 
 function logoutApp() {
     isAuthenticated = false;
