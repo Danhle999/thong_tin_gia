@@ -178,12 +178,20 @@
         .tabulator {
             font-size: 13px !important;
         }
-        ./* 2. Cỡ chữ tiêu đề cột (Header) */
-        .tabulator .tabulator-header .tabulator-col-title {
+        /* 2. Cỡ chữ tiêu đề cột (Header) - Tự xuống dòng, không cắt dấu ... */
+        .tabulator .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-title {
             font-size: 12px !important;
             white-space: normal !important;
-            text-overflow: clip !important;
-            line-height: 1.2;
+            overflow: visible !important;
+            text-overflow: unset !important;
+            line-height: 1.25 !important;
+            word-break: break-word !important;
+        }
+        
+        /* Đảm bảo khung tiêu đề tự giãn chiều cao khi chữ xuống 2-3 dòng */
+        .tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+            height: auto !important;
+            padding: 4px !important;
         }
 
         .tabulator .tabulator-row .tabulator-cell {
