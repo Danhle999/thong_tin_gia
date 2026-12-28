@@ -1204,6 +1204,17 @@
             { label: 'Giá Trị Rebate (VNĐ)', numeric: true, width: 150 },
             { label: 'Người Theo Dõi', width: 140 },
             { label: 'Ghi Chú Chi Tiết', width: 200 }
+        ],
+        'THONG_BAO': [
+            { label: 'Nhóm', width: 120 },
+            { label: 'Mã Hàng Hóa', code: true, width: 170 },
+            { label: 'Tên Hàng Hóa', desc: true, width: 280 },
+            { label: 'Tổng Nhập', numeric: true, width: 110 },
+            { label: 'Tổng Bán', numeric: true, width: 110 },
+            { label: 'Tồn Kho', numeric: true, width: 110 },
+            { label: 'Chênh Lệch', numeric: true, width: 115 },
+            { label: 'Trạng Thái', width: 105 },
+            { label: 'Chi Tiết Thông Báo', width: 280 }
         ]
     };
 
@@ -1336,13 +1347,12 @@
         }
     }
 
-    document.getElementById('actionButtonsRow').style.display = (isThongKe || isLoiNhuan || isKichBan || isThongBao) ? 'none' : 'flex';
-    document.getElementById('globalFilterCard').style.display = (isThongKe || isLoiNhuan || isKichBan || isThongBao) ? 'none' : 'block';
-    document.getElementById('example-table').style.display = (isThongKe || isLoiNhuan || isKichBan || isThongBao) ? 'none' : 'block';
+    document.getElementById('actionButtonsRow').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'flex';
+    document.getElementById('globalFilterCard').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'block';
+    document.getElementById('example-table').style.display = (isThongKe || isLoiNhuan || isKichBan) ? 'none' : 'block';
     document.getElementById('dashboardView').style.display = isThongKe ? 'flex' : 'none';
     document.getElementById('profitReportView').style.display = isLoiNhuan ? 'flex' : 'none';
     document.getElementById('kichBanView').style.display = isKichBan ? 'flex' : 'none';
-    document.getElementById('thongBaoView').style.display = isThongBao ? 'flex' : 'none';
 
     let btnCopy = document.getElementById('btnCopyZalo');
     if (btnCopy) {
@@ -1359,11 +1369,6 @@
     if (isKichBan) {
         autoBalanceScenario();
         document.getElementById('missingFromTabAlert').classList.add('d-none');
-    } else if (isThongBao) {
-        document.getElementById('missingFromTabAlert').classList.add('d-none');
-        document.getElementById('priceMismatchAlert').classList.add('d-none');
-        document.getElementById('stockMismatchAlert').classList.add('d-none');
-        loadThongBaoData(false);
     } else {
         resetAllFilters(false);
         loadDataFromSheet(false);
@@ -5460,169 +5465,6 @@ function applyBaoCaoSoFilters() {
             ]
         });
     }
-
-
-    // =========================================================
-// TAB THÔNG BÁO: ĐỐI CHIẾU TỔNG NHẬP = TỔNG BÁN + TỒN KHO
-// =========================================================
-let tableThongBao = null;
-let thongBaoRawData = [];
-
-const THONG_BAO_TABS = [
-    { key: 'LAPTOP',      codeIdx: 2, nameIdx: 30, importIdx: 16, stockIdx: 17, soldIdx: 18 },
-    { key: 'PC',          codeIdx: 2, nameIdx: 24, importIdx: 10, stockIdx: 11, soldIdx: 12 },
-    { key: 'LCD',         codeIdx: 2, nameIdx: 27, importIdx: 22, stockIdx: 23, soldIdx: 24 },
-    { key: 'AIO',         codeIdx: 2, nameIdx: 26, importIdx: 11, stockIdx: 12, soldIdx: 13 },
-    { key: 'SCAN_MAY_IN', codeIdx: 2, nameIdx: 1,  importIdx: 12, stockIdx: 13, soldIdx: 14 }
-];
-
-function parseQtyForCheck(val) {
-    if (val === null || val === undefined || val === '') return 0;
-    const s = String(val).trim();
-    if (s.startsWith('#') || s.toLowerCase().includes('hết') || s.toLowerCase() === 'xem lại') return 0;
-    const num = parseFloat(s.replace(/[^\d.-]/g, ''));
-    return isNaN(num) ? 0 : num;
-}
-
-async function loadThongBaoData(bypassCache = false) {
-    showLoading(true, "Đang kiểm tra cân đối Tổng Nhập / Tổng Bán / Tồn Kho (5 nhóm)...");
-    const ts = Date.now();
-
-    try {
-        await Promise.all(THONG_BAO_TABS.map(async (cfg) => {
-            if (!bypassCache && Array.isArray(tabDataCache[cfg.key]) && tabDataCache[cfg.key].length > 1) {
-                return;
-            }
-            const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=${encodeURIComponent(cfg.key)}&nocache=${bypassCache}&t=${ts}`);
-            const data = await res.json();
-            if (Array.isArray(data)) {
-                tabDataCache[cfg.key] = data;
-            }
-        }));
-
-        thongBaoRawData = [];
-        let matchedCount = 0;
-        let mismatchCount = 0;
-
-        THONG_BAO_TABS.forEach(cfg => {
-            const rows = Array.isArray(tabDataCache[cfg.key]) ? tabDataCache[cfg.key].slice(1) : [];
-            rows.forEach(r => {
-                const code = String(r[cfg.codeIdx] || '').trim();
-                const name = String(r[cfg.nameIdx] || '').trim();
-                if (!code) return;
-
-                const totalImport = parseQtyForCheck(r[cfg.importIdx]);
-                const totalStock  = parseQtyForCheck(r[cfg.stockIdx]);
-                const totalSold   = parseQtyForCheck(r[cfg.soldIdx]);
-
-                // Kiểm tra: Tổng nhập = Tổng bán + Tồn kho
-                const expectedImport = totalSold + totalStock;
-                const diff = totalImport - expectedImport;
-                const isMismatch = Math.abs(diff) > 0.0001;
-
-                if (isMismatch) mismatchCount++;
-                else matchedCount++;
-
-                thongBaoRawData.push({
-                    category: cfg.key,
-                    code,
-                    name,
-                    totalImport,
-                    totalSold,
-                    totalStock,
-                    diff,
-                    status: isMismatch ? 'LỆCH' : 'KHỚP',
-                    note: isMismatch
-                        ? `Lệch ${diff > 0 ? '+' : ''}${diff} (Nhập ${totalImport} ≠ Bán ${totalSold} + Tồn ${totalStock})`
-                        : 'Cân đối'
-                });
-            });
-        });
-
-        document.getElementById('tbTotalChecked').innerText = thongBaoRawData.length.toLocaleString('vi-VN');
-        document.getElementById('tbTotalMismatch').innerText = mismatchCount.toLocaleString('vi-VN');
-        document.getElementById('tbTotalMatched').innerText = matchedCount.toLocaleString('vi-VN');
-
-        const badge = document.getElementById('thongBaoCountBadge');
-        if (badge) {
-            badge.innerText = mismatchCount;
-            badge.classList.toggle('d-none', mismatchCount === 0);
-        }
-
-        renderThongBaoTable();
-        applyThongBaoFilters();
-        showLoading(false);
-    } catch (err) {
-        showLoading(false);
-        alert("Lỗi khi tải dữ liệu đối chiếu cho tab THÔNG BÁO!");
-    }
-}
-
-function renderThongBaoTable() {
-    if (tableThongBao) tableThongBao.destroy();
-
-    tableThongBao = new Tabulator("#table-thong-bao", {
-        data: thongBaoRawData,
-        layout: "fitColumns",
-        height: "520px",
-        pagination: "local",
-        paginationSize: 50,
-        paginationSizeSelector: [25, 50, 100, 200],
-        columns: [
-            { formatter: "rownum", hozAlign: "center", width: 55, title: "STT" },
-            { title: "Nhóm", field: "category", width: 120, hozAlign: "center" },
-            { title: "Mã Hàng Hóa", field: "code", width: 170 },
-            { title: "Tên Hàng Hóa / SKU", field: "name", width: 280 },
-            { title: "Tổng Nhập", field: "totalImport", width: 110, hozAlign: "right" },
-            { title: "Tổng Bán", field: "totalSold", width: 110, hozAlign: "right" },
-            { title: "Tồn Kho", field: "totalStock", width: 110, hozAlign: "right" },
-            {
-                title: "Chênh Lệch",
-                field: "diff",
-                width: 115,
-                hozAlign: "right",
-                formatter: (cell) => {
-                    const v = cell.getValue();
-                    if (v === 0) return `<span class="text-success fw-bold">0</span>`;
-                    return `<span class="text-danger fw-bold">${v > 0 ? '+' : ''}${v}</span>`;
-                }
-            },
-            {
-                title: "Trạng Thái",
-                field: "status",
-                width: 105,
-                hozAlign: "center",
-                formatter: (cell) => {
-                    const v = cell.getValue();
-                    return v === 'LỆCH'
-                        ? `<span class="badge bg-danger">LỆCH</span>`
-                        : `<span class="badge bg-success">KHỚP</span>`;
-                }
-            },
-            { title: "Chi Tiết Thông Báo", field: "note", minWidth: 260 }
-        ]
-    });
-}
-
-function applyThongBaoFilters() {
-    if (!tableThongBao) return;
-    const cat = (document.getElementById('tbFilterCategory')?.value || '').trim();
-    const kw = (document.getElementById('tbSearchInput')?.value || '').trim().toLowerCase();
-    const onlyMismatch = document.getElementById('tbOnlyMismatch')?.checked;
-
-    tableThongBao.setFilter(function(data) {
-        if (onlyMismatch && data.status !== 'LỆCH') return false;
-        if (cat && data.category !== cat) return false;
-        if (kw) {
-            const text = `${data.code} ${data.name} ${data.category}`.toLowerCase();
-            if (!text.includes(kw)) return false;
-        }
-        return true;
-    });
-
-    const activeCount = tableThongBao.getDataCount("active");
-    document.getElementById('rowCountBadge').innerText = `Hiển thị: ${activeCount} / ${thongBaoRawData.length} mã`;
-}
 
 </script>
 
