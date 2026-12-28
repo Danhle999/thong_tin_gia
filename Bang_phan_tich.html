@@ -431,7 +431,9 @@
             <button type="button" id="btnModeFileTongHop" class="btn btn-outline-secondary" onclick="switchTableMode('FILE_TONG_HOP')">FILE TỔNG HỢP</button>
             <button type="button" id="btnModeBaoCaoSo" class="btn btn-outline-secondary" onclick="switchTableMode('BAO_CAO_SO')"><i class="fa-solid fa-file-invoice-dollar me-1"></i>BÁO CÁO SỐ</button>
             <button type="button" id="btnModeRebate" class="btn btn-outline-secondary" onclick="switchTableMode('REBATE')"><i class="fa-solid fa-hand-holding-dollar me-1"></i>QUẢN LÝ REBATE</button>
-            <button type="button" id="btnModeThongBao" class="btn btn-outline-danger" onclick="switchTableMode('THONG_BAO')"><i class="fa-solid fa-bell me-1"></i>THÔNG BÁO<span class="badge bg-danger ms-1 d-none" id="thongBaoCountBadge">0</span></button>
+            <<button type="button" id="btnModeThongBao" class="btn btn-outline-danger" onclick="switchTableMode('THONG_BAO')">
+                <i class="fa-solid fa-bell me-1"></i>THÔNG BÁO<span class="badge bg-danger ms-1 d-none" id="thongBaoCountBadge">0</span>
+            </button>
         </div>
 
         <!-- BẢNG THÔNG BÁO MÃ CHƯA CÓ / THIẾU TRÊN WEBSITE -->
@@ -1634,6 +1636,9 @@ function loadDataFromSheet(bypassCache = true) {
                     }
 
                     tabDataCache[currentMode] = data; // LƯU VÀO CACHE BỘ NHỚ
+                    if (currentMode === 'THONG_BAO' && Array.isArray(data) && data.length > 1) {
+                            updateThongBaoBadge(data.slice(1));
+                        }
                     buildTabulatorTable(data);
                 })
                 .catch(err => { showLoading(false); alert("Lỗi kết nối đến Google Sheets!"); });
@@ -4336,7 +4341,21 @@ function logoutApp() {
 
 function initAppAfterLogin() {
     applyUserTabPermissions(currentLoggedInUser);
+    
+    fetch(`${GOOGLE_SCRIPT_URL}?action=getData&sheetName=THONG_BAO&nocache=false&t=${Date.now()}`)
+        .then(res => res.json())
+        .then(data => {
+            if (Array.isArray(data) && data.length > 1) {
+                tabDataCache['THONG_BAO'] = data;
+                updateThongBaoBadge(data.slice(1));
+            }
+        })
+        .catch(() => {});
 
+    const isAll = currentAllowedTabs.includes("*");
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedMode = urlParams.get("mode");
+    
     const isAll = currentAllowedTabs.includes("*");
     const urlParams = new URLSearchParams(window.location.search);
     const requestedMode = urlParams.get("mode");
@@ -5465,6 +5484,22 @@ function applyBaoCaoSoFilters() {
             ]
         });
     }
+function updateThongBaoBadge(rows) {
+    // Cột H (index 7) là cột Trạng Thái trong sheet THONG_BAO
+    const lechCount = rows.filter(r => String(r[7] || '').trim().toUpperCase() === 'LỆCH').length;
+    const xemLaiCount = rows.filter(r => String(r[7] || '').trim().toUpperCase() === 'XEM LẠI').length;
+
+    const badge = document.getElementById('thongBaoCountBadge');
+    if (badge) {
+        if (lechCount > 0) {
+            badge.innerText = lechCount;
+            badge.classList.remove('d-none');
+            badge.title = `Có ${lechCount} mã LỆCH và ${xemLaiCount} mã XEM LẠI`;
+        } else {
+            badge.classList.add('d-none');
+        }
+    }
+}
 
 </script>
 
