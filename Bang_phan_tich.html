@@ -1217,7 +1217,8 @@
             { label: 'Chênh Lệch', numeric: true, width: 115 },
             { label: 'Trạng Thái', width: 105 },
             { label: 'Chi Tiết Thông Báo', width: 280 },
-            { label: 'Đã Check', code: true, width: 105 }
+            { label: 'Ngày Nhập Mới Nhất', date: true, width: 135 },
+            { label: 'CỘT CHECK', width: 105 }
         ]
     };
 
@@ -2411,6 +2412,10 @@ function baoCaoSoSumCalc(values) {
             if (currentMode === 'CHAO_HANG') {
                 return ['TRẠNG THÁI CHÀO', 'GHI CHÚ', 'NGƯỜI THỰC HIỆN'].includes(colNameUpper);
             }
+            // Tab THONG_BAO: chỉ cho sửa & lưu CỘT CHECK (vượt qua điều kiện chặn chữ 'CHECK')
+            if (currentMode === 'THONG_BAO') {
+                return colNameUpper === 'CỘT CHECK';
+            }
 
             let isPriceOrCostColumn = (
                 colNameUpper.includes('GIÁ BÁN') || 
@@ -2499,7 +2504,7 @@ function baoCaoSoSumCalc(values) {
                         if (fieldName && fieldName.startsWith('col_')) {
                             let colIdx = parseInt(fieldName.replace('col_', ''), 10);
                             let colMeta = activeCols[colIdx];
-                            if (currentMode === 'CHAO_HANG') {
+                            if (currentMode === 'CHAO_HANG' || currentMode === 'THONG_BAO') {
                                 if (canEditColumn(colMeta, false)) {
                                     c.edit();
                                     break;
