@@ -5512,9 +5512,9 @@ function applyBaoCaoSoFilters() {
         });
     }
 function updateThongBaoBadge(rows) {
-    // Cột H (index 7) là cột Trạng Thái trong sheet THONG_BAO
-    const lechCount = rows.filter(r => String(r[7] || '').trim().toUpperCase() === 'LỆCH').length;
-    const xemLaiCount = rows.filter(r => String(r[7] || '').trim().toUpperCase() === 'XEM LẠI').length;
+    // Cột I (index 8) là cột Trạng Thái trong sheet THONG_BAO (đã dịch sang phải do thêm cột KHO DOA ở cột G)
+    const lechCount = rows.filter(r => String(r[8] || '').trim().toUpperCase() === 'LỆCH').length;
+    const xemLaiCount = rows.filter(r => String(r[8] || '').trim().toUpperCase() === 'XEM LẠI').length;
 
     const badge = document.getElementById('thongBaoCountBadge');
     if (badge) {
