@@ -2596,14 +2596,37 @@ function baoCaoSoSumCalc(values) {
                 editorParams: { selectContents: true },
                 headerFilter: "input", 
                 headerFilterFunc: function(headerValue, rowValue, rowData, filterParams){
-                    if (!headerValue) return true;
-                    if (rowValue === null || rowValue === undefined) return false;
+                        if (!headerValue) return true;
+                        if (rowValue === null || rowValue === undefined) return false;
                     
-                    let keywords = String(headerValue).toLowerCase().split(' ').filter(k => k.trim() !== '');
-                    let cellStr = String(rowValue).toLowerCase();
+                        let filterStr = String(headerValue).trim();
+                        
+                        // Nếu là cột số (như SL Tồn, Giá bán...) và người dùng gõ biểu thức >, <, >=, <=, =
+                        if (col.numeric) {
+                            let match = filterStr.match(/^(>=|<=|>|<|=)\s*(-?\d+(?:[.,]\d+)?)$/);
+                            if (match) {
+                                let operator = match[1];
+                                let targetNum = parseFloat(match[2].replace(',', '.'));
+                                // Chuyển giá trị ô về dạng số chuẩn (bỏ dấu chấm/phẩy phân cách nghìn nếu có)
+                                let cellNum = parseFloat(String(rowValue).replace(/[^\d.-]/g, ''));
+                                if (isNaN(cellNum)) return false;
                     
-                    return keywords.every(k => cellStr.includes(k));
-                },
+                                switch (operator) {
+                                    case '>':  return cellNum > targetNum;
+                                    case '>=': return cellNum >= targetNum;
+                                    case '<':  return cellNum < targetNum;
+                                    case '<=': return cellNum <= targetNum;
+                                    case '=':  return cellNum === targetNum;
+                                }
+                            }
+                        }
+                    
+                        // Mặc định vẫn lọc theo từ khóa chữ bình thường như cũ
+                        let keywords = filterStr.toLowerCase().split(' ').filter(k => k.trim() !== '');
+                        let cellStr = String(rowValue).toLowerCase();
+                        return keywords.every(k => cellStr.includes(k));
+                    },
+
                 headerFilterPlaceholder: "Lọc..."
             };
 
