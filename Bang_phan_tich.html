@@ -2735,12 +2735,15 @@ function baoCaoSoSumCalc(values) {
 
                     if (!codeVal && !descVal && !cashStr && !creditStr) return '';
 
+                    let giftLine = isLenovoLaptopRow(rowData) ? `<div class="text-danger fw-bold">Tặng balo</div>` : '';
+
                     return `<div class="zalo-price-box">
                         <div class="fw-bold mb-1">📌 Mã SP: ${codeVal}</div>
                         <div class="mb-2">${descVal}</div>
                         ${cashStr ? `<div>${cashStr}</div>` : ''}
                         ${creditStr ? `<div>${creditStr}${iconSymbol}</div>` : ''}
                         ${programLine}
+                        ${giftLine}
                     </div>`;
                 };
             }
