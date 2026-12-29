@@ -2578,6 +2578,16 @@ function baoCaoSoSumCalc(values) {
             return catVal.includes('MÀN HÌNH') || catVal.includes('LCD') || catVal.includes('MONITOR');
         };
 
+            const isLenovoLaptopRow = (rowData) => {
+            let catVal = idxCatCol !== -1 ? String(rowData["col_" + idxCatCol] || '').trim().toUpperCase() : '';
+            let descVal = idxDescCol !== -1 ? String(rowData["col_" + idxDescCol] || '').trim().toUpperCase() : '';
+            let codeVal = idxCodeCol !== -1 ? String(rowData["col_" + idxCodeCol] || '').trim().toUpperCase() : '';
+            let isLaptop = catVal.includes('MÁY TÍNH XÁCH TAY') || catVal.includes('LAPTOP') || catVal.includes('NOTEBOOK');
+            let isLenovo = descVal.includes('LENOVO') || codeVal.includes('LENOVO');
+            return isLaptop && isLenovo;
+        };
+
+
         activeCols.forEach((col, index) => {
             let colNameUpper = col.label.trim().toUpperCase();
             let isColumnEditable = canEditColumn(col, false);
@@ -2853,13 +2863,17 @@ function baoCaoSoSumCalc(values) {
 
                     if (!codeVal && !descVal && !cashStr && !creditStr) return '';
 
+                    let giftLine = isLenovoLaptopRow(rowData) ? `<div class="text-danger fw-bold">Tặng balo</div>` : '';
+
                     return `<div class="zalo-price-box">
                         <div class="fw-bold mb-1">📌 Mã SP: ${codeVal}</div>
                         <div class="mb-2">${descVal}</div>
                         ${cashStr ? `<div>${cashStr}</div>` : ''}
                         ${creditStr ? `<div>${creditStr}${iconSymbol}</div>` : ''}
                         ${programLine}
+                        ${giftLine}
                     </div>`;
+
                 }
             });
         }
