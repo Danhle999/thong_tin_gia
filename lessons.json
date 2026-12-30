@@ -224,6 +224,92 @@
         "speak": "No worries. Rain check tomorrow."
       }
     ]
-  }
+  },
+    {
+    "id": "2026-12-31",
+    "date": "2026-12-31",
+    "topic": "B2B Negotiation: Payment Terms, Target Price & Net Profit",
+    "vocab": [
+      {
+        "type": "compound_noun",
+        "en": "Payment terms",
+        "vi": "Điều khoản thanh toán",
+        "avoid": "Terms payment"
+      },
+      {
+        "type": "compound_noun",
+        "en": "Target price",
+        "vi": "Giá mục tiêu / Mức giá kỳ vọng",
+        "avoid": "Price target"
+      },
+      {
+        "type": "compound_noun",
+        "en": "Renewal rate",
+        "vi": "Tỷ lệ gia hạn / Mức giá gia hạn",
+        "avoid": "Rate renewal"
+      },
+      {
+        "type": "adj_noun",
+        "en": "Exclusive deal",
+        "vi": "Thỏa thuận độc quyền / Ưu đãi riêng"
+      },
+      {
+        "type": "adj_noun",
+        "en": "Net profit",
+        "vi": "Lợi nhuận ròng"
+      }
+    ],
+    "challenge_3in1": {
+      "phrases": [
+        { "en": "Flexible payment terms", "vi": "Điều khoản thanh toán linh hoạt" },
+        { "en": "Competitive target price", "vi": "Giá mục tiêu cạnh tranh" },
+        { "en": "Exclusive annual deal", "vi": "Thỏa thuận độc quyền theo năm" }
+      ],
+      "sample_sentence": "We can offer flexible payment terms and a competitive target price if we sign an exclusive annual deal."
+    },
+    "core_sentences": [
+      {
+        "label": "Cốt lõi A",
+        "en": "If you commit to this volume, we can meet your target price while protecting our net profit.",
+        "vi": "Nếu bạn cam kết mức sản lượng này, chúng tôi có thể đáp ứng giá mục tiêu của bạn mà vẫn bảo vệ được lợi nhuận ròng."
+      },
+      {
+        "label": "Cốt lõi B",
+        "en": "Let's finalize the payment terms today so we can lock in the exclusive deal before Q1.",
+        "vi": "Hãy chốt điều khoản thanh toán ngay hôm nay để chúng ta khóa thỏa thuận ưu đãi riêng trước Quý 1."
+      }
+    ],
+    "logistics": [
+      {
+        "label": "B2B 1",
+        "en": "Could you share the end-user budget range so I can propose the right configuration?",
+        "vi": "Bạn có thể chia sẻ khoảng ngân sách của khách hàng cuối để tôi đề xuất cấu hình phù hợp không?"
+      },
+      {
+        "label": "B2B 2",
+        "en": "I'm willing to review our quote if you have a competing offer from another vendor.",
+        "vi": "Tôi sẵn sàng xem xét lại báo giá nếu bạn đang có đề xuất cạnh tranh từ một nhà cung cấp khác."
+      }
+    ],
+    "airport": [
+      {
+        "label": "Sân bay 1",
+        "en": "Could I get a seat on the outside, please? Any seat that's not the middle seat works.",
+        "vi": "Cho tôi xin ghế phía ngoài nhé? Ghế nào cũng được miễn không phải ghế giữa."
+      },
+      {
+        "label": "Sân bay 2",
+        "en": "Which counter handles VAT refunds for international departures?",
+        "vi": "Quầy nào xử lý hoàn thuế VAT cho các chuyến bay quốc tế vậy?"
+      }
+    ],
+    "daily_reflex": [
+      { "category": "Sân bay", "vi": "Xin ghế phía ngoài dễ đọc", "en": "Could I get a seat on the outside, please? Any seat that's not the middle seat works." },
+      { "category": "Nhà hàng", "vi": "Hỏi thanh toán bằng thẻ được không", "en": "Do you accept credit cards, or is it cash only?" },
+      { "category": "Khách sạn", "vi": "Xin gia hạn giờ trả phòng trễ", "en": "Could I request a late check-out until 2 PM today?" },
+      { "category": "Cà phê đối tác", "vi": "Gợi ý hợp tác năm mới", "en": "I'm looking forward to scaling our partnership next quarter." },
+      { "category": "B2B", "vi": "Hỏi ngân sách khách cuối để lên cấu hình", "en": "Could you share the end-user budget range so I can propose the right configuration?" },
+      { "category": "Câu cốt lõi", "vi": "Đ
+
 
 ]
