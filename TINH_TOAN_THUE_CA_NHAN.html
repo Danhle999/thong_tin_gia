@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Công cụ tính Thuế TNCN 2026 (Luật Việt Nam)</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: #f5f5f7;
+      color: #1a1a1a;
+      margin: 0;
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      border-top: 4px solid #c59b27;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; color: #111; }
+    .subtitle { margin: 0 0 22px; font-size: 13px; color: #666; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d4d4d8;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+    input[type="number"]:focus { border-color: #c59b27; }
+    .checkbox-group {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #444;
+    }
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      background: #111;
+      color: #f5d061;
+      font-weight: 700;
+      font-size: 15px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #262626; }
+    .result {
+      margin-top: 24px;
+      padding: 18px;
+      background: #faf9f5;
+      border: 1px solid #e5dcc2;
+      border-radius: 10px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      font-size: 14px;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+    .row:last-child { border-bottom: none; }
+    .row.total {
+      font-size: 16px;
+      font-weight: 700;
+      color: #b45309;
+      padding-top: 10px;
+    }
+    .row.net {
+      font-size: 16px;
+      font-weight: 700;
+      color: #15803d;
+    }
+    .note {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border: 1px solid #e5e7eb;
+      text-align: right;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: #111; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Tính Thuế TNCN 2026 (Biểu thuế 5 bậc)</h1>
+    <p class="subtitle">Giảm trừ bản thân: 15,5 triệu/tháng • Người phụ thuộc: 6,2 triệu/người/tháng</p>
+
+    <div class="grid">
+      <div>
+        <label for="gross">Tổng lương Gross / tháng (VNĐ)</label>
+        <input type="number" id="gross" value="30000000" min="0" step="500000" />
+      </div>
+      <div>
+        <label for="dependents">Số người phụ thuộc</label>
+        <input type="number" id="dependents" value="0" min="0" max="20" />
+      </div>
+      <div>
+        <label for="bhSalary">Lương đóng bảo hiểm (VNĐ)</label>
+        <input type="number" id="bhSalary" value="30000000" min="0" step="500000" />
+      </div>
+      <div>
+        <label for="otherDeduction">Giảm trừ khác / từ thiện (VNĐ)</label>
+        <input type="number" id="otherDeduction" value="0" min="0" step="100000" />
+      </div>
+    </div>
+
+    <div class="checkbox-group">
+      <div class="checkbox-row">
+        <input type="checkbox" id="sameAsGross" checked />
+        <label for="sameAsGross" style="margin:0;font-weight:400;">Lương đóng bảo hiểm bằng lương Gross</label>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="hasUnion" checked />
+        <label for="hasUnion" style="margin:0;font-weight:400;">Đóng đoàn phí công đoàn (1% lương đóng BH, tối đa 234.000 đ/tháng)</label>
+      </div>
+    </div>
+
+    <button onclick="calculate()">Tính thuế TNCN</button>
+
+    <div class="result" id="output"></div>
+  </div>
+
+  <script>
+    const fmt = (n) => Math.round(n).toLocaleString('vi-VN') + ' đ';
+
+    const grossInput = document.getElementById('gross');
+    const bhInput = document.getElementById('bhSalary');
+    const sameCheck = document.getElementById('sameAsGross');
+    const unionCheck = document.getElementById('hasUnion');
+
+    grossInput.addEventListener('input', () => {
+      if (sameCheck.checked) bhInput.value = grossInput.value;
+    });
+    sameCheck.addEventListener('change', () => {
+      if (sameCheck.checked) {
+        bhInput.value = grossInput.value;
+        bhInput.disabled = true;
+      } else {
+        bhInput.disabled = false;
+      }
+    });
+    bhInput.disabled = true;
+
+    function calculate() {
+      const gross = Math.max(0, Number(grossInput.value) || 0);
+      const deps = Math.max(0, parseInt(document.getElementById('dependents').value) || 0);
+      const bhBase = Math.max(0, Number(bhInput.value) || 0);
+      const otherDed = Math.max(0, Number(document.getElementById('otherDeduction').value) || 0);
+
+      // BHXH + BHYT (9.5%) trần 20 lần lương cơ sở (46.8tr); BHTN (1%)
+      const bhxhBhytBase = Math.min(bhBase, 46800000);
+      const bhxhBhyt = bhxhBhytBase * 0.095;
+      const bhtn = bhBase * 0.01;
+      const totalInsurance = bhxhBhyt + bhtn;
+
+      // Đoàn phí công đoàn: 1% lương đóng BH, tối đa 10% lương cơ sở (234.000 đ)
+      const unionFee = unionCheck.checked ? Math.min(bhBase * 0.01, 234000) : 0;
+
+      const selfDed = 15500000;
+      const depDed = deps * 6200000;
+      // Đoàn phí công đoàn không được trừ khi tính thu nhập tính thuế TNCN
+      const taxableIncome = Math.max(0, gross - totalInsurance - selfDed - depDed - otherDed);
+
+      // Biểu thuế 5 bậc 2026
+      const brackets = [
+        { label: 'Bậc 1 (Đến 10 tr)', limit: 10000000, rate: 0.05 },
+        { label: 'Bậc 2 (Trên 10 - 30 tr)', limit: 20000000, rate: 0.10 },
+        { label: 'Bậc 3 (Trên 30 - 60 tr)', limit: 30000000, rate: 0.20 },
+        { label: 'Bậc 4 (Trên 60 - 100 tr)', limit: 40000000, rate: 0.30 },
+        { label: 'Bậc 5 (Trên 100 tr)', limit: Infinity, rate: 0.35 },
+      ];
+
+      let remain = taxableIncome;
+      let totalTax = 0;
+      let rowsHtml = '';
+
+      for (const b of brackets) {
+        const part = Math.min(remain, b.limit);
+        const taxPart = part > 0 ? part * b.rate : 0;
+        totalTax += taxPart;
+        if (part > 0) {
+          rowsHtml += `<tr>
+            <td>${b.label}</td>
+            <td>${b.rate * 100}%</td>
+            <td>${fmt(part)}</td>
+            <td>${fmt(taxPart)}</td>
+          </tr>`;
+        }
+        remain -= part;
+        if (remain <= 0) break;
+      }
+
+      const net = gross - totalInsurance - totalTax - unionFee;
+
+      document.getElementById('output').innerHTML = `
+        <div class="row"><span>Lương Gross</span><strong>${fmt(gross)}</strong></div>
+        <div class="row"><span>Bảo hiểm (BHXH/BHYT/BHTN)</span><strong>- ${fmt(totalInsurance)}</strong></div>
+        <div class="row"><span>Giảm trừ bản thân</span><strong>- ${fmt(selfDed)}</strong></div>
+        <div class="row"><span>Giảm trừ người phụ thuộc (${deps} người)</span><strong>- ${fmt(depDed)}</strong></div>
+        ${otherDed > 0 ? `<div class="row"><span>Giảm trừ khác</span><strong>- ${fmt(otherDed)}</strong></div>` : ''}
+        <div class="row"><span>Thu nhập tính thuế (TNTT)</span><strong>${fmt(taxableIncome)}</strong></div>
+        <div class="row total"><span>Thuế TNCN phải nộp / tháng</span><span>${fmt(totalTax)}</span></div>
+        ${unionFee > 0 ? `<div class="row"><span>Đoàn phí công đoàn (trừ vào lương Net)</span><strong>- ${fmt(unionFee)}</strong></div>` : ''}
+        <div class="row net"><span>Lương thực nhận (Net)</span><span>${fmt(net)}</span></div>
+        ${rowsHtml ? `
+          <table>
+            <thead>
+              <tr><th>Bậc thuế</th><th>Thuế suất</th><th>Phần TNTT</th><th>Tiền thuế</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        ` : ''}
+        <p class="note">* Đoàn phí công đoàn được trừ trực tiếp vào lương thực nhận, không được tính giảm trừ khi xác định thu nhập tính thuế TNCN.</p>
+      `;
+    }
+
+    calculate();
+  </script>
+</body>
+</html>
