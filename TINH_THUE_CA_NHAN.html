@@ -13,7 +13,7 @@
       padding: 24px 16px;
     }
     .container {
-      max-width: 720px;
+      max-width: 820px;
       margin: 0 auto;
       background: #fff;
       border-radius: 12px;
@@ -22,25 +22,52 @@
       border-top: 4px solid #c59b27;
     }
     h1 { margin: 0 0 6px; font-size: 22px; color: #111; }
-    .subtitle { margin: 0 0 22px; font-size: 13px; color: #666; }
+    .subtitle { margin: 0 0 18px; font-size: 13px; color: #666; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid #d4d4d8;
+      background: #fff;
+      color: #333;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      margin: 0;
+      width: auto;
+    }
+    .tab-btn.active {
+      background: #111;
+      color: #f5d061;
+      border-color: #111;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      gap: 14px;
     }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
     input[type="text"],
     input[type="number"] {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border: 1px solid #d4d4d8;
       border-radius: 8px;
-      font-size: 15px;
+      font-size: 14px;
       outline: none;
     }
-    input[type="text"]:focus,
-    input[type="number"]:focus { border-color: #c59b27; }
+    input:focus { border-color: #c59b27; }
     input:disabled { background: #f3f4f6; color: #6b7280; }
     .checkbox-row {
       margin-top: 12px;
@@ -50,8 +77,8 @@
       font-size: 13px;
       color: #444;
     }
-    button {
-      margin-top: 20px;
+    .btn-primary {
+      margin-top: 18px;
       width: 100%;
       padding: 12px;
       background: #111;
@@ -62,9 +89,23 @@
       border-radius: 8px;
       cursor: pointer;
     }
-    button:hover { background: #262626; }
+    .btn-primary:hover { background: #262626; }
+    .btn-secondary {
+      margin-top: 10px;
+      padding: 7px 12px;
+      background: #f3f4f6;
+      color: #111;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #d4d4d8;
+      border-radius: 6px;
+      cursor: pointer;
+      width: auto;
+    }
+    .btn-secondary:hover { background: #e5e7eb; }
+
     .result {
-      margin-top: 24px;
+      margin-top: 22px;
       padding: 18px;
       background: #faf9f5;
       border: 1px solid #e5dcc2;
@@ -78,35 +119,31 @@
       border-bottom: 1px dashed #e5e7eb;
     }
     .row:last-child { border-bottom: none; }
-    .row.total {
-      font-size: 16px;
-      font-weight: 700;
-      color: #b45309;
-      padding-top: 10px;
-    }
-    .row.net {
-      font-size: 16px;
-      font-weight: 700;
-      color: #15803d;
-    }
-    .note {
-      font-size: 12px;
-      color: #6b7280;
-      margin-top: 10px;
-    }
+    .row.total { font-size: 16px; font-weight: 700; color: #b45309; padding-top: 10px; }
+    .row.net { font-size: 16px; font-weight: 700; color: #15803d; }
+    .row.refund { font-size: 16px; font-weight: 700; color: #15803d; }
+    .row.owe { font-size: 16px; font-weight: 700; color: #dc2626; }
+    .note { font-size: 12px; color: #6b7280; margin-top: 10px; line-height: 1.5; }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 16px;
+      margin-top: 14px;
       font-size: 13px;
     }
     th, td {
-      padding: 8px 10px;
+      padding: 7px 8px;
       border: 1px solid #e5e7eb;
       text-align: right;
     }
     th:first-child, td:first-child { text-align: left; }
-    th { background: #111; color: #fff; }
+    th { background: #111; color: #fff; font-weight: 600; }
+    td input[type="text"] {
+      padding: 6px 8px;
+      font-size: 13px;
+      text-align: right;
+    }
+    .table-wrap { overflow-x: auto; }
   </style>
 </head>
 <body>
@@ -114,61 +151,149 @@
     <h1>Tính Thuế TNCN 2026 (Biểu thuế 5 bậc)</h1>
     <p class="subtitle">Giảm trừ bản thân: 15,5 triệu/tháng • Người phụ thuộc: 6,2 triệu/người/tháng</p>
 
-    <div class="grid">
-      <div>
-        <label for="gross">Tổng lương Gross / tháng (VNĐ)</label>
-        <input type="text" inputmode="numeric" class="money" id="gross" value="30.000.000" />
-      </div>
-      <div>
-        <label for="dependents">Số người phụ thuộc</label>
-        <input type="number" id="dependents" value="0" min="0" max="20" />
-      </div>
-      <div>
-        <label for="bhSalary">Lương đóng bảo hiểm (VNĐ)</label>
-        <input type="text" inputmode="numeric" class="money" id="bhSalary" value="30.000.000" />
-      </div>
-      <div>
-        <label for="unionFee">Đoàn phí công đoàn / tháng (VNĐ)</label>
-        <input type="text" inputmode="numeric" class="money" id="unionFee" value="0" />
-      </div>
-      <div>
-        <label for="otherDeduction">Giảm trừ khác / từ thiện (VNĐ)</label>
-        <input type="text" inputmode="numeric" class="money" id="otherDeduction" value="0" />
-      </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('monthly', this)">Tính nhanh 1 tháng</button>
+      <button class="tab-btn" onclick="switchTab('yearly', this)">Quyết toán 12 tháng</button>
     </div>
 
-    <div class="checkbox-row">
-      <input type="checkbox" id="sameAsGross" checked />
-      <label for="sameAsGross" style="margin:0;font-weight:400;">Lương đóng bảo hiểm bằng lương Gross</label>
+    <!-- TAB 1: TÍNH NHANH 1 THÁNG -->
+    <div id="tab-monthly" class="tab-panel active">
+      <div class="grid">
+        <div>
+          <label for="gross">Tổng lương Gross / tháng (VNĐ)</label>
+          <input type="text" inputmode="numeric" class="money" id="gross" value="30.000.000" />
+        </div>
+        <div>
+          <label for="dependents">Số người phụ thuộc</label>
+          <input type="number" id="dependents" value="0" min="0" max="20" />
+        </div>
+        <div>
+          <label for="bhSalary">Lương đóng bảo hiểm (VNĐ)</label>
+          <input type="text" inputmode="numeric" class="money" id="bhSalary" value="30.000.000" />
+        </div>
+        <div>
+          <label for="unionFee">Đoàn phí công đoàn / tháng (VNĐ)</label>
+          <input type="text" inputmode="numeric" class="money" id="unionFee" value="0" />
+        </div>
+        <div>
+          <label for="otherDeduction">Giảm trừ khác / từ thiện (VNĐ)</label>
+          <input type="text" inputmode="numeric" class="money" id="otherDeduction" value="0" />
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="sameAsGross" checked />
+        <label for="sameAsGross" style="margin:0;font-weight:400;">Lương đóng bảo hiểm bằng lương Gross</label>
+      </div>
+
+      <button class="btn-primary" onclick="calcMonthly()">Tính thuế tháng</button>
+      <div class="result" id="outputMonthly"></div>
     </div>
 
-    <button onclick="calculate()">Tính thuế TNCN</button>
+    <!-- TAB 2: QUYẾT TOÁN 12 THÁNG -->
+    <div id="tab-yearly" class="tab-panel">
+      <div class="grid">
+        <div>
+          <label for="yDeps">Số người phụ thuộc (cả năm)</label>
+          <input type="number" id="yDeps" value="0" min="0" max="20" />
+        </div>
+        <div>
+          <label for="yBhSalary">Lương đóng bảo hiểm / tháng (VNĐ)</label>
+          <input type="text" inputmode="numeric" class="money" id="yBhSalary" value="10.000.000" />
+        </div>
+        <div>
+          <label for="yUnionFee">Đoàn phí công đoàn / tháng (VNĐ)</label>
+          <input type="text" inputmode="numeric" class="money" id="yUnionFee" value="0" />
+        </div>
+        <div>
+          <label for="yOtherDed">Giảm trừ khác / từ thiện cả năm (VNĐ)</label>
+          <input type="text" inputmode="numeric" class="money" id="yOtherDed" value="0" />
+        </div>
+      </div>
 
-    <div class="result" id="output"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <button class="btn-secondary" onclick="copyMonth1ToAll()">Chép Tháng 1 cho cả 12 tháng</button>
+        <button class="btn-secondary" onclick="autoCalcWithheld()">Tự ước tính thuế đã tạm trừ từng tháng</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:90px;">Tháng</th>
+              <th>Tổng thu nhập (Lương + Thưởng)</th>
+              <th>Thuế đã tạm trừ trong tháng (nếu có)</th>
+            </tr>
+          </thead>
+          <tbody id="monthsBody"></tbody>
+        </table>
+      </div>
+
+      <button class="btn-primary" onclick="calcYearly()">Tính quyết toán 12 tháng</button>
+      <div class="result" id="outputYearly"></div>
+    </div>
   </div>
 
   <script>
     const fmt = (n) => Math.round(n).toLocaleString('vi-VN') + ' đ';
+    const fmtNum = (n) => Math.round(n).toLocaleString('vi-VN');
     const parseMoney = (str) => Number(String(str).replace(/[^\d]/g, '')) || 0;
-    const formatMoneyInput = (input) => {
-      const raw = input.value.replace(/[^\d]/g, '');
-      input.value = raw ? Number(raw).toLocaleString('vi-VN') : '';
-    };
 
+    function bindMoneyInput(el, onChange) {
+      el.addEventListener('input', () => {
+        const raw = el.value.replace(/[^\d]/g, '');
+        el.value = raw ? Number(raw).toLocaleString('vi-VN') : '';
+        if (onChange) onChange();
+      });
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    function calcTaxFromTNTT(monthlyTNTT) {
+      const brackets = [
+        { label: 'Bậc 1 (Đến 10 tr)', limit: 10000000, rate: 0.05 },
+        { label: 'Bậc 2 (Trên 10 - 30 tr)', limit: 20000000, rate: 0.10 },
+        { label: 'Bậc 3 (Trên 30 - 60 tr)', limit: 30000000, rate: 0.20 },
+        { label: 'Bậc 4 (Trên 60 - 100 tr)', limit: 40000000, rate: 0.30 },
+        { label: 'Bậc 5 (Trên 100 tr)', limit: Infinity, rate: 0.35 },
+      ];
+      let remain = Math.max(0, monthlyTNTT);
+      let totalTax = 0;
+      const details = [];
+      for (const b of brackets) {
+        const part = Math.min(remain, b.limit);
+        const taxPart = part > 0 ? part * b.rate : 0;
+        totalTax += taxPart;
+        if (part > 0) details.push({ label: b.label, rate: b.rate, part, taxPart });
+        remain -= part;
+        if (remain <= 0) break;
+      }
+      return { totalTax, details };
+    }
+
+    function calcInsuranceMonthly(bhBase) {
+      const bhxhBhytBase = Math.min(bhBase, 46800000);
+      return bhxhBhytBase * 0.095 + bhBase * 0.01;
+    }
+
+    // --- TAB 1 ---
     const grossInput = document.getElementById('gross');
     const bhInput = document.getElementById('bhSalary');
     const unionInput = document.getElementById('unionFee');
     const otherInput = document.getElementById('otherDeduction');
     const sameCheck = document.getElementById('sameAsGross');
 
-    document.querySelectorAll('.money').forEach((el) => {
-      el.addEventListener('input', () => {
-        formatMoneyInput(el);
-        if (el === grossInput && sameCheck.checked) {
-          bhInput.value = grossInput.value;
-        }
-      });
+    bindMoneyInput(grossInput, () => {
+      if (sameCheck.checked) bhInput.value = grossInput.value;
     });
+    bindMoneyInput(bhInput);
+    bindMoneyInput(unionInput);
+    bindMoneyInput(otherInput);
 
     sameCheck.addEventListener('change', () => {
       if (sameCheck.checked) {
@@ -180,56 +305,29 @@
     });
     bhInput.disabled = true;
 
-    function calculate() {
+    function calcMonthly() {
       const gross = parseMoney(grossInput.value);
       const deps = Math.max(0, parseInt(document.getElementById('dependents').value) || 0);
       const bhBase = parseMoney(bhInput.value);
       const unionFee = parseMoney(unionInput.value);
       const otherDed = parseMoney(otherInput.value);
 
-      // BHXH + BHYT (9.5%) trần 20 lần lương cơ sở (46.8tr); BHTN (1%)
-      const bhxhBhytBase = Math.min(bhBase, 46800000);
-      const bhxhBhyt = bhxhBhytBase * 0.095;
-      const bhtn = bhBase * 0.01;
-      const totalInsurance = bhxhBhyt + bhtn;
-
+      const totalInsurance = calcInsuranceMonthly(bhBase);
       const selfDed = 15500000;
       const depDed = deps * 6200000;
-      // Đoàn phí công đoàn không được trừ khi tính thu nhập tính thuế TNCN
       const taxableIncome = Math.max(0, gross - totalInsurance - selfDed - depDed - otherDed);
-
-      // Biểu thuế 5 bậc 2026
-      const brackets = [
-        { label: 'Bậc 1 (Đến 10 tr)', limit: 10000000, rate: 0.05 },
-        { label: 'Bậc 2 (Trên 10 - 30 tr)', limit: 20000000, rate: 0.10 },
-        { label: 'Bậc 3 (Trên 30 - 60 tr)', limit: 30000000, rate: 0.20 },
-        { label: 'Bậc 4 (Trên 60 - 100 tr)', limit: 40000000, rate: 0.30 },
-        { label: 'Bậc 5 (Trên 100 tr)', limit: Infinity, rate: 0.35 },
-      ];
-
-      let remain = taxableIncome;
-      let totalTax = 0;
-      let rowsHtml = '';
-
-      for (const b of brackets) {
-        const part = Math.min(remain, b.limit);
-        const taxPart = part > 0 ? part * b.rate : 0;
-        totalTax += taxPart;
-        if (part > 0) {
-          rowsHtml += `<tr>
-            <td>${b.label}</td>
-            <td>${b.rate * 100}%</td>
-            <td>${fmt(part)}</td>
-            <td>${fmt(taxPart)}</td>
-          </tr>`;
-        }
-        remain -= part;
-        if (remain <= 0) break;
-      }
-
+      const { totalTax, details } = calcTaxFromTNTT(taxableIncome);
       const net = gross - totalInsurance - totalTax - unionFee;
 
-      document.getElementById('output').innerHTML = `
+      const rowsHtml = details.map(d => `
+        <tr>
+          <td>${d.label}</td>
+          <td>${d.rate * 100}%</td>
+          <td>${fmt(d.part)}</td>
+          <td>${fmt(d.taxPart)}</td>
+        </tr>`).join('');
+
+      document.getElementById('outputMonthly').innerHTML = `
         <div class="row"><span>Lương Gross</span><strong>${fmt(gross)}</strong></div>
         <div class="row"><span>Bảo hiểm (BHXH/BHYT/BHTN)</span><strong>- ${fmt(totalInsurance)}</strong></div>
         <div class="row"><span>Giảm trừ bản thân</span><strong>- ${fmt(selfDed)}</strong></div>
@@ -241,17 +339,117 @@
         <div class="row net"><span>Lương thực nhận (Net)</span><span>${fmt(net)}</span></div>
         ${rowsHtml ? `
           <table>
-            <thead>
-              <tr><th>Bậc thuế</th><th>Thuế suất</th><th>Phần TNTT</th><th>Tiền thuế</th></tr>
-            </thead>
+            <thead><tr><th>Bậc thuế</th><th>Thuế suất</th><th>Phần TNTT</th><th>Tiền thuế</th></tr></thead>
             <tbody>${rowsHtml}</tbody>
-          </table>
-        ` : ''}
+          </table>` : ''}
         <p class="note">* Đoàn phí công đoàn do bạn tự nhập sẽ được trừ trực tiếp vào lương thực nhận, không tính giảm trừ khi xác định thu nhập tính thuế TNCN.</p>
       `;
     }
 
-    calculate();
+    // --- TAB 2: 12 THÁNG ---
+    const monthsBody = document.getElementById('monthsBody');
+    const yBhInput = document.getElementById('yBhSalary');
+    const yUnionInput = document.getElementById('yUnionFee');
+    const yOtherInput = document.getElementById('yOtherDed');
+    bindMoneyInput(yBhInput);
+    bindMoneyInput(yUnionInput);
+    bindMoneyInput(yOtherInput);
+
+    for (let m = 1; m <= 12; m++) {
+      const tr = document.createElement('tr');
+      const defaultIncome = m === 12 ? '60.500.000' : '15.500.000';
+      tr.innerHTML = `
+        <td><strong>Tháng ${m}</strong></td>
+        <td><input type="text" inputmode="numeric" class="m-income" id="mInc${m}" value="${defaultIncome}" /></td>
+        <td><input type="text" inputmode="numeric" class="m-tax" id="mTax${m}" value="0" /></td>
+      `;
+      monthsBody.appendChild(tr);
+      bindMoneyInput(document.getElementById('mInc' + m));
+      bindMoneyInput(document.getElementById('mTax' + m));
+    }
+
+    function copyMonth1ToAll() {
+      const val = document.getElementById('mInc1').value;
+      for (let m = 2; m <= 12; m++) {
+        document.getElementById('mInc' + m).value = val;
+      }
+      calcYearly();
+    }
+
+    function autoCalcWithheld() {
+      const deps = Math.max(0, parseInt(document.getElementById('yDeps').value) || 0);
+      const bhMonthly = calcInsuranceMonthly(parseMoney(yBhInput.value));
+      const dedMonthly = bhMonthly + 15500000 + deps * 6200000;
+      for (let m = 1; m <= 12; m++) {
+        const inc = parseMoney(document.getElementById('mInc' + m).value);
+        const tntt = Math.max(0, inc - dedMonthly);
+        const { totalTax } = calcTaxFromTNTT(tntt);
+        document.getElementById('mTax' + m).value = totalTax > 0 ? fmtNum(totalTax) : '0';
+      }
+      calcYearly();
+    }
+
+    function calcYearly() {
+      const deps = Math.max(0, parseInt(document.getElementById('yDeps').value) || 0);
+      const bhMonthly = calcInsuranceMonthly(parseMoney(yBhInput.value));
+      const bhYear = bhMonthly * 12;
+      const unionYear = parseMoney(yUnionInput.value) * 12;
+      const otherYear = parseMoney(yOtherInput.value);
+      const selfYear = 15500000 * 12;
+      const depYear = deps * 6200000 * 12;
+
+      let totalIncomeYear = 0;
+      let totalWithheldYear = 0;
+      for (let m = 1; m <= 12; m++) {
+        totalIncomeYear += parseMoney(document.getElementById('mInc' + m).value);
+        totalWithheldYear += parseMoney(document.getElementById('mTax' + m).value);
+      }
+
+      const tnttYear = Math.max(0, totalIncomeYear - bhYear - selfYear - depYear - otherYear);
+      const avgMonthlyTNTT = tnttYear / 12;
+      const { totalTax: avgMonthlyTax, details } = calcTaxFromTNTT(avgMonthlyTNTT);
+      const realTaxYear = avgMonthlyTax * 12;
+      const diff = totalWithheldYear - realTaxYear;
+      const netYear = totalIncomeYear - bhYear - realTaxYear - unionYear;
+
+      const diffHtml = diff > 0
+        ? `<div class="row refund"><span>Số thuế nộp thừa (ĐƯỢC HOÀN THUẾ)</span><span>${fmt(diff)}</span></div>`
+        : diff < 0
+          ? `<div class="row owe"><span>Số thuế còn thiếu (CẦN NỘP THÊM)</span><span>${fmt(Math.abs(diff))}</span></div>`
+          : `<div class="row"><span>Chênh lệch quyết toán</span><strong>0 đ (Đủ thuế)</strong></div>`;
+
+      const rowsHtml = details.map(d => `
+        <tr>
+          <td>${d.label}</td>
+          <td>${d.rate * 100}%</td>
+          <td>${fmt(d.part * 12)}</td>
+          <td>${fmt(d.taxPart * 12)}</td>
+        </tr>`).join('');
+
+      document.getElementById('outputYearly').innerHTML = `
+        <div class="row"><span>Tổng thu nhập cả năm (12 tháng)</span><strong>${fmt(totalIncomeYear)}</strong></div>
+        <div class="row"><span>Tổng bảo hiểm cả năm (12 tháng)</span><strong>- ${fmt(bhYear)}</strong></div>
+        <div class="row"><span>Giảm trừ bản thân cả năm</span><strong>- ${fmt(selfYear)}</strong></div>
+        <div class="row"><span>Giảm trừ người phụ thuộc cả năm (${deps} người)</span><strong>- ${fmt(depYear)}</strong></div>
+        ${otherYear > 0 ? `<div class="row"><span>Giảm trừ khác cả năm</span><strong>- ${fmt(otherYear)}</strong></div>` : ''}
+        <div class="row"><span>Thu nhập tính thuế (TNTT) cả năm</span><strong>${fmt(tnttYear)}</strong></div>
+        <div class="row"><span>TNTT bình quân dàn đều mỗi tháng (÷ 12)</span><strong>${fmt(avgMonthlyTNTT)}</strong></div>
+        <div class="row total"><span>Thuế TNCN thực tế phải nộp cả năm</span><span>${fmt(realTaxYear)}</span></div>
+        <div class="row"><span>Tổng thuế đã tạm trừ trong năm</span><strong>${fmt(totalWithheldYear)}</strong></div>
+        ${diffHtml}
+        ${unionYear > 0 ? `<div class="row"><span>Đoàn phí công đoàn cả năm (trừ vào Net)</span><strong>- ${fmt(unionYear)}</strong></div>` : ''}
+        <div class="row net"><span>Tổng thực nhận cả năm (sau quyết toán)</span><span>${fmt(netYear)}</span></div>
+        ${rowsHtml ? `
+          <table>
+            <thead><tr><th>Bậc thuế (dàn đều)</th><th>Thuế suất</th><th>Phần TNTT năm</th><th>Tiền thuế năm</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>` : ''}
+        <p class="note">* Bạn có thể bấm nút <b>"Tự ước tính thuế đã tạm trừ từng tháng"</b> để web tự điền cột thuế tạm khấu trừ theo từng tháng, hoặc tự sửa lại đúng theo phiếu lương thực tế của công ty.</p>
+      `;
+    }
+
+    calcMonthly();
+    autoCalcWithheld();
   </script>
 </body>
 </html>
