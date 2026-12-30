@@ -112,7 +112,7 @@
       }
     ]
   },
-    {
+  {
     "id": "2026-12-27",
     "date": "2026-12-27",
     "topic": "Credit Limit, Delivery Schedule & Unit Cost",
@@ -225,7 +225,7 @@
       }
     ]
   },
-    {
+  {
     "id": "2026-12-31",
     "date": "2026-12-31",
     "topic": "B2B Negotiation: Payment Terms, Target Price & Net Profit",
@@ -309,7 +309,33 @@
       { "category": "Khách sạn", "vi": "Xin gia hạn giờ trả phòng trễ", "en": "Could I request a late check-out until 2 PM today?" },
       { "category": "Cà phê đối tác", "vi": "Gợi ý hợp tác năm mới", "en": "I'm looking forward to scaling our partnership next quarter." },
       { "category": "B2B", "vi": "Hỏi ngân sách khách cuối để lên cấu hình", "en": "Could you share the end-user budget range so I can propose the right configuration?" },
-      { "category": "Câu cốt lõi", "vi": "Đ
-
-
+      { "category": "Câu cốt lõi", "vi": "Đàm phán giá gắn với sản lượng", "en": "If you commit to this volume, we can meet your target price while protecting our net profit." },
+      { "category": "Mua sắm", "vi": "Hỏi sản phẩm có bảo hành quốc tế không", "en": "Does this come with an international warranty?" },
+      { "category": "Di chuyển", "vi": "Nhắc tài xế bật điều hòa mát hơn chút", "en": "Could you turn up the AC a little bit, please?" },
+      { "category": "Sức khỏe", "vi": "Hỏi nhà thuốc có bán băng cá nhân hoặc nước muối sinh lý không", "en": "Do you sell adhesive bandages and saline solution?" },
+      { "category": "Đời sống / Công việc", "vi": "Gửi lời chúc cuối năm ngắn gọn với đối tác", "en": "Wishing you a smooth year-end and a strong start to next year!" }
+    ],
+    "listen_and_speak": [
+      {
+        "listen": "Another distributor quoted us five percent lower on the same laptop line. Can you match it?",
+        "speak": "Share their quote. I'll review."
+      },
+      {
+        "listen": "We love your proposal, but we need 45-day payment terms instead of 30 days.",
+        "speak": "Check finance. Confirm tomorrow."
+      },
+      {
+        "listen": "The end user is asking for a three-year onsite warranty included in the same budget.",
+        "speak": "Adjust config. Keep target price."
+      },
+      {
+        "listen": "If you want a seat on the outside, only Row 28 is left near the back.",
+        "speak": "Row 28 works. Thanks."
+      },
+      {
+        "listen": "Thanks for supporting us all year! Let's grab dinner next week to celebrate.",
+        "speak": "Sounds great. Text me Tuesday."
+      }
+    ]
+  }
 ]
