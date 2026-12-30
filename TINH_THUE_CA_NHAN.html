@@ -336,8 +336,8 @@
       const otherDed = parseMoney(otherInput.value);
 
       const totalInsurance = calcInsuranceMonthly(bhBase);
-      const selfDed = 15500000;
-      const depDed = deps * 6200000;
+      const selfDed = gross > 0 ? 15500000 : 0;
+      const depDed = gross > 0 ? deps * 6200000 : 0;
       const taxableIncome = Math.max(0, gross - totalInsurance - selfDed - depDed - otherDed);
       const { totalTax, details } = calcTaxFromTNTT(taxableIncome);
       const net = gross - totalInsurance - totalTax - unionFee;
@@ -430,8 +430,6 @@
       const bhYear = bhMonthly * 12;
       const unionYear = parseMoney(yUnionInput.value) * 12;
       const otherYear = parseMoney(yOtherInput.value);
-      const selfYear = 15500000 * 12;
-      const depYear = deps * 6200000 * 12;
 
       let totalBaseYear = 0;
       let totalBonusYear = 0;
@@ -443,6 +441,8 @@
       }
 
       const totalIncomeYear = totalBaseYear + totalBonusYear;
+      const selfYear = totalIncomeYear > 0 ? 15500000 * 12 : 0;
+      const depYear = totalIncomeYear > 0 ? deps * 6200000 * 12 : 0;
       const tnttYear = Math.max(0, totalIncomeYear - bhYear - selfYear - depYear - otherYear);
       const avgMonthlyTNTT = tnttYear / 12;
       const { totalTax: avgMonthlyTax, details } = calcTaxFromTNTT(avgMonthlyTNTT);
