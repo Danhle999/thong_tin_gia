@@ -30,6 +30,7 @@
     }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"],
     input[type="number"] {
       width: 100%;
       padding: 10px 12px;
@@ -38,14 +39,11 @@
       font-size: 15px;
       outline: none;
     }
+    input[type="text"]:focus,
     input[type="number"]:focus { border-color: #c59b27; }
-    .checkbox-group {
-      margin-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    input:disabled { background: #f3f4f6; color: #6b7280; }
     .checkbox-row {
+      margin-top: 12px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -119,7 +117,7 @@
     <div class="grid">
       <div>
         <label for="gross">Tổng lương Gross / tháng (VNĐ)</label>
-        <input type="number" id="gross" value="30000000" min="0" step="500000" />
+        <input type="text" inputmode="numeric" class="money" id="gross" value="30.000.000" />
       </div>
       <div>
         <label for="dependents">Số người phụ thuộc</label>
@@ -127,23 +125,21 @@
       </div>
       <div>
         <label for="bhSalary">Lương đóng bảo hiểm (VNĐ)</label>
-        <input type="number" id="bhSalary" value="30000000" min="0" step="500000" />
+        <input type="text" inputmode="numeric" class="money" id="bhSalary" value="30.000.000" />
+      </div>
+      <div>
+        <label for="unionFee">Đoàn phí công đoàn / tháng (VNĐ)</label>
+        <input type="text" inputmode="numeric" class="money" id="unionFee" value="0" />
       </div>
       <div>
         <label for="otherDeduction">Giảm trừ khác / từ thiện (VNĐ)</label>
-        <input type="number" id="otherDeduction" value="0" min="0" step="100000" />
+        <input type="text" inputmode="numeric" class="money" id="otherDeduction" value="0" />
       </div>
     </div>
 
-    <div class="checkbox-group">
-      <div class="checkbox-row">
-        <input type="checkbox" id="sameAsGross" checked />
-        <label for="sameAsGross" style="margin:0;font-weight:400;">Lương đóng bảo hiểm bằng lương Gross</label>
-      </div>
-      <div class="checkbox-row">
-        <input type="checkbox" id="hasUnion" checked />
-        <label for="hasUnion" style="margin:0;font-weight:400;">Đóng đoàn phí công đoàn (1% lương đóng BH, tối đa 234.000 đ/tháng)</label>
-      </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="sameAsGross" checked />
+      <label for="sameAsGross" style="margin:0;font-weight:400;">Lương đóng bảo hiểm bằng lương Gross</label>
     </div>
 
     <button onclick="calculate()">Tính thuế TNCN</button>
@@ -153,15 +149,27 @@
 
   <script>
     const fmt = (n) => Math.round(n).toLocaleString('vi-VN') + ' đ';
+    const parseMoney = (str) => Number(String(str).replace(/[^\d]/g, '')) || 0;
+    const formatMoneyInput = (input) => {
+      const raw = input.value.replace(/[^\d]/g, '');
+      input.value = raw ? Number(raw).toLocaleString('vi-VN') : '';
+    };
 
     const grossInput = document.getElementById('gross');
     const bhInput = document.getElementById('bhSalary');
+    const unionInput = document.getElementById('unionFee');
+    const otherInput = document.getElementById('otherDeduction');
     const sameCheck = document.getElementById('sameAsGross');
-    const unionCheck = document.getElementById('hasUnion');
 
-    grossInput.addEventListener('input', () => {
-      if (sameCheck.checked) bhInput.value = grossInput.value;
+    document.querySelectorAll('.money').forEach((el) => {
+      el.addEventListener('input', () => {
+        formatMoneyInput(el);
+        if (el === grossInput && sameCheck.checked) {
+          bhInput.value = grossInput.value;
+        }
+      });
     });
+
     sameCheck.addEventListener('change', () => {
       if (sameCheck.checked) {
         bhInput.value = grossInput.value;
@@ -173,19 +181,17 @@
     bhInput.disabled = true;
 
     function calculate() {
-      const gross = Math.max(0, Number(grossInput.value) || 0);
+      const gross = parseMoney(grossInput.value);
       const deps = Math.max(0, parseInt(document.getElementById('dependents').value) || 0);
-      const bhBase = Math.max(0, Number(bhInput.value) || 0);
-      const otherDed = Math.max(0, Number(document.getElementById('otherDeduction').value) || 0);
+      const bhBase = parseMoney(bhInput.value);
+      const unionFee = parseMoney(unionInput.value);
+      const otherDed = parseMoney(otherInput.value);
 
       // BHXH + BHYT (9.5%) trần 20 lần lương cơ sở (46.8tr); BHTN (1%)
       const bhxhBhytBase = Math.min(bhBase, 46800000);
       const bhxhBhyt = bhxhBhytBase * 0.095;
       const bhtn = bhBase * 0.01;
       const totalInsurance = bhxhBhyt + bhtn;
-
-      // Đoàn phí công đoàn: 1% lương đóng BH, tối đa 10% lương cơ sở (234.000 đ)
-      const unionFee = unionCheck.checked ? Math.min(bhBase * 0.01, 234000) : 0;
 
       const selfDed = 15500000;
       const depDed = deps * 6200000;
@@ -241,7 +247,7 @@
             <tbody>${rowsHtml}</tbody>
           </table>
         ` : ''}
-        <p class="note">* Đoàn phí công đoàn được trừ trực tiếp vào lương thực nhận, không được tính giảm trừ khi xác định thu nhập tính thuế TNCN.</p>
+        <p class="note">* Đoàn phí công đoàn do bạn tự nhập sẽ được trừ trực tiếp vào lương thực nhận, không tính giảm trừ khi xác định thu nhập tính thuế TNCN.</p>
       `;
     }
 
