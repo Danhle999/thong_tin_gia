@@ -2496,95 +2496,119 @@ function baoCaoSoSumCalc(values) {
                 let row = cell.getRow();
                 let rowData = row.getData();
                 let cellEl = cell.getElement();
-                let btn = cellEl.querySelector('button');
-
-            if (!rowData._isEditing) {
-                rowData._isEditing = true;
-                rowData._dirtyCols = []; // Bắt đầu phiên sửa mới, chưa có cột nào thay đổi
-                btn.className = "btn btn-sm btn-danger fw-bold px-3 py-1 rounded-pill shadow btn-edit-action";
-                btn.innerHTML = `<i class="fa-solid fa-floppy-disk me-1"></i>Lưu`;
-                row.update(rowData);
+                let btn = cellEl ? cellEl.querySelector('button') : null;
             
-                let cells = row.getCells();
-                for (let c of cells) {
-                    let fieldName = c.getColumn().getField();
-                    if (fieldName && fieldName.startsWith('col_')) {
-                        let colIdx = parseInt(fieldName.replace('col_', ''), 10);
-                        let colMeta = activeCols[colIdx];
-                        if (currentMode === 'CHAO_HANG' || currentMode === 'THONG_BAO') {
-                            if (canEditColumn(colMeta, false)) {
-                                c.edit();
-                                break;
-                            }
-                        } else {
-                            let lbl = colMeta ? colMeta.label.trim().toUpperCase() : '';
-                            if (lbl.includes('GIÁ BÁN') || lbl.includes('GIÁ COST') || lbl.includes('COST_KTB') || lbl.includes('GIÁ NHẬP MỚI')) {
-                                c.edit();
-                                break;
-                            }
-                        }
-                    }
-                }
-            } else {
-                if (document.activeElement && typeof document.activeElement.blur === 'function') {
-                    document.activeElement.blur();
-                }
-                rowData = row.getData();
+                if (!rowData._isEditing) {
+                    rowData._isEditing = true;
+                    rowData._dirtyCols = []; // Bắt đầu phiên sửa mới
             
-                if (currentMode === 'CHAO_HANG' && !rowData.sheetRowIndex) {
-                    saveChaoHangRowToSheet(row, rowData, activeCols);
-                    return;
-                }
-            
-                let dirtyCols = Array.isArray(rowData._dirtyCols) ? rowData._dirtyCols : [];
-                let updates = [];
-            
-                targetCols.forEach((col, i) => {
-                    let fieldKey = "col_" + i;
-                    if (!dirtyCols.includes(fieldKey) || !canEditColumn(col, true)) return;
-                
-                    let oldVal = rowData._origData ? String(rowData._origData[fieldKey] ?? '').trim() : '';
-                    let newVal = String(rowData[fieldKey] ?? '').trim();
-                
-                    // Nếu giá trị không thay đổi so với lúc mở Sửa -> bỏ qua, KHÔNG gửi lên Sheet
-                    if (newVal === oldVal) return;
-                
-                    // Bỏ qua các cột vốn dĩ là công thức nếu người dùng không chủ đích gõ lại bằng dấu "="
-                    // (Nếu vẫn muốn cho phép sửa đè thành số cứng thì giữ nguyên, còn muốn bảo vệ công thức thì đặt forceOverwrite: false)
-                    let val = newVal;
-                    if (newVal.startsWith('=')) {
-                        val = newVal;
-                    } else if (col.date && newVal) {
-                        let d = new Date(newVal);
-                        if (!isNaN(d.getTime())) {
-                            val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                        }
-                    } else if (col.numeric && newVal !== '') {
-                        if (targetMode === 'BAO_CAO_SO' && (newVal.includes('|') || newVal.includes('\n'))) {
-                            val = newVal;
-                        } else {
-                            let numClean = parseFloat(newVal.replace(/[^\d.-]/g, ''));
-                            if (!isNaN(numClean)) val = numClean;
-                        }
-                    }
-                
-                    updates.push({
-                        colIndex: i + 1,
-                        value: val,
-                        forceOverwrite: false // Đổi thành false để Apps Script không tự ý xóa công thức
+                    // Lưu bản gốc các cột dữ liệu (col_*) để so sánh khi bấm Lưu
+                    let origSnapshot = {};
+                    Object.keys(rowData).forEach(k => {
+                        if (k.startsWith('col_')) origSnapshot[k] = rowData[k];
                     });
-                });            
-                rowData._isEditing = false;
-                rowData._dirtyCols = [];
-                row.update(rowData);
-                row.reformat();
+                    rowData._origData = origSnapshot;
             
-                // Nếu không sửa ô nào thì thoát luôn, không gọi API ghi đè Sheet
-                if (updates.length === 0) return;
+                    if (btn) {
+                        btn.className = "btn btn-sm btn-danger fw-bold px-3 py-1 rounded-pill shadow btn-edit-action";
+                        btn.innerHTML = `<i class="fa-solid fa-floppy-disk me-1"></i>Lưu`;
+                    }
+                    row.update(rowData);
             
-                saveRowToSheet(rowData.sheetRowIndex, updates, row);
+                    let cells = row.getCells();
+                    for (let c of cells) {
+                        let fieldName = c.getColumn().getField();
+                        if (fieldName && fieldName.startsWith('col_')) {
+                            let colIdx = parseInt(fieldName.replace('col_', ''), 10);
+                            let colMeta = activeCols[colIdx];
+                            if (currentMode === 'CHAO_HANG' || currentMode === 'THONG_BAO') {
+                                if (canEditColumn(colMeta, false)) {
+                                    c.edit();
+                                    break;
+                                }
+                            } else {
+                                let lbl = colMeta ? colMeta.label.trim().toUpperCase() : '';
+                                if (lbl.includes('GIÁ BÁN') || lbl.includes('GIÁ COST') || lbl.includes('COST_KTB') || lbl.includes('GIÁ NHẬP MỚI')) {
+                                    c.edit();
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Khóa cứng tab và cấu hình cột ngay lúc bấm Lưu
+                    const targetMode = currentMode;
+                    const targetCols = activeCols;
+            
+                    if (btn) btn.disabled = true; // Tránh bấm đúp trong lúc chờ chốt ô
+            
+                    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                        document.activeElement.blur();
+                    }
+            
+                    // Chờ 80ms để Tabulator chạy xong cellEdited và cập nhật _dirtyCols
+                    setTimeout(() => {
+                        let freshData = row.getData();
+            
+                        if (targetMode === 'CHAO_HANG' && !freshData.sheetRowIndex) {
+                            if (btn) btn.disabled = false;
+                            saveChaoHangRowToSheet(row, freshData, targetCols);
+                            return;
+                        }
+            
+                        let dirtyCols = Array.isArray(freshData._dirtyCols) ? freshData._dirtyCols : [];
+                        let origData = freshData._origData || {};
+                        let updates = [];
+            
+                        targetCols.forEach((col, i) => {
+                            let fieldKey = "col_" + i;
+                            if (!canEditColumn(col, true)) return;
+            
+                            let oldVal = String(origData[fieldKey] ?? '').trim();
+                            let newVal = String(freshData[fieldKey] ?? '').trim();
+            
+                            // Chỉ gửi những ô thực sự thay đổi (giữ nguyên các ô khác để bảo vệ công thức)
+                            if (!dirtyCols.includes(fieldKey) && newVal === oldVal) return;
+                            if (newVal === oldVal) return;
+            
+                            let val = newVal;
+                            if (newVal.startsWith('=')) {
+                                val = newVal;
+                            } else if (col.date && newVal) {
+                                let d = new Date(newVal);
+                                if (!isNaN(d.getTime())) {
+                                    val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                                }
+                            } else if (col.numeric && newVal !== '') {
+                                if (targetMode === 'BAO_CAO_SO' && (newVal.includes('|') || newVal.includes('\n'))) {
+                                    val = newVal;
+                                } else {
+                                    let numClean = parseFloat(newVal.replace(/[^\d.-]/g, ''));
+                                    if (!isNaN(numClean)) val = numClean;
+                                }
+                            }
+            
+                            updates.push({
+                                colIndex: i + 1,
+                                value: val,
+                                forceOverwrite: false // Bảo vệ công thức gốc trên Google Sheet
+                            });
+                        });
+            
+                        freshData._isEditing = false;
+                        freshData._dirtyCols = [];
+                        freshData._origData = null; // Xóa sạch bản gốc khỏi dữ liệu dòng
+                        row.update(freshData);
+                        row.reformat();
+            
+                        // Không sửa ô nào thì thoát, không gọi API ghi đè Sheet
+                        if (updates.length === 0) return;
+            
+                        saveRowToSheet(freshData.sheetRowIndex, updates, row, targetMode, targetCols);
+                    }, 80);
+                }
             }
-            }
+
         });
     }
     
