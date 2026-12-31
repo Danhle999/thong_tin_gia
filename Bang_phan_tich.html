@@ -2493,74 +2493,92 @@ function baoCaoSoSumCalc(values) {
                 let cellEl = cell.getElement();
                 let btn = cellEl.querySelector('button');
 
-                if (!rowData._isEditing) {
-                    rowData._isEditing = true;
-                    btn.className = "btn btn-sm btn-danger fw-bold px-3 py-1 rounded-pill shadow btn-edit-action";
-                    btn.innerHTML = `<i class="fa-solid fa-floppy-disk me-1"></i>Lưu`;
-                    row.update(rowData);
-
-                    let cells = row.getCells();
-                    for (let c of cells) {
-                        let fieldName = c.getColumn().getField();
-                        if (fieldName && fieldName.startsWith('col_')) {
-                            let colIdx = parseInt(fieldName.replace('col_', ''), 10);
-                            let colMeta = activeCols[colIdx];
-                            if (currentMode === 'CHAO_HANG' || currentMode === 'THONG_BAO') {
-                                if (canEditColumn(colMeta, false)) {
-                                    c.edit();
-                                    break;
-                                }
-                            } else {
-                                let lbl = colMeta ? colMeta.label.trim().toUpperCase() : '';
-                                if (lbl.includes('GIÁ BÁN') || lbl.includes('GIÁ COST') || lbl.includes('COST_KTB') || lbl.includes('GIÁ NHẬP MỚI')) {
-                                    c.edit();
-                                    break;
-                                }
+            if (!rowData._isEditing) {
+                rowData._isEditing = true;
+                rowData._dirtyCols = []; // Bắt đầu phiên sửa mới, chưa có cột nào thay đổi
+                btn.className = "btn btn-sm btn-danger fw-bold px-3 py-1 rounded-pill shadow btn-edit-action";
+                btn.innerHTML = `<i class="fa-solid fa-floppy-disk me-1"></i>Lưu`;
+                row.update(rowData);
+            
+                let cells = row.getCells();
+                for (let c of cells) {
+                    let fieldName = c.getColumn().getField();
+                    if (fieldName && fieldName.startsWith('col_')) {
+                        let colIdx = parseInt(fieldName.replace('col_', ''), 10);
+                        let colMeta = activeCols[colIdx];
+                        if (currentMode === 'CHAO_HANG' || currentMode === 'THONG_BAO') {
+                            if (canEditColumn(colMeta, false)) {
+                                c.edit();
+                                break;
+                            }
+                        } else {
+                            let lbl = colMeta ? colMeta.label.trim().toUpperCase() : '';
+                            if (lbl.includes('GIÁ BÁN') || lbl.includes('GIÁ COST') || lbl.includes('COST_KTB') || lbl.includes('GIÁ NHẬP MỚI')) {
+                                c.edit();
+                                break;
                             }
                         }
                     }
-                } else {
-                    if (document.activeElement && typeof document.activeElement.blur === 'function') {
-                        document.activeElement.blur();
-                    }
-                    rowData = row.getData();
-
-                    // Nếu là tab CHAO_HANG và dòng này được tổng hợp mới từ BAN_HANG (chưa có trên sheet CHAO_HANG)
-                    if (currentMode === 'CHAO_HANG' && !rowData.sheetRowIndex) {
-                        saveChaoHangRowToSheet(row, rowData, activeCols);
-                        return;
-                    }
-
-                    let updates = [];
-                    activeCols.forEach((col, i) => {
-                        if (canEditColumn(col, true)) {
-                            let val = rowData["col_" + i] !== undefined ? rowData["col_" + i] : '';
-                            if (col.date && val) {
-                                let d = new Date(val);
-                                if (!isNaN(d.getTime())) {
-                                    let yyyy = d.getFullYear();
-                                    let mm = String(d.getMonth() + 1).padStart(2, '0');
-                                    let dd = String(d.getDate()).padStart(2, '0');
-                                    val = `${yyyy}-${mm}-${dd}`;
-                                }
-                            } else if (col.numeric && val !== '') {
-                                if (currentMode === 'BAO_CAO_SO' && (String(val).includes('|') || String(val).includes('\n'))) {
-                                    val = String(val).trim();
-                                } else {
-                                    let numClean = parseFloat(String(val).replace(/[^\d.-]/g, ''));
-                                    if (!isNaN(numClean)) val = numClean;
-                                }
-                            }
-                            updates.push({ colIndex: i + 1, value: val });
-                        }
-                    });
-
-                    saveRowToSheet(rowData.sheetRowIndex, updates);
-                    
-                    rowData._isEditing = false;
-                    row.update(rowData);
-                    row.reformat();
                 }
+            } else {
+                if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                    document.activeElement.blur();
+                }
+                rowData = row.getData();
+            
+                if (currentMode === 'CHAO_HANG' && !rowData.sheetRowIndex) {
+                    saveChaoHangRowToSheet(row, rowData, activeCols);
+                    return;
+                }
+            
+                let dirtyCols = Array.isArray(rowData._dirtyCols) ? rowData._dirtyCols : [];
+                let updates = [];
+            
+                activeCols.forEach((col, i) => {
+                    let fieldKey = "col_" + i;
+                    // Chỉ đẩy lên server những cột người dùng thực sự đã sửa -> không đụng công thức ở cột khác
+                    if (!dirtyCols.includes(fieldKey) || !canEditColumn(col, true)) return;
+            
+                    let val = rowData[fieldKey] !== undefined ? rowData[fieldKey] : '';
+                    let strVal = String(val ?? '').trim();
+            
+                    if (strVal.startsWith('=')) {
+                        // Giữ nguyên công thức để Apps Script gọi setFormula()
+                        val = strVal;
+                    } else if (col.date && val) {
+                        let d = new Date(val);
+                        if (!isNaN(d.getTime())) {
+                            let yyyy = d.getFullYear();
+                            let mm = String(d.getMonth() + 1).padStart(2, '0');
+                            let dd = String(d.getDate()).padStart(2, '0');
+                            val = `${yyyy}-${mm}-${dd}`;
+                        }
+                    } else if (col.numeric && val !== '') {
+                        if (currentMode === 'BAO_CAO_SO' && (strVal.includes('|') || strVal.includes('\n'))) {
+                            val = strVal;
+                        } else {
+                            let numClean = parseFloat(strVal.replace(/[^\d.-]/g, ''));
+                            if (!isNaN(numClean)) val = numClean;
+                        }
+                    }
+            
+                    updates.push({
+                        colIndex: i + 1,
+                        value: val,
+                        forceOverwrite: true
+                    });
+                });
+            
+                rowData._isEditing = false;
+                rowData._dirtyCols = [];
+                row.update(rowData);
+                row.reformat();
+            
+                // Nếu không sửa ô nào thì thoát luôn, không gọi API ghi đè Sheet
+                if (updates.length === 0) return;
+            
+                saveRowToSheet(rowData.sheetRowIndex, updates, row);
+            }
             }
         });
     }
@@ -2966,32 +2984,43 @@ function baoCaoSoSumCalc(values) {
             columnDefaults: { resizable: true},
 
             // THÊM ĐOẠN NÀY ĐỂ TỰ TÍNH GIÁ COST KHI SỬA Ở TAB NHẬP KHO
-            cellEdited: function(cell) {
-                if (currentMode === 'NHAP_KHO') {
+                cellEdited: function(cell) {
+                    let row = cell.getRow();
+                    let d = row.getData();
                     let field = cell.getField();
-                    if (['col_10', 'col_13', 'col_14', 'col_15', 'col_18', 'col_19'].includes(field)) {
-                        let row = cell.getRow();
-                        let d = row.getData();
-
-                        let parseNum = (val) => parseFloat(String(val || '0').replace(/[^\d.-]/g, '')) || 0;
-
-                        let donGia      = parseNum(d.col_10);
-                        let sellInHang  = parseNum(d.col_13);
-                        let sellOutHang = parseNum(d.col_14);
-                        let chietKhau   = parseNum(d.col_15);
-                        let sellInNpp   = parseNum(d.col_18);
-                        let sellOutNpp  = parseNum(d.col_19);
-
-                        let giaCost = donGia - sellInHang - sellOutHang - chietKhau - sellInNpp - sellOutNpp;
-                        d.col_12 = giaCost;
-
-                        let costCell = row.getCell('col_12');
-                        if (costCell) {
-                            costCell.setValue(giaCost, true); // true = silent, không trigger lại cellEdited
+                
+                    if (field && field.startsWith('col_')) {
+                        if (!Array.isArray(d._dirtyCols)) d._dirtyCols = [];
+                        if (!d._dirtyCols.includes(field)) {
+                            d._dirtyCols.push(field);
                         }
                     }
-                }
-            },
+                
+                    if (currentMode === 'NHAP_KHO') {
+                        if (['col_10', 'col_13', 'col_14', 'col_15', 'col_18', 'col_19'].includes(field)) {
+                            let rawEdited = String(cell.getValue() ?? '').trim();
+                            if (!rawEdited.startsWith('=')) {
+                                let parseNum = (val) => parseFloat(String(val || '0').replace(/[^\d.-]/g, '')) || 0;
+                
+                                let donGia      = parseNum(d.col_10);
+                                let sellInHang  = parseNum(d.col_13);
+                                let sellOutHang = parseNum(d.col_14);
+                                let chietKhau   = parseNum(d.col_15);
+                                let sellInNpp   = parseNum(d.col_18);
+                                let sellOutNpp  = parseNum(d.col_19);
+                
+                                let giaCost = donGia - sellInHang - sellOutHang - chietKhau - sellInNpp - sellOutNpp;
+                                d.col_12 = giaCost;
+                
+                                let costCell = row.getCell('col_12');
+                                if (costCell) {
+                                    costCell.setValue(giaCost, true);
+                                }
+                            }
+                        }
+                    }
+                },
+
             
             // ĐẶT TOOLTIP Ở ĐÂY (Cấp bảng chính, dùng tham số cell)
             tooltip: function(cell) {
@@ -3148,32 +3177,50 @@ function baoCaoSoSumCalc(values) {
         }
     }
 
-    function saveRowToSheet(sheetRowIndex, fullRowData) {
-        if (isReadOnlyUser()) {
-            alert("Tài khoản 'baogia' chỉ có quyền xem dữ liệu!");
-            return;
+        function saveRowToSheet(sheetRowIndex, fullRowData, tabulatorRow = null) {
+            if (isReadOnlyUser()) {
+                alert("Tài khoản 'baogia' chỉ có quyền xem dữ liệu!");
+                return;
+            }
+            showLoading(true, `Đang ghi dữ liệu vào Sheet '${currentMode}'...`);
+        
+            delete tabDataCache[currentMode];
+        
+            var payloadData = {
+                action: "updateRow",
+                sheetName: currentMode.trim(),
+                rowIndex: sheetRowIndex,
+                rowData: fullRowData
+            };
+            fetch(GOOGLE_SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: "payload=" + encodeURIComponent(JSON.stringify(payloadData))
+            })
+            .then(res => res.json())
+            .then(resData => {
+                showLoading(false);
+                if (resData.status !== 'success') {
+                    alert("Lỗi từ máy chủ: " + (resData.message || "Không thể cập nhật dòng"));
+                    return;
+                }
+                // Cập nhật lại kết quả các ô (kể cả ô công thức phụ thuộc) sau khi Sheet đã tính xong
+                if (tabulatorRow && Array.isArray(resData.updatedRow)) {
+                    let activeCols = getActiveColumns();
+                    let patch = {};
+                    for (let idx = 0; idx < activeCols.length && idx < resData.updatedRow.length; idx++) {
+                        patch["col_" + idx] = resData.updatedRow[idx];
+                    }
+                    tabulatorRow.update(patch);
+                    tabulatorRow.reformat();
+                }
+            })
+            .catch(err => {
+                showLoading(false);
+                alert("Lỗi kết nối khi lưu dữ liệu!");
+            });
         }
-        showLoading(true, `Đang ghi dữ liệu vào Sheet '${currentMode}'...`);
-        
-        // CHÈN DÒNG NÀY: Xóa bộ đệm của tab hiện tại để lần sau bắt buộc tải dữ liệu mới
-        delete tabDataCache[currentMode];
-        
-        var payloadData = { action: "updateRow", sheetName: currentMode.trim(), rowIndex: sheetRowIndex, rowData: fullRowData };
-        fetch(GOOGLE_SCRIPT_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: "payload=" + encodeURIComponent(JSON.stringify(payloadData))
-        })
-        .then(res => res.json())
-        .then(resData => {
-            showLoading(false);
-            if (resData.status !== 'success') alert("Lỗi từ máy chủ: " + (resData.message || "Không thể cập nhật dòng"));
-        })
-        .catch(err => {
-            showLoading(false);
-            alert("Lỗi kết nối khi lưu dữ liệu!");
-        });
-    }
+
 
     function addRow() {
         if (isReadOnlyUser()) {
