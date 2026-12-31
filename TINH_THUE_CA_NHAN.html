@@ -124,12 +124,19 @@
     .row.refund { font-size: 16px; font-weight: 700; color: #15803d; }
     .row.owe { font-size: 16px; font-weight: 700; color: #dc2626; }
     .note { font-size: 12px; color: #6b7280; margin-top: 10px; line-height: 1.5; }
+    .bracket-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111;
+      margin: 16px 0 6px;
+    }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 14px;
+      margin-top: 6px;
       font-size: 13px;
+      background: #fff;
     }
     th, td {
       padding: 7px 8px;
@@ -138,6 +145,18 @@
     }
     th:first-child, td:first-child { text-align: left; }
     th { background: #111; color: #fff; font-weight: 600; }
+    tr.active-bracket {
+      background: #fef9e7;
+      font-weight: 600;
+    }
+    tr.muted-bracket {
+      color: #9ca3af;
+    }
+    tr.total-row {
+      background: #f3f4f6;
+      font-weight: 700;
+      color: #b45309;
+    }
     td input[type="text"] {
       padding: 6px 8px;
       font-size: 13px;
@@ -265,24 +284,30 @@
       document.getElementById('tab-' + name).classList.add('active');
     }
 
+    // Luôn trả về đầy đủ 5 bậc thuế lũy kế từng phần
     function calcTaxFromTNTT(monthlyTNTT) {
       const brackets = [
-        { label: 'Bậc 1 (Đến 10 tr)', limit: 10000000, rate: 0.05 },
-        { label: 'Bậc 2 (Trên 10 - 30 tr)', limit: 20000000, rate: 0.10 },
-        { label: 'Bậc 3 (Trên 30 - 60 tr)', limit: 30000000, rate: 0.20 },
-        { label: 'Bậc 4 (Trên 60 - 100 tr)', limit: 40000000, rate: 0.30 },
-        { label: 'Bậc 5 (Trên 100 tr)', limit: Infinity, rate: 0.35 },
+        { label: 'Bậc 1 (Đến 10 tr/tháng)', yearLabel: 'Bậc 1 (Đến 120 tr/năm)', limit: 10000000, rate: 0.05 },
+        { label: 'Bậc 2 (Trên 10 - 30 tr/tháng)', yearLabel: 'Bậc 2 (Trên 120 - 360 tr/năm)', limit: 20000000, rate: 0.10 },
+        { label: 'Bậc 3 (Trên 30 - 60 tr/tháng)', yearLabel: 'Bậc 3 (Trên 360 - 720 tr/năm)', limit: 30000000, rate: 0.20 },
+        { label: 'Bậc 4 (Trên 60 - 100 tr/tháng)', yearLabel: 'Bậc 4 (Trên 720 - 1.200 tr/năm)', limit: 40000000, rate: 0.30 },
+        { label: 'Bậc 5 (Trên 100 tr/tháng)', yearLabel: 'Bậc 5 (Trên 1.200 tr/năm)', limit: Infinity, rate: 0.35 },
       ];
       let remain = Math.max(0, monthlyTNTT);
       let totalTax = 0;
       const details = [];
       for (const b of brackets) {
-        const part = Math.min(remain, b.limit);
-        const taxPart = part > 0 ? part * b.rate : 0;
+        const part = remain > 0 ? Math.min(remain, b.limit) : 0;
+        const taxPart = part * b.rate;
         totalTax += taxPart;
-        if (part > 0) details.push({ label: b.label, rate: b.rate, part, taxPart });
-        remain -= part;
-        if (remain <= 0) break;
+        details.push({
+          label: b.label,
+          yearLabel: b.yearLabel,
+          rate: b.rate,
+          part,
+          taxPart
+        });
+        remain = Math.max(0, remain - part);
       }
       return { totalTax, details };
     }
@@ -343,7 +368,7 @@
       const net = gross - totalInsurance - totalTax - unionFee;
 
       const rowsHtml = details.map(d => `
-        <tr>
+        <tr class="${d.part > 0 ? 'active-bracket' : 'muted-bracket'}">
           <td>${d.label}</td>
           <td>${d.rate * 100}%</td>
           <td>${fmt(d.part)}</td>
@@ -362,11 +387,28 @@
         <div class="row total"><span>Thuế TNCN phải nộp / tháng</span><span>${fmt(totalTax)}</span></div>
         ${unionFee > 0 ? `<div class="row"><span>Đoàn phí công đoàn (trừ vào lương Net)</span><strong>- ${fmt(unionFee)}</strong></div>` : ''}
         <div class="row net"><span>Lương thực nhận (Net)</span><span>${fmt(net)}</span></div>
-        ${rowsHtml ? `
+
+        <div class="bracket-title">Chi tiết mức tính theo biểu thuế lũy kế 5 bậc (tháng)</div>
+        <div class="table-wrap">
           <table>
-            <thead><tr><th>Bậc thuế</th><th>Thuế suất</th><th>Phần TNTT</th><th>Tiền thuế</th></tr></thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>` : ''}
+            <thead>
+              <tr>
+                <th>Bậc thuế</th>
+                <th>Thuế suất</th>
+                <th>Phần TNTT tính thuế</th>
+                <th>Tiền thuế</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr class="total-row">
+                <td colspan="2">Tổng cộng</td>
+                <td>${fmt(taxableIncome)}</td>
+                <td>${fmt(totalTax)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p class="note">* Đoàn phí công đoàn do bạn tự nhập sẽ được trừ trực tiếp vào lương thực nhận, không tính giảm trừ khi xác định thu nhập tính thuế TNCN.</p>
       `;
     }
@@ -457,8 +499,8 @@
           : `<div class="row"><span>Chênh lệch quyết toán</span><strong>0 đ (Đủ thuế)</strong></div>`;
 
       const rowsHtml = details.map(d => `
-        <tr>
-          <td>${d.label}</td>
+        <tr class="${d.part > 0 ? 'active-bracket' : 'muted-bracket'}">
+          <td>${d.yearLabel}</td>
           <td>${d.rate * 100}%</td>
           <td>${fmt(d.part * 12)}</td>
           <td>${fmt(d.taxPart * 12)}</td>
@@ -479,11 +521,28 @@
         ${diffHtml}
         ${unionYear > 0 ? `<div class="row"><span>Đoàn phí công đoàn cả năm (trừ vào Net)</span><strong>- ${fmt(unionYear)}</strong></div>` : ''}
         <div class="row net"><span>Tổng thực nhận cả năm (sau quyết toán)</span><span>${fmt(netYear)}</span></div>
-        ${rowsHtml ? `
+
+        <div class="bracket-title">Chi tiết mức tính theo biểu thuế lũy kế 5 bậc (dàn đều năm)</div>
+        <div class="table-wrap">
           <table>
-            <thead><tr><th>Bậc thuế (dàn đều)</th><th>Thuế suất</th><th>Phần TNTT năm</th><th>Tiền thuế năm</th></tr></thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>` : ''}
+            <thead>
+              <tr>
+                <th>Bậc thuế (dàn đều)</th>
+                <th>Thuế suất</th>
+                <th>Phần TNTT năm</th>
+                <th>Tiền thuế năm</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr class="total-row">
+                <td colspan="2">Tổng cộng</td>
+                <td>${fmt(tnttYear)}</td>
+                <td>${fmt(realTaxYear)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p class="note">* Bạn có thể bấm nút <b>"Tự ước tính thuế đã tạm trừ từng tháng"</b> để web tự điền cột thuế tạm khấu trừ theo từng tháng, hoặc tự sửa lại đúng theo phiếu lương thực tế của công ty.</p>
       `;
     }
