@@ -200,6 +200,7 @@
                         <span class="badge bg-secondary" id="badgeCount">0 dòng</span>
                     </div>
                 </div>
+
                 <!-- THANH THÔNG BÁO MÃ HÀNG CHƯA TEST XONG -->
                 <div id="untestedAlertBar" class="alert alert-warning py-2 px-3 mb-0 small d-none" style="flex-shrink: 0; max-height: 90px; overflow-y: auto;">
                     <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
@@ -526,38 +527,37 @@
         document.getElementById("statTotalRows").innerText = allData.length.toLocaleString("vi-VN");
         document.getElementById("statTotalQty").innerText = totalQty.toLocaleString("vi-VN");
     }
+
     function updateUntestedAlertBar() {
-    const barEl = document.getElementById("untestedAlertBar");
-    const textEl = document.getElementById("untestedAlertText");
-    if (!barEl || !textEl || !tableNhapKho) return;
+        const barEl = document.getElementById("untestedAlertBar");
+        const textEl = document.getElementById("untestedAlertText");
+        if (!barEl || !textEl || !tableNhapKho) return;
 
-    const allData = tableNhapKho.getData();
-    const untestedCodes = [];
+        const allData = tableNhapKho.getData();
+        const untestedCodes = [];
 
-    allData.forEach(item => {
-        const maHang = String(item.col_6 ?? "").trim();
-        const ghiChu = String(item.col_33 ?? "").trim().toLowerCase();
+        allData.forEach(item => {
+            const maHang = String(item.col_6 ?? "").trim();
+            const ghiChu = String(item.col_33 ?? "").trim().toLowerCase();
 
-        // Bỏ qua dòng không có mã hàng
-        if (!maHang) return;
+            // Bỏ qua dòng không có mã hàng
+            if (!maHang) return;
 
-        // Kiểm tra nếu cột GHI CHÚ KHÔNG phải là "xong" hoặc "đã xong"
-        const isDone = (ghiChu === "xong" || ghiChu === "đã xong");
-        if (!isDone) {
-            untestedCodes.push(maHang);
+            // Kiểm tra nếu cột GHI CHÚ KHÔNG phải là "xong" hoặc "đã xong"
+            const isDone = (ghiChu === "xong" || ghiChu === "đã xong");
+            if (!isDone) {
+                untestedCodes.push(maHang);
+            }
+        });
+
+        if (untestedCodes.length > 0) {
+            barEl.classList.remove("d-none");
+            const uniqueCodes = [...new Set(untestedCodes)];
+            textEl.innerHTML = `Có <b>${untestedCodes.length}</b> dòng (<b>${uniqueCodes.length}</b> mã) chưa test xong (cột GHI CHÚ chưa ghi "xong" / "đã xong"): <strong class="text-danger">${uniqueCodes.join(", ")}</strong>`;
+        } else {
+            barEl.classList.add("d-none");
         }
-    });
-
-    if (untestedCodes.length > 0) {
-        barEl.classList.remove("d-none");
-        // Loại bỏ mã trùng để danh sách gọn gàng (hoặc bỏ Set nếu muốn hiện tất cả các dòng)
-        const uniqueCodes = [...new Set(untestedCodes)];
-        textEl.innerHTML = `Có <b>${untestedCodes.length}</b> dòng (<b>${uniqueCodes.length}</b> mã) chưa test xong (cột GHI CHÚ chưa ghi "xong" / "đã xong"): <strong class="text-danger">${uniqueCodes.join(", ")}</strong>`;
-    } else {
-        barEl.classList.add("d-none");
     }
-}
-
 
     function loadNhapKhoData() {
         showLoading(true, `Đang nạp dữ liệu từ sheet ${NHAP_KHO_SHEET_NAME}...`);
@@ -738,7 +738,7 @@
             const total = tableNhapKho ? tableNhapKho.getData().length : tableData.length;
             document.getElementById("badgeCount").innerText = `${rows.length} / ${total} dòng`;
         });
-        
+
         updateUntestedAlertBar();
         applyNhapKhoFilter();
     }
