@@ -4283,7 +4283,7 @@ function checkPriceMismatchInBangLenGia(tabRows) {
         return;
     }
 
-    const sourceTabs = ['LAPTOP', 'PC', 'LCD', 'AIO', 'SCAN_MAY_IN', 'LINH_KIEN'];
+    const sourceTabs = ['LAPTOP', 'PC', 'MAY_TRAM', 'LCD', 'AIO', 'SCAN_MAY_IN', 'LINH_KIEN'];
     const hasUnloadedTabs = sourceTabs.some(t => !tabDataCache[t]);
 
     if (hasUnloadedTabs) {
@@ -4400,7 +4400,7 @@ function checkMissingInStockForBangLenGia(tabRows) {
         tabRows.map(r => normCode(r[codeIdx !== -1 ? codeIdx : 1])).filter(Boolean)
     );
 
-    const sourceTabs = ['LAPTOP', 'PC', 'LCD', 'AIO', 'SCAN_MAY_IN', 'LINH_KIEN'];
+    const sourceTabs = ['LAPTOP', 'PC','MAY_TRAM', 'LCD', 'AIO', 'SCAN_MAY_IN', 'LINH_KIEN'];
     const missingItems = [];
 
     sourceTabs.forEach(tName => {
