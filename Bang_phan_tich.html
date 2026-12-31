@@ -408,6 +408,7 @@
         <div class="view-mode-btn-group" role="group">
             <button type="button" id="btnModeLaptop" class="btn btn-outline-secondary active" onclick="switchTableMode('LAPTOP')">LAPTOP</button>
             <button type="button" id="btnModePc" class="btn btn-outline-secondary" onclick="switchTableMode('PC')">PC</button>
+            <button type="button" id="btnModeMayTram" class="btn btn-outline-secondary" onclick="switchTableMode('MAY_TRAM')">MÁY TRẠM</button>
             <button type="button" id="btnModeLcd" class="btn btn-outline-secondary" onclick="switchTableMode('LCD')">LCD</button>
             <button type="button" id="btnModeAio" class="btn btn-outline-secondary" onclick="switchTableMode('AIO')">AIO</button>
             <button type="button" id="btnModeScanMayIn" class="btn btn-outline-secondary" onclick="switchTableMode('SCAN_MAY_IN')">MÁY IN / SCAN</button>
@@ -972,6 +973,20 @@
             { label: 'NGÀY NHẬP MỚI', date: true }, { label: 'Tên Hàng Hóa' },
             { label: 'CHECK GIÁ BÁN', numeric: true, width: 130 },{ label: 'GIÁ WEB' }
         ],
+        'MAY_TRAM': [
+            { label: 'NCC' }, { label: 'Mã SKU NPP, Hãng' }, { label: 'Mã Hàng Hóa' }, { label: 'Brand' },
+            { label: 'Chip' }, { label: 'RAM' }, { label: 'SSD' }, { label: 'Win' },
+            { label: 'Bảo Hành' }, { label: 'Office' },
+            { label: 'Màn hình', width: 80 }, { label: 'MX RTX', width: 80 },
+            { label: 'SL Nhập Tổng', numeric: true }, { label: 'SL Tồn', numeric: true },
+            { label: 'SL Bán Từ Ngày', numeric: true }, { label: 'Hàng gửi NPP' },
+            { label: 'COST_KTB', numeric: true }, { label: 'GIÁ NHẬP CŨ', numeric: true },
+            { label: '% GIÁ LỆCH TRƯỚC', numeric: true, percent: true, width: 80 }, { label: 'GIÁ NHẬP MỚI', numeric: true },
+            { label: '% Lợi Nhuận Tiền Mặt', numeric: true, percent: true, width: 80 }, { label: '% Lợi Nhuận Công Nợ', numeric: true, percent: true, width: 80 },
+            { label: 'GIÁ BÁN TIỀN MẶT', numeric: true, width: 120 }, { label: 'GIÁ BÁN CÔNG NỢ', numeric: true, width: 120 },
+            { label: 'NGÀY NHẬP TRƯỚC', date: true }, { label: 'NGÀY NHẬP GẦN NHẤT', date: true }, { label: 'Tên Hàng Hóa' },
+            { label: 'CHECK GIÁ BÁN', numeric: true, width: 130 }, { label: 'GIÁ WEB' }
+        ],
         'PC': [
             { label: 'NCC' }, { label: 'Mã SKU NPP, Hãng' }, { label: 'Mã Hàng Hóa' }, { label: 'Brand' },
             { label: 'Chip' }, { label: 'RAM' }, { label: 'SSD' }, { label: 'Win' },
@@ -1276,6 +1291,7 @@
     let btnId = {
         'LAPTOP': 'btnModeLaptop',
         'PC': 'btnModePc',
+        'MAY_TRAM': 'btnModeMayTram',
         'LCD': 'btnModeLcd',
         'AIO': 'btnModeAio',
         'SCAN_MAY_IN': 'btnModeScanMayIn',
@@ -1679,12 +1695,16 @@ function loadDataFromSheet(bypassCache = true) {
 
                 let isAio = itemTypeUpper.includes('AIO') || itemTypeUpper.includes('ALL-IN-ONE') || itemTypeUpper.includes('ALL IN ONE') ||
                             itemCodeUpper.includes('AIO') || itemNameUpper.includes('AIO');
+                let isWorkstation = itemTypeUpper.includes('MÁY TRẠM') || itemTypeUpper.includes('WORKSTATION') ||
+                                    itemCodeUpper.includes('PRECISION') || itemCodeUpper.includes('THINKSTATION') ||
+                                    itemNameUpper.includes('MÁY TRẠM') || itemNameUpper.includes('WORKSTATION');
                 let isLaptop = itemTypeUpper.includes('MÁY TÍNH XÁCH TAY') || itemTypeUpper.includes('LAPTOP') || itemTypeUpper.includes('NOTEBOOK');
-                let isDesktop = (itemTypeUpper.includes('MÁY TÍNH ĐỂ BÀN') || itemTypeUpper.includes('DESKTOP') || itemTypeUpper.includes('PC')) && !isAio;
+                let isDesktop = (itemTypeUpper.includes('MÁY TÍNH ĐỂ BÀN') || itemTypeUpper.includes('DESKTOP') || itemTypeUpper.includes('PC')) && !isAio && !isWorkstation;
                 let isLcd = itemTypeUpper.includes('MÀN HÌNH MÁY TÍNH') || itemTypeUpper.includes('MÀN HÌNH') || itemTypeUpper.includes('MONITOR') || itemTypeUpper.includes('LCD');
                 let isPrinterScan = itemTypeUpper.includes('MÁY IN') || itemTypeUpper.includes('MÁY SCAN') || itemTypeUpper.includes('SCAN') || itemTypeUpper.includes('PRINTER');
 
-                let isDevice = isLaptop || isDesktop || isLcd || isAio || isPrinterScan;
+                let isDevice = isLaptop || isDesktop || isWorkstation || isLcd || isAio || isPrinterScan;
+
 
                 if (isDevice && itemCodeUpper && !currentWebsiteCodesSet.has(itemCodeUpper)) {
                     missingTonKhoOnWebsite.push(item.code);
@@ -1700,7 +1720,7 @@ function loadDataFromSheet(bypassCache = true) {
             return;
         }
 
-        if (!['LAPTOP', 'PC', 'LCD', 'AIO', 'SCAN_MAY_IN'].includes(currentMode)) {
+        if (!['LAPTOP', 'PC', 'MAY_TRAM', 'LCD', 'AIO', 'SCAN_MAY_IN'].includes(currentMode)) {
             alertEl.classList.add('d-none');
             return;
         }
@@ -1725,9 +1745,13 @@ function loadDataFromSheet(bypassCache = true) {
         rawTonKhoItems.forEach(item => {
             let itemTypeUpper = item.type.toUpperCase();
             let itemCodeUpper = item.code.toUpperCase();
+            let itemNameUpper = item.name.toUpperCase();
 
             let hasAioKeywords = itemTypeUpper.includes('AIO') || itemTypeUpper.includes('ALL-IN-ONE') || itemTypeUpper.includes('ALL IN ONE') ||
                                 itemCodeUpper.includes('AIO');
+            let hasWorkstationKeywords = itemTypeUpper.includes('MÁY TRẠM') || itemTypeUpper.includes('WORKSTATION') ||
+                                         itemCodeUpper.includes('PRECISION') || itemCodeUpper.includes('THINKSTATION') ||
+                                         itemNameUpper.includes('MÁY TRẠM') || itemNameUpper.includes('WORKSTATION');
 
             let isTargetType = false;
 
@@ -1735,7 +1759,9 @@ function loadDataFromSheet(bypassCache = true) {
                 isTargetType = itemTypeUpper.includes('MÁY TÍNH XÁCH TAY') || itemTypeUpper.includes('LAPTOP');
             } else if (currentMode === 'PC') {
                 let isDesktop = itemTypeUpper.includes('MÁY TÍNH ĐỂ BÀN') || itemTypeUpper.includes('DESKTOP') || itemTypeUpper.includes('PC');
-                isTargetType = isDesktop && !hasAioKeywords;
+                isTargetType = isDesktop && !hasAioKeywords && !hasWorkstationKeywords;
+            } else if (currentMode === 'MAY_TRAM') {
+                isTargetType = hasWorkstationKeywords;
             } else if (currentMode === 'LCD') {
                 isTargetType = itemTypeUpper.includes('MÀN HÌNH MÁY TÍNH') || itemTypeUpper.includes('MÀN HÌNH') || itemTypeUpper.includes('MONITOR') || itemTypeUpper.includes('LCD');
             } else if (currentMode === 'AIO') {
@@ -1743,6 +1769,7 @@ function loadDataFromSheet(bypassCache = true) {
             } else if (currentMode === 'SCAN_MAY_IN') {
                 isTargetType = itemTypeUpper.includes('MÁY IN') || itemTypeUpper.includes('MÁY SCAN') || itemTypeUpper.includes('SCAN') || itemTypeUpper.includes('PRINTER');
             }
+
 
             if (isTargetType && !currentTabCodesSet.has(itemCodeUpper)) {
                 missingCodes.push(item.code);
@@ -3053,7 +3080,7 @@ function baoCaoSoSumCalc(values) {
             
             // ĐẶT TOOLTIP Ở ĐÂY (Cấp bảng chính, dùng tham số cell)
             tooltip: function(cell) {
-                if (!['LAPTOP', 'PC', 'LCD', 'AIO', 'SCAN_MAY_IN'].includes(currentMode)) {
+                if (!['LAPTOP', 'PC', 'MAY_TRAM', 'LCD', 'AIO', 'SCAN_MAY_IN'].includes(currentMode)) {
                     return false;
                 }
                 
@@ -3206,18 +3233,19 @@ function baoCaoSoSumCalc(values) {
         }
     }
 
-        function saveRowToSheet(sheetRowIndex, fullRowData, tabulatorRow = null) {
+        function saveRowToSheet(sheetRowIndex, fullRowData, tabulatorRow = null, targetMode = currentMode, targetCols = getActiveColumns()) {
             if (isReadOnlyUser()) {
                 alert("Tài khoản 'baogia' chỉ có quyền xem dữ liệu!");
                 return;
             }
-            showLoading(true, `Đang ghi dữ liệu vào Sheet '${currentMode}'...`);
-        
-            delete tabDataCache[currentMode];
-        
+            const modeToSave = (targetMode || currentMode).trim();
+            showLoading(true, `Đang ghi dữ liệu vào Sheet '${modeToSave}'...`);
+
+            delete tabDataCache[modeToSave];
+
             var payloadData = {
                 action: "updateRow",
-                sheetName: currentMode.trim(),
+                sheetName: modeToSave,
                 rowIndex: sheetRowIndex,
                 rowData: fullRowData
             };
@@ -3233,11 +3261,9 @@ function baoCaoSoSumCalc(values) {
                     alert("Lỗi từ máy chủ: " + (resData.message || "Không thể cập nhật dòng"));
                     return;
                 }
-                // Cập nhật lại kết quả các ô (kể cả ô công thức phụ thuộc) sau khi Sheet đã tính xong
-                if (tabulatorRow && Array.isArray(resData.updatedRow)) {
-                    let activeCols = getActiveColumns();
+                if (tabulatorRow && Array.isArray(resData.updatedRow) && currentMode === modeToSave) {
                     let patch = {};
-                    for (let idx = 0; idx < activeCols.length && idx < resData.updatedRow.length; idx++) {
+                    for (let idx = 0; idx < targetCols.length && idx < resData.updatedRow.length; idx++) {
                         patch["col_" + idx] = resData.updatedRow[idx];
                     }
                     tabulatorRow.update(patch);
@@ -3249,7 +3275,6 @@ function baoCaoSoSumCalc(values) {
                 alert("Lỗi kết nối khi lưu dữ liệu!");
             });
         }
-
 
     function addRow() {
         if (isReadOnlyUser()) {
@@ -4196,7 +4221,7 @@ let isPreloadingSourceTabs = false;
 // Nạp tuần tự từng tab gốc chưa có trong cache để tránh quá tải Google Apps Script
 async function loadMissingSourceTabsSequentially(onCompleteCallback) {
     if (isPreloadingSourceTabs) return;
-    const sourceTabs = ['LAPTOP', 'PC', 'LCD', 'AIO', 'SCAN_MAY_IN', 'LINH_KIEN'];
+    const sourceTabs = ['LAPTOP', 'PC', 'MAY_TRAM', 'LCD', 'AIO', 'SCAN_MAY_IN', 'LINH_KIEN'];
     const missingTabs = sourceTabs.filter(t => !tabDataCache[t]);
 
     if (missingTabs.length === 0) {
@@ -4468,6 +4493,7 @@ function applyUserTabPermissions(username) {
     const buttonModeMap = {
         "btnModeLaptop": "LAPTOP",
         "btnModePc": "PC",
+        "btnModeMayTram": "MAY_TRAM",
         "btnModeLcd": "LCD",
         "btnModeAio": "AIO",
         "btnModeScanMayIn": "SCAN_MAY_IN",
@@ -4687,14 +4713,16 @@ async function checkTonKhoVsBanHangConLai(tonKhoRows) {
 
         // Chỉ giữ lại 5 nhóm: Máy tính xách tay, Máy tính để bàn, Màn hình, AIO, Máy in / Scan
         const isAio = itemTypeUpper.includes('AIO') || itemTypeUpper.includes('ALL-IN-ONE') || itemTypeUpper.includes('ALL IN ONE') || code.includes('AIO') || itemNameUpper.includes('AIO');
+        const isWorkstation = itemTypeUpper.includes('MÁY TRẠM') || itemTypeUpper.includes('WORKSTATION') || code.includes('PRECISION') || code.includes('THINKSTATION') || itemNameUpper.includes('MÁY TRẠM') || itemNameUpper.includes('WORKSTATION');
         const isLaptop = itemTypeUpper.includes('MÁY TÍNH XÁCH TAY') || itemTypeUpper.includes('LAPTOP') || itemTypeUpper.includes('NOTEBOOK');
-        const isDesktop = (itemTypeUpper.includes('MÁY TÍNH ĐỂ BÀN') || itemTypeUpper.includes('DESKTOP') || itemTypeUpper.includes('PC')) && !isAio;
+        const isDesktop = (itemTypeUpper.includes('MÁY TÍNH ĐỂ BÀN') || itemTypeUpper.includes('DESKTOP') || itemTypeUpper.includes('PC')) && !isAio && !isWorkstation;
         const isLcd = itemTypeUpper.includes('MÀN HÌNH') || itemTypeUpper.includes('MONITOR') || itemTypeUpper.includes('LCD');
         const isPrinterScan = itemTypeUpper.includes('MÁY IN') || itemTypeUpper.includes('MÁY SCAN') || itemTypeUpper.includes('SCAN') || itemTypeUpper.includes('PRINTER');
 
-        if (!(isLaptop || isDesktop || isLcd || isAio || isPrinterScan)) {
+        if (!(isLaptop || isDesktop || isWorkstation || isLcd || isAio || isPrinterScan)) {
             return; // Bỏ qua phụ kiện, balo, chuột, cáp, USB, webcam...
         }
+
 
         const banHangEntry = banHangMap[code];
         if (!banHangEntry) return;
