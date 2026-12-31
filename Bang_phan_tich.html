@@ -550,6 +550,11 @@
             <i class="fa-solid fa-truck-ramp-box text-dark me-1"></i>
             <span id="nppConsignmentText"></span>
         </div>
+        <!-- THỂ HIỆN MÃ CÒN HÀNG CHƯA CÓ TRÊN BẢNG LÊN GIÁ -->
+        <div id="missingOnBangLenGiaBar" class="alert alert-info py-2 px-3 mb-2 small d-none" style="flex-shrink: 0; max-height: 95px; overflow-y: auto;">
+            <i class="fa-solid fa-circle-plus text-primary me-1"></i>
+            <span id="missingOnBangLenGiaText"></span>
+        </div>
 
         <!-- TAB KỊCH BẢN BÁN HÀNG -->
         <div id="kichBanView" class="dashboard-container">
@@ -4234,6 +4239,73 @@ function checkPriceMismatchInBangLenGia(tabRows) {
         loadMissingSourceTabsSequentially(() => checkPriceMismatchInBangLenGia(tabRows));
         return;
     }
+        function checkMissingInStockForBangLenGia(tabRows) {
+        const barEl = document.getElementById('missingOnBangLenGiaBar');
+        const textEl = document.getElementById('missingOnBangLenGiaText');
+        if (!barEl || !textEl) return;
+    
+        if (currentMode !== 'BANG_LEN_GIA' || !Array.isArray(tabRows)) {
+            barEl.classList.add('d-none');
+            return;
+        }
+    
+        const normCode = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+        const parseStock = (v) => {
+            if (v === null || v === undefined || v === '') return 0;
+            const s = String(v).trim().toLowerCase();
+            if (s.includes('hết') || s.startsWith('#')) return 0;
+            const n = parseFloat(s.replace(/[^\d.-]/g, ''));
+            return isNaN(n) ? 0 : n;
+        };
+    
+        // 1. Tập hợp toàn bộ mã đã có trên BẢNG LÊN GIÁ (cột B - index 1)
+        const activeCols = getActiveColumns();
+        const codeIdx = activeCols.findIndex(c => c.code || c.label.trim().toUpperCase().includes('MÃ HÀNG HÓA'));
+        const existingCodes = new Set(
+            tabRows.map(r => normCode(r[codeIdx !== -1 ? codeIdx : 1])).filter(Boolean)
+        );
+    
+        // 2. Quét các tab gốc để tìm mã có SL Tồn > 0 nhưng chưa nằm trong existingCodes
+        const sourceTabs = ['LAPTOP', 'PC', 'LCD', 'AIO', 'SCAN_MAY_IN', 'LINH_KIEN'];
+        const missingItems = [];
+    
+        sourceTabs.forEach(tName => {
+            const cacheData = tabDataCache[tName];
+            if (!Array.isArray(cacheData) || cacheData.length <= 1) return;
+    
+            const tabConfigs = SHEET_CONFIGS[tName] || [];
+            const tCodeIdx = tabConfigs.findIndex(c => {
+                const lbl = c.label.trim().toUpperCase();
+                return c.code || lbl === 'MÃ HÀNG HÓA' || lbl === 'MÃ PART';
+            });
+            // Lưu ý: tab LCD dùng tên cột là 'KHO KTB', các tab khác dùng 'SL TỒN' / 'SL TON'
+            const tStockIdx = tabConfigs.findIndex(c => {
+                const lbl = c.label.trim().toUpperCase();
+                return lbl === 'SL TỒN' || lbl === 'SL TON' || lbl === 'KHO KTB';
+            });
+    
+            if (tCodeIdx === -1 || tStockIdx === -1) return;
+    
+            cacheData.slice(1).forEach(r => {
+                const rawCode = String(r[tCodeIdx] || '').trim();
+                const code = normCode(rawCode);
+                if (!code || existingCodes.has(code)) return;
+    
+                const stock = parseStock(r[tStockIdx]);
+                if (stock > 0) {
+                    missingItems.push(`${rawCode} (${tName} - Tồn: ${stock})`);
+                }
+            });
+        });
+    
+        if (missingItems.length > 0) {
+            barEl.classList.remove('d-none');
+            textEl.innerHTML = `Có <b>${missingItems.length}</b> mã đang <b>CÒN HÀNG</b> nhưng chưa có trên <b>BẢNG LÊN GIÁ</b>: <strong class="text-primary">${missingItems.join(' | ')}</strong>`;
+        } else {
+            barEl.classList.add('d-none');
+        }
+    }
+
 
     const normCode = (v) => String(v || '').trim().toUpperCase().replace(/\s+/g, '');
     const sourcePriceMap = {};
