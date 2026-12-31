@@ -2539,41 +2539,41 @@ function baoCaoSoSumCalc(values) {
                 let dirtyCols = Array.isArray(rowData._dirtyCols) ? rowData._dirtyCols : [];
                 let updates = [];
             
-                activeCols.forEach((col, i) => {
+                targetCols.forEach((col, i) => {
                     let fieldKey = "col_" + i;
-                    // Chỉ đẩy lên server những cột người dùng thực sự đã sửa -> không đụng công thức ở cột khác
                     if (!dirtyCols.includes(fieldKey) || !canEditColumn(col, true)) return;
-            
-                    let val = rowData[fieldKey] !== undefined ? rowData[fieldKey] : '';
-                    let strVal = String(val ?? '').trim();
-            
-                    if (strVal.startsWith('=')) {
-                        // Giữ nguyên công thức để Apps Script gọi setFormula()
-                        val = strVal;
-                    } else if (col.date && val) {
-                        let d = new Date(val);
+                
+                    let oldVal = rowData._origData ? String(rowData._origData[fieldKey] ?? '').trim() : '';
+                    let newVal = String(rowData[fieldKey] ?? '').trim();
+                
+                    // Nếu giá trị không thay đổi so với lúc mở Sửa -> bỏ qua, KHÔNG gửi lên Sheet
+                    if (newVal === oldVal) return;
+                
+                    // Bỏ qua các cột vốn dĩ là công thức nếu người dùng không chủ đích gõ lại bằng dấu "="
+                    // (Nếu vẫn muốn cho phép sửa đè thành số cứng thì giữ nguyên, còn muốn bảo vệ công thức thì đặt forceOverwrite: false)
+                    let val = newVal;
+                    if (newVal.startsWith('=')) {
+                        val = newVal;
+                    } else if (col.date && newVal) {
+                        let d = new Date(newVal);
                         if (!isNaN(d.getTime())) {
-                            let yyyy = d.getFullYear();
-                            let mm = String(d.getMonth() + 1).padStart(2, '0');
-                            let dd = String(d.getDate()).padStart(2, '0');
-                            val = `${yyyy}-${mm}-${dd}`;
+                            val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                         }
-                    } else if (col.numeric && val !== '') {
-                        if (currentMode === 'BAO_CAO_SO' && (strVal.includes('|') || strVal.includes('\n'))) {
-                            val = strVal;
+                    } else if (col.numeric && newVal !== '') {
+                        if (targetMode === 'BAO_CAO_SO' && (newVal.includes('|') || newVal.includes('\n'))) {
+                            val = newVal;
                         } else {
-                            let numClean = parseFloat(strVal.replace(/[^\d.-]/g, ''));
+                            let numClean = parseFloat(newVal.replace(/[^\d.-]/g, ''));
                             if (!isNaN(numClean)) val = numClean;
                         }
                     }
-            
+                
                     updates.push({
                         colIndex: i + 1,
                         value: val,
-                        forceOverwrite: true
+                        forceOverwrite: false // Đổi thành false để Apps Script không tự ý xóa công thức
                     });
-                });
-            
+                });            
                 rowData._isEditing = false;
                 rowData._dirtyCols = [];
                 row.update(rowData);
