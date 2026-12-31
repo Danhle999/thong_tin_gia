@@ -3808,6 +3808,7 @@ function exportFilteredQuotationXLSX() {
         const sheets = {
             LAPTOP: initSheet("BẢNG BÁO GIÁ MÁY TÍNH XÁCH TAY (LAPTOP)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / CẤU HÌNH CHI TIẾT", "GIÁ FULL VAT", "TỒN KHO"]),
             PC: initSheet("BẢNG BÁO GIÁ MÁY TÍNH ĐỂ BÀN (PC)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / CẤU HÌNH CHI TIẾT", "GIÁ FULL VAT", "TỒN KHO"]),
+            MAY_TRAM: initSheet("BẢNG BÁO GIÁ MÁY TRẠM (WORKSTATION)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / CẤU HÌNH CHI TIẾT", "GIÁ FULL VAT", "TỒN KHO"]),
             LCD: initSheet("BẢNG BÁO GIÁ MÀN HÌNH MÁY TÍNH (LCD)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / THÔNG SỐ KỸ THUẬT", "GIÁ LẺ (FULL VAT)", "GIÁ SL > 5 (FULL VAT)", "TỒN KHO"]),
             AIO: initSheet("BẢNG BÁO GIÁ MÁY TÍNH ALL-IN-ONE (AIO)", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / CẤU HÌNH CHI TIẾT", "GIÁ FULL VAT", "TỒN KHO"]),
             MAY_IN_SCAN: initSheet("BẢNG BÁO GIÁ MÁY IN & MÁY SCAN", ["BRAND", "MÃ PART", "TÊN SẢN PHẨM / THÔNG SỐ KỸ THUẬT", "GIÁ FULL VAT", "TỒN KHO"])
@@ -3820,12 +3821,14 @@ function exportFilteredQuotationXLSX() {
         const detectGroupHeader = (txt) => {
             const up = String(txt || '').trim().toUpperCase();
             if (up.includes('MÁY IN / SCAN') || up.includes('MAY IN / SCAN') || up.includes('MÁY IN') || up.includes('SCAN')) return 'MAY_IN_SCAN';
+            if (up.includes('MÁY TRẠM') || up.includes('MAY TRAM') || up.includes('WORKSTATION')) return 'MAY_TRAM';
             if (up.includes('AIO KTB') || up === 'AIO' || up.includes('ALL IN ONE') || up.includes('ALL-IN-ONE')) return 'AIO';
             if (up.includes('MÀN HÌNH KTB') || up.includes('MAN HINH KTB') || up === 'MÀN HÌNH' || up === 'LCD') return 'LCD';
             if (up.includes('PC KTB') || up === 'PC') return 'PC';
             if (up.includes('LAPTOP KTB') || up === 'LAPTOP') return 'LAPTOP';
             return null;
         };
+
 
         activeRows.forEach(row => {
             let code = cleanText(row.col_2);
@@ -4044,6 +4047,9 @@ function exportFilteredQuotationXLSX() {
         }
         if (sheets.PC.items.length > 0) {
             XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.PC, [13, 28, 76, 18, 14], [3], 4), "PC");
+        }
+        if (sheets.MAY_TRAM.items.length > 0) {
+            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.MAY_TRAM, [13, 28, 76, 18, 14], [3], 4), "MAY_TRAM");
         }
         if (sheets.LCD.items.length > 0) {
             XLSX.utils.book_append_sheet(wb, buildStyledSheet(sheets.LCD, [13, 28, 70, 17, 17, 14], [3, 4], 5), "MAN_HINH");
