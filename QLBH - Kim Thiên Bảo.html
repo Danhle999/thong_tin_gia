@@ -202,9 +202,9 @@
                 </div>
 
                 <!-- THANH THÔNG BÁO MÃ HÀNG CHƯA TEST XONG -->
-                <div id="untestedAlertBar" class="alert alert-warning py-2 px-3 mb-0 small d-none" style="flex-shrink: 0; max-height: 90px; overflow-y: auto;">
+                <div id="untestedAlertBar" class="alert alert-warning py-2 px-3 mb-0 small" style="flex-shrink: 0; max-height: 90px; overflow-y: auto;">
                     <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>
-                    <span id="untestedAlertText"></span>
+                    <span id="untestedAlertText">Đang kiểm tra các mã hàng chưa test xong...</span>
                 </div>
 
                 <div id="table-nhap-kho" style="flex: 1 1 auto; border: 1px solid #dee2e6; border-radius: 4px;"></div>
@@ -739,8 +739,10 @@
             document.getElementById("badgeCount").innerText = `${rows.length} / ${total} dòng`;
         });
 
-        updateUntestedAlertBar();
-        applyNhapKhoFilter();
+        tableNhapKho.on("tableBuilt", function () {
+            updateUntestedAlertBar();
+            applyNhapKhoFilter();
+        });
     }
 
     function applyNhapKhoFilter() {
@@ -1012,8 +1014,10 @@
             document.getElementById("bhBadgeCount").innerText = `${rows.length} / ${total} dòng`;
         });
 
-        updateBaoHanhStats();
-        applyBaoHanhFilter();
+        tableBaoHanh.on("tableBuilt", function () {
+            updateBaoHanhStats();
+            applyBaoHanhFilter();
+        });
     }
 
     function applyBaoHanhFilter() {
@@ -1306,8 +1310,10 @@
             document.getElementById("tbBadgeCount").innerText = `${rows.length} / ${total} dòng`;
         });
 
-        updateThongBaoStats(tableData);
-        applyThongBaoFilter();
+        tableThongBao.on("tableBuilt", function () {
+            updateThongBaoStats(tableData);
+            applyThongBaoFilter();
+        });
     }
 
     function applyThongBaoFilter() {
